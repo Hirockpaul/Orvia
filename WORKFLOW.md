@@ -16,7 +16,7 @@ Each step has **Goal → Do → Done when → Interview note**.
 - [x] **1.3 Auth** — register/login, JWT, auth middleware. *Done when:* protected route rejects no-token.
 - [x] **1.4 Action schemas** — zod schemas for `files.search`, `files.send`, `files.delete`, `app.close`, `system.lock`, `system.shutdown`, `watch.download` in `shared/`. *Done when:* unknown action/bad args are rejected in tests.
 - [x] **1.5 Policy engine** — action → safe/ask/never by access level. *Done when:* table-driven tests pass.
-- [ ] **1.6 Audit log** — append-only writes for every plan/approval/result.
+- [x] **1.6 Audit log** — append-only writes for every plan/approval/result.
 
 ## Phase 2 — PC connector (C#)
 - [ ] **2.1 Console app** — connects by WebSocket to backend, sends heartbeat. *Done when:* backend shows PC online.

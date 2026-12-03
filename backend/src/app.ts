@@ -3,6 +3,7 @@ import jwt from "@fastify/jwt";
 import rateLimit from "@fastify/rate-limit";
 import type { Pool } from "pg";
 import { authRoutes } from "./routes/auth.js";
+import { auditRoutes } from "./routes/audit.js";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -43,6 +44,7 @@ export function buildApp(opts: AppOptions = {}) {
       }
     });
     app.register(authRoutes, { pool: opts.pool, rateLimitMax: opts.rateLimitMax ?? 10 });
+    app.register(auditRoutes, { pool: opts.pool });
   }
 
   return app;
