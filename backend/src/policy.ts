@@ -9,6 +9,19 @@ export interface PcContext {
   revoked: boolean;
 }
 
+// Mirror of connector Machine/ProtectedProcesses (a test keeps them identical). The connector enforces it too;
+// refusing here means the owner is never even shown an approval card for killing the OS or security software.
+export const PROTECTED_PROCESSES = new Set([
+  "system", "idle", "registry", "smss", "csrss", "wininit", "winlogon", "services", "lsass", "lsaiso", "svchost",
+  "dwm", "explorer", "fontdrvhost", "sihost", "taskhostw", "ctfmon", "spoolsv", "msmpeng", "nissrv",
+  "securityhealthservice", "securityhealthsystray", "mssense", "taskmgr", "orvia", "orvia.connector", "orvia.service", "orvia.tray",
+  "systemd", "init", "dbus-daemon", "sshd", "launchd",
+]);
+export const isProtectedProcess = (name: string) => {
+  const n = name.trim().replace(/\.exe$/i, "").toLowerCase();
+  return n.length === 0 || PROTECTED_PROCESSES.has(n);
+};
+
 const LEVEL_RANK: Record<AccessLevel, number> = { basic: 0, standard: 1, full: 2 };
 
 // Lowest access level that may use each action at all.
@@ -35,6 +48,7 @@ export function evaluateStep(step: Step, pc: PcContext): StepVerdict {
 
   if (pc.revoked) return { ...base, decision: "deny", reason: "pc_revoked" };
   if (risk === "never") return { ...base, decision: "deny", reason: "never_allowed" };
+  if (step.action === "app.close" && isProtectedProcess(step.args.processName)) return { ...base, decision: "deny", reason: "protected_process" };
   if (LEVEL_RANK[pc.accessLevel] < LEVEL_RANK[MIN_LEVEL[step.action]])
     return { ...base, decision: "deny", reason: `requires_${MIN_LEVEL[step.action]}_access` };
   // Even at "full", risky actions still need phone approval.

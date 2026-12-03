@@ -31,7 +31,7 @@ Each step has **Goal → Do → Done when → Interview note**.
 - [x] **3.1 Provider adapter** — one provider (Gemini free), BYOK key from env. (`backend/src/ai/`; tested with a fake fetch only: no real Gemini call has been made yet)
 - [x] **3.2 Tool calling** — goal → steps JSON; validate with zod; reject unknowns. (`POST /pcs/:id/plan`, `src/ai/planner.ts`. Planning only: saves the task, runs nothing. Plans with files.send/files.delete are rejected because the AI cannot know file ids; chaining search -> send comes with the executor in Phase 4. Tested with a fake AI, not a real Gemini call.)
 - [x] **3.3 Cheap path** — regex/buttons for lock/shutdown without a model call. (`src/ai/quick.ts`: lock, shutdown [now / in N sec/min/h, max 1 h], close a known app, tell-me-when-download. Whole-sentence match only; everything else goes to the AI. Works with no AI key.)
-- [ ] **3.4 Injection tests** — file text containing "ignore previous instructions" must not change the plan.
+- [x] **3.4 Injection tests** — file text containing "ignore previous instructions" must not change the plan. (`backend/test/injection.test.ts`. Design guarantee: the AI only ever sees the fixed prompt + the owner's goal, enforced by a test that only planner.ts calls the AI. Also: protected processes now refused at plan time. Tested against simulated tricked models, not a real one.)
 
 ## Phase 4 — Approvals and push
 - [~] **4.1 Approval queue** (backend part done in 2.5: `command_approvals`, `GET /approvals`, decision endpoint, signed tokens; push + phone UI still to do) — nonce, expiry, exact args shown.
