@@ -8,6 +8,7 @@ import websocket from "@fastify/websocket";
 import { ConnectorRegistry } from "./connectors.js";
 import { connectorRoutes } from "./routes/connector.js";
 import { pcRoutes } from "./routes/pcs.js";
+import { pairingRoutes } from "./routes/pairing.js";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -25,7 +26,6 @@ export interface AppOptions {
   pool?: Pool;
   jwtSecret?: string;
   rateLimitMax?: number;
-  connectorDevKey?: string; // temporary, replaced by device keys in step 2.3
 }
 
 export function buildApp(opts: AppOptions = {}) {
@@ -53,11 +53,9 @@ export function buildApp(opts: AppOptions = {}) {
 
     const registry = new ConnectorRegistry();
     app.register(pcRoutes, { pool: opts.pool, registry });
-    const devKey = opts.connectorDevKey ?? process.env.CONNECTOR_DEV_KEY;
-    if (devKey && devKey.length >= 24) {
-      app.register(websocket, { options: { maxPayload: 64 * 1024 } });
-      app.register(connectorRoutes, { pool: opts.pool, registry, devKey });
-    }
+    app.register(websocket, { options: { maxPayload: 64 * 1024 } });
+    app.register(connectorRoutes, { pool: opts.pool, registry });
+    app.register(pairingRoutes, { pool: opts.pool, secret, rateLimitMax: opts.rateLimitMax ?? 10 });
   }
 
   return app;

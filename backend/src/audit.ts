@@ -4,7 +4,7 @@ import type { PlanVerdict } from "./policy.js";
 
 export const AUDIT_EVENTS = [
   "user.registered", "login.ok", "login.failed",
-  "pc.paired", "pc.revoked",
+  "pc.pairing_started", "pairing.claimed", "pairing.claim_failed", "pc.paired", "pc.pairing_denied", "pc.revoked",
   "plan.created", "plan.denied",
   "approval.requested", "approval.approved", "approval.rejected", "approval.expired",
   "step.started", "step.succeeded", "step.failed",

@@ -1,42 +1,96 @@
 using Orvia.Connector;
 
-string Env(string name) =>
-    Environment.GetEnvironmentVariable(name) is { Length: > 0 } v ? v : throw new InvalidOperationException($"Missing env var {name}");
-
-var baseUrl = Environment.GetEnvironmentVariable("ORVIA_URL") ?? "ws://127.0.0.1:3100";
-var pcId = Env("ORVIA_PC_ID");
-var devKey = Env("ORVIA_DEV_KEY"); // never logged
-var hb = TimeSpan.FromSeconds(int.TryParse(Environment.GetEnvironmentVariable("ORVIA_HEARTBEAT_SECONDS"), out var h) ? h : 15);
-var stableAfter = TimeSpan.FromSeconds(30); // a connection must last this long before backoff resets
-
+string? Env(string n) => Environment.GetEnvironmentVariable(n) is { Length: > 0 } v ? v : null;
 void Log(string m) => Console.WriteLine($"[orvia] {DateTime.Now:HH:mm:ss} {m}");
+
+var store = new KeyStore(KeyStore.DefaultDir());
+var backend = Protocol.RequireSecure(Env("ORVIA_URL") ?? "http://127.0.0.1:3100");
+var hb = TimeSpan.FromSeconds(int.TryParse(Env("ORVIA_HEARTBEAT_SECONDS"), out var h) ? h : 15);
+var stableAfter = TimeSpan.FromSeconds(30);
 
 using var cts = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
 
-var uri = new Uri($"{baseUrl.TrimEnd('/')}/ws/connector?pcId={Uri.EscapeDataString(pcId)}");
-var backoff = new Backoff();
-var session = new Session(uri, devKey, hb, Log);
-Log($"starting as PC {pcId}");
+if (args.Contains("unpair")) { store.Forget(); Log("local identity and key deleted. Revoke the PC from the phone app too."); return 0; }
 
 try
 {
-    while (!cts.IsCancellationRequested)
+    var identity = store.LoadIdentity();
+    if (identity is null || args.Contains("pair"))
     {
-        var result = await session.RunAsync(cts.Token);
-        Log(result.Reason);
+        identity = await PairAsync(cts.Token);
+        if (identity is null) return 1;
+    }
+    return await RunAsync(identity, cts.Token);
+}
+catch (OperationCanceledException) { Log("stopping"); return 0; }
 
+// ---- pairing: show a code, wait for a phone, then ask the PC's owner to allow ----
+async Task<Identity?> PairAsync(CancellationToken ct)
+{
+    store.ReplaceKey(DeviceKey.Generate());           // fresh key for a new pairing
+    using var key = store.LoadOrCreateKey();
+    using var client = new PairingClient(Protocol.ToHttp(backend), key);
+    var start = await client.StartAsync(Env("ORVIA_PC_NAME") ?? Environment.MachineName, ct);
+
+    Console.WriteLine();
+    Console.WriteLine("  ┌───────────────────────────────────────────────┐");
+    Console.WriteLine($"  │  Pairing code:  {start.Code,-8}   (valid ~2 minutes)  │");
+    Console.WriteLine("  │  Open the Orvia phone app and enter this code. │");
+    Console.WriteLine("  └───────────────────────────────────────────────┘");
+    Console.WriteLine();
+
+    while (!ct.IsCancellationRequested)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(2), ct);
+        var p = await client.PollAsync(start.PairingId, ct);
+        switch (p.State)
+        {
+            case "waiting": continue;
+            case "expired": Log("the code expired. Run again to get a new one."); return null;
+            case "allowed" or "denied": Log($"pairing already {p.State}."); return null;
+            case "claimed":
+                Console.WriteLine($"A phone signed in as {p.UserHint} wants to control THIS PC.");
+                Console.Write("Type  basic | standard | full  to ALLOW, or anything else to deny: ");
+                var answer = (Console.ReadLine() ?? "").Trim().ToLowerInvariant();
+                if (answer is not ("basic" or "standard" or "full"))
+                {
+                    await client.DenyAsync(start.PairingId, ct);
+                    Log("denied. Nothing was paired.");
+                    return null;
+                }
+                var pcId = await client.AllowAsync(start.PairingId, answer, ct);
+                var id = new Identity(pcId, backend.ToString());
+                store.SaveIdentity(id);
+                Log($"paired as PC {pcId} with {answer} access.");
+                return id;
+        }
+    }
+    return null;
+}
+
+// ---- normal operation: signed connection with reconnect ----
+async Task<int> RunAsync(Identity identity, CancellationToken ct)
+{
+    using var key = store.LoadOrCreateKey();
+    var uri = new Uri($"{Protocol.ToWs(backend).ToString().TrimEnd('/')}/ws/connector?pcId={Uri.EscapeDataString(identity.PcId)}");
+    var session = new Session(uri, identity.PcId, key, hb, Log);
+    var backoff = new Backoff();
+    Log($"starting as PC {identity.PcId}");
+
+    while (!ct.IsCancellationRequested)
+    {
+        var result = await session.RunAsync(ct);
+        Log(result.Reason);
         if (CloseCodes.IsFatal(result.CloseCode))
         {
-            Log("not retrying: " + CloseCodes.Describe(result.CloseCode));
+            Log("not retrying: " + CloseCodes.Describe(result.CloseCode) + ". Run `pair` to pair again.");
             return 1;
         }
         if (result.EverConnected && result.Lasted >= stableAfter) backoff.Reset();
-
         var delay = backoff.Next();
         Log($"reconnecting in {delay.TotalSeconds:0.0}s (attempt {backoff.Attempt})");
-        await Task.Delay(delay, cts.Token);
+        await Task.Delay(delay, ct);
     }
+    return 0;
 }
-catch (OperationCanceledException) { Log("stopping"); }
-return 0;

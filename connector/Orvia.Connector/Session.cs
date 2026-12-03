@@ -7,12 +7,15 @@ namespace Orvia.Connector;
 public sealed record SessionResult(bool EverConnected, TimeSpan Lasted, int? CloseCode, string Reason);
 
 /// <summary>One connection attempt: connect, heartbeat, watch for dead sockets. Returns why it ended.</summary>
-public sealed class Session(Uri uri, string devKey, TimeSpan heartbeat, Action<string> log)
+public sealed class Session(Uri uri, string pcId, DeviceKey key, TimeSpan heartbeat, Action<string> log)
 {
     public async Task<SessionResult> RunAsync(CancellationToken ct)
     {
         using var ws = new ClientWebSocket();
-        ws.Options.SetRequestHeader("Authorization", $"Bearer {devKey}");
+        // Fresh signature per connection attempt: proves we hold the device private key.
+        var ts = Protocol.Now();
+        ws.Options.SetRequestHeader("x-orvia-ts", ts.ToString());
+        ws.Options.SetRequestHeader("x-orvia-sig", key.Sign(Protocol.WsMessage(pcId, ts)));
         var started = DateTime.UtcNow;
         try
         {

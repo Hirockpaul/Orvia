@@ -8,7 +8,9 @@ Guidance for AI coding agents working in this repo.
 Parts: phone app (React Native + Expo, TypeScript) · backend (Node.js + Fastify, PostgreSQL) · PC connector (C# .NET Windows Service + tray app) · AI (Gemini/Groq/Ollama, BYOK) · push (Firebase FCM).
 
 ## Current state
-- Only the learning site exists: `site/` (static `index.html`, `css/style.css`, `js/main.js`). No app, backend or connector code yet.
+- `site/`: static learning site. `backend/`: Fastify + Postgres (auth, action schemas, policy, audit, pairing, connector WebSocket). `connector/`: C# console connector (pairing, signed WebSocket, reconnect) + xunit tests. Phone app not started. See WORKFLOW.md for progress.
+- Device auth: ECDSA P-256 keys made on the PC; the phone alone can never complete a pairing. No shared dev key exists.
+- .NET SDK lives in `~/.dotnet` (add it to PATH). Orvia Postgres is on port 5433; RetailPulse owns 5432/3000/8080.
 - Scope is **v0.1** only: QR pairing + owner "Allow" on the PC, file search/send, lock/shutdown/close app, approvals, push, "tell me when" watcher, AI planner. Print/scan/clipboard are v0.2. Do not add screen control, MCP, iOS or browser control.
 
 ## Hard rules (never break)
