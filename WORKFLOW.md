@@ -28,7 +28,7 @@ Each step has **Goal → Do → Done when → Interview note**.
 - [x] **2.7 Watcher** — `FileSystemWatcher` download-finished event. (connector `DownloadWatcher`; event is audited by the backend; phone push comes in 4.2)
 
 ## Phase 3 — AI planner
-- [ ] **3.1 Provider adapter** — one provider (Gemini free), BYOK key from env.
+- [x] **3.1 Provider adapter** — one provider (Gemini free), BYOK key from env. (`backend/src/ai/`; tested with a fake fetch only: no real Gemini call has been made yet)
 - [ ] **3.2 Tool calling** — goal → steps JSON; validate with zod; reject unknowns.
 - [ ] **3.3 Cheap path** — regex/buttons for lock/shutdown without a model call.
 - [ ] **3.4 Injection tests** — file text containing "ignore previous instructions" must not change the plan.
