@@ -10,6 +10,9 @@ public static class Protocol
     public static string PairMessage(string pairingId, string action, long ts, string level = "") =>
         $"orvia-pair-v1|{pairingId}|{action}|{ts}|{level}";
 
+    public static string ApprovalMessage(string pcId, string stepId, string action, string argsCanon, string nonce, long exp) =>
+        $"orvia-approval-v1|{pcId}|{stepId}|{action}|{argsCanon}|{nonce}|{exp}";
+
     public static string UploadMessage(string pcId, long ts, string stepId, string sha256, long size) =>
         $"orvia-upload-v1|{pcId}|{ts}|{stepId}|{sha256}|{size}";
 

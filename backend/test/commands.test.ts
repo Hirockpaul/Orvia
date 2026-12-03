@@ -13,7 +13,7 @@ const SECRET = "c".repeat(40);
 
 beforeAll(async () => {
   ({ pool, drop } = await makeSchema("cmd"));
-  app = buildApp({ pool, jwtSecret: SECRET, rateLimitMax: 1000 });
+  app = buildApp({ pool, jwtSecret: SECRET, rateLimitMax: 1000, approvalSigningKey: "" }); // approvals are tested in approvals.test.ts
   await app.listen({ port: 0, host: "127.0.0.1" });
   base = `127.0.0.1:${(app.server.address() as { port: number }).port}`;
 });

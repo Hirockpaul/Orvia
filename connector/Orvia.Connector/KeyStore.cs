@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace Orvia.Connector;
 
-public sealed record Identity(string PcId, string BackendUrl);
+public sealed record Identity(string PcId, string BackendUrl, string AccessLevel = "basic", string? ServerKey = null);
 
 /// <summary>Stores the device key (protected) and the paired identity (not secret) on disk.</summary>
 public sealed class KeyStore(string dir)

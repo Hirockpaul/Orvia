@@ -27,14 +27,15 @@ public sealed class PairingClient(Uri backendHttp, DeviceKey key) : IDisposable
         return (await r.Content.ReadFromJsonAsync<PollResult>(Json, ct))!;
     }
 
-    public async Task<string> AllowAsync(string id, string level, CancellationToken ct)
+    public async Task<(string PcId, string? ServerKey)> AllowAsync(string id, string level, CancellationToken ct)
     {
         var ts = Protocol.Now();
         var r = await _http.PostAsJsonAsync($"/pairing/{id}/allow",
             new { ts, sig = key.Sign(Protocol.PairMessage(id, "allow", ts, level)), accessLevel = level }, ct);
         r.EnsureSuccessStatusCode();
         using var doc = JsonDocument.Parse(await r.Content.ReadAsStringAsync(ct));
-        return doc.RootElement.GetProperty("pcId").GetString()!;
+        var serverKey = doc.RootElement.TryGetProperty("serverKey", out var k) && k.ValueKind == JsonValueKind.String ? k.GetString() : null;
+        return (doc.RootElement.GetProperty("pcId").GetString()!, serverKey);
     }
 
     public async Task DenyAsync(string id, CancellationToken ct)

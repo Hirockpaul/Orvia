@@ -6,6 +6,8 @@ export interface CommandResult {
   error?: string;
 }
 
+export interface ApprovalToken { id: string; nonce: string; exp: number; sig: string }
+
 interface Pending {
   pcId: string;
   action: string;
@@ -36,13 +38,13 @@ export class ConnectorRegistry {
   }
 
   /** Send a command and wait for its result (or a timeout). Never throws. */
-  dispatch(pcId: string, stepId: string, action: string, args: unknown, timeoutMs = 30_000): Promise<CommandResult> {
+  dispatch(pcId: string, stepId: string, action: string, args: unknown, timeoutMs = 30_000, approval?: ApprovalToken): Promise<CommandResult> {
     const ws = this.sockets.get(pcId);
     if (!ws) return Promise.resolve({ ok: false, error: "pc_offline" });
     return new Promise((resolve) => {
       const timer = setTimeout(() => this.settle(stepId, pcId, { ok: false, error: "timeout" }), timeoutMs);
       this.pending.set(stepId, { pcId, action, resolve, timer });
-      ws.send(JSON.stringify({ type: "command", stepId, action, args }));
+      ws.send(JSON.stringify({ type: "command", stepId, action, args, ...(approval ? { approval } : {}) }));
     });
   }
 

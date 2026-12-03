@@ -51,6 +51,7 @@ public sealed class Session(Uri uri, string pcId, DeviceKey key, TimeSpan heartb
             var stepId = sid.GetString()!;
             var action = root.TryGetProperty("action", out var a) && a.ValueKind == JsonValueKind.String ? a.GetString()! : "";
             var args = root.TryGetProperty("args", out var ar) ? ar : default;
+            var approval = root.TryGetProperty("approval", out var ap) ? ap : default;
 
             await oneCommandAtATime.WaitAsync(sessionCts.Token);
             try
@@ -58,7 +59,7 @@ public sealed class Session(Uri uri, string pcId, DeviceKey key, TimeSpan heartb
                 using var cmdCts = CancellationTokenSource.CreateLinkedTokenSource(sessionCts.Token);
                 cmdCts.CancelAfter(CommandTimeout);
                 log($"command {action}");
-                var reply = await router.HandleAsync(stepId, action, args, cmdCts.Token);
+                var reply = await router.HandleAsync(stepId, action, args, approval, cmdCts.Token);
                 log($"  -> {(reply.Ok ? "ok" : reply.Error)}");
                 await SendAsync(Protocol.SerializeResult(stepId, reply));
             }

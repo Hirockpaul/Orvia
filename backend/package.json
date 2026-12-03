@@ -12,7 +12,8 @@
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "migrate": "tsx scripts/migrate.ts",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "gen:signing-key": "tsx scripts/gen-signing-key.ts"
   },
   "dependencies": {
     "@fastify/jwt": "^10.2.9",

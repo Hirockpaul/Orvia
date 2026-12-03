@@ -13,8 +13,8 @@ const Signed = z.object({ ts: z.number().int(), sig: z.string().min(40).max(200)
 const Allow = Signed.extend({ accessLevel: z.enum(["basic", "standard", "full"]) }).strict();
 const Id = z.string().uuid();
 
-export const pairingRoutes: FastifyPluginAsync<{ pool: Pool; secret: string; rateLimitMax: number }> = async (
-  app, { pool, secret, rateLimitMax },
+export const pairingRoutes: FastifyPluginAsync<{ pool: Pool; secret: string; rateLimitMax: number; serverKey?: string }> = async (
+  app, { pool, secret, rateLimitMax, serverKey },
 ) => {
   const limit = { config: { rateLimit: { max: rateLimitMax, timeWindow: "1 minute" } } };
   const unauthorized = (reply: import("fastify").FastifyReply) => reply.code(401).send({ error: "Unauthorized" });
@@ -107,7 +107,7 @@ export const pairingRoutes: FastifyPluginAsync<{ pool: Pool; secret: string; rat
       await audit(client, { actor: d.claimed_by, pcId: pc.rows[0].id, event: "pc.paired",
         detail: { pairingId: row.id, accessLevel: b.data.accessLevel, name: d.pc_name } });
       await client.query("COMMIT");
-      return { pcId: pc.rows[0].id };
+      return { pcId: pc.rows[0].id, serverKey: serverKey ?? null }; // PC pins this key to verify approvals
     } catch (e) {
       await client.query("ROLLBACK");
       throw e;

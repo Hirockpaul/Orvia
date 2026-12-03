@@ -1,5 +1,7 @@
 using Orvia.Connector;
+using Orvia.Connector.Approvals;
 using Orvia.Connector.Files;
+using Orvia.Connector.Machine;
 
 string? Env(string n) => Environment.GetEnvironmentVariable(n) is { Length: > 0 } v ? v : null;
 void Log(string m) => Console.WriteLine($"[orvia] {DateTime.Now:HH:mm:ss} {m}");
@@ -60,8 +62,8 @@ async Task<Identity?> PairAsync(CancellationToken ct)
                     Log("denied. Nothing was paired.");
                     return null;
                 }
-                var pcId = await client.AllowAsync(start.PairingId, answer, ct);
-                var id = new Identity(pcId, backend.ToString());
+                var (pcId, serverKey) = await client.AllowAsync(start.PairingId, answer, ct);
+                var id = new Identity(pcId, backend.ToString(), answer, serverKey);   // pin the server's approval key
                 store.SaveIdentity(id);
                 Log($"paired as PC {pcId} with {answer} access.");
                 return id;
@@ -88,7 +90,12 @@ async Task<int> RunAsync(Identity identity, CancellationToken ct)
     foreach (var r in guard.Rejected) Log($"ignored approved folder (missing or too broad): {r}");
     if (guard.Roots.Count == 0) Log("WARNING: no approved folders; file actions will find nothing.");
     using var uploader = new Uploader(Protocol.ToHttp(backend), identity.PcId, key);
-    var router = new CommandRouter(new FileActions(guard, new RefTable(), uploader.UploadAsync));
+    // Safe by default: on anything but Windows (dev machines) risky actions are DRY-RUN and never touch the machine.
+    ISystemControl system = OperatingSystem.IsWindows() && Env("ORVIA_DRY_RUN") is null ? new WindowsSystemControl() : new DryRunSystemControl(Log);
+    if (system is DryRunSystemControl) Log("system actions are in DRY-RUN mode (nothing will be locked, closed or shut down).");
+    if (identity.ServerKey is null) Log("no approval key pinned: lock/shutdown/close need re-pairing (run `pair`).");
+    var verifier = new ApprovalVerifier(identity.PcId, identity.ServerKey, new FileNonceStore(Path.Combine(KeyStore.DefaultDir(), "used-nonces.json")));
+    var router = new CommandRouter(new FileActions(guard, new RefTable(), uploader.UploadAsync), system, verifier, identity.AccessLevel, log: Log);
     var session = new Session(uri, identity.PcId, key, hb, router, Log);
     var backoff = new Backoff();
     Log($"starting as PC {identity.PcId}");

@@ -10,6 +10,8 @@ import { connectorRoutes } from "./routes/connector.js";
 import { pcRoutes } from "./routes/pcs.js";
 import { pairingRoutes } from "./routes/pairing.js";
 import { commandRoutes } from "./routes/commands.js";
+import { approvalRoutes } from "./routes/approvals.js";
+import { ApprovalSigner } from "./approvals.js";
 import { transferRoutes } from "./routes/transfers.js";
 
 declare module "fastify" {
@@ -28,6 +30,7 @@ export interface AppOptions {
   pool?: Pool;
   jwtSecret?: string;
   rateLimitMax?: number;
+  approvalSigningKey?: string; // PKCS8 DER base64; without it, risky commands answer 409 approval_required
 }
 
 export function buildApp(opts: AppOptions = {}) {
@@ -57,9 +60,12 @@ export function buildApp(opts: AppOptions = {}) {
     app.register(pcRoutes, { pool: opts.pool, registry });
     app.register(websocket, { options: { maxPayload: 64 * 1024 } });
     app.register(connectorRoutes, { pool: opts.pool, registry });
-    app.register(commandRoutes, { pool: opts.pool, registry, rateLimitMax: opts.rateLimitMax ?? 10 });
+    const signingKey = opts.approvalSigningKey ?? process.env.APPROVAL_SIGNING_KEY;
+    const signer = signingKey ? new ApprovalSigner(signingKey) : undefined;
+    app.register(commandRoutes, { pool: opts.pool, registry, rateLimitMax: opts.rateLimitMax ?? 10, signer });
+    if (signer) app.register(approvalRoutes, { pool: opts.pool, registry, signer, rateLimitMax: opts.rateLimitMax ?? 10 });
     app.register(transferRoutes, { pool: opts.pool, registry, rateLimitMax: opts.rateLimitMax ?? 10 });
-    app.register(pairingRoutes, { pool: opts.pool, secret, rateLimitMax: opts.rateLimitMax ?? 10 });
+    app.register(pairingRoutes, { pool: opts.pool, secret, rateLimitMax: opts.rateLimitMax ?? 10, serverKey: signer?.publicKeyB64 });
   }
 
   return app;

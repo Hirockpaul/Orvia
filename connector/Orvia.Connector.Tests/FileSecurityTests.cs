@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Orvia.Connector;
+using Orvia.Connector.Approvals;
 using Orvia.Connector.Files;
+using Orvia.Connector.Machine;
 using Xunit;
 
 /// <summary>Temp layout:  base/approved/..., base/approved-evil/..., base/outside/secret.txt</summary>
@@ -280,13 +282,13 @@ public class CommandRouterTests : IClassFixture<Fixture>
     {
         _f = f;
         var guard = new PathGuard(new[] { f.Approved });
-        _r = new CommandRouter(new FileActions(guard, new RefTable(), (_, _, _, _) => { _uploads++; return Task.FromResult("t"); }));
+        _r = new CommandRouter(new FileActions(guard, new RefTable(), (_, _, _, _) => { _uploads++; return Task.FromResult("t"); }),
+            new DryRunSystemControl(), new ApprovalVerifier("pc", null, new InMemoryNonceStore()), "basic");
     }
-    private Task<CommandReply> Run(string action, string argsJson) => _r.HandleAsync(Guid.NewGuid().ToString(), action, JsonDocument.Parse(argsJson).RootElement, default);
+    private Task<CommandReply> Run(string action, string argsJson) => _r.HandleAsync(Guid.NewGuid().ToString(), action, JsonDocument.Parse(argsJson).RootElement, default, default);
 
     [Theory]
-    [InlineData("terminal.execute")] [InlineData("files.delete")] [InlineData("system.shutdown")] [InlineData("app.close")]
-    [InlineData("system.lock")] [InlineData("FILES.SEARCH")] [InlineData("")] [InlineData("files.search; calc")]
+    [InlineData("terminal.execute")] [InlineData("files.delete")] [InlineData("SYSTEM.LOCK")] [InlineData("FILES.SEARCH")] [InlineData("")] [InlineData("files.search; calc")]
     public async Task Unsupported_or_unknown_actions_are_refused_even_if_the_backend_asks(string action) =>
         Assert.Equal("not_supported", (await Run(action, "{}")).Error);
 
@@ -312,8 +314,8 @@ public class CommandRouterTests : IClassFixture<Fixture>
 
     [Fact] public async Task Args_must_be_an_object()
     {
-        Assert.Equal("invalid_args", (await _r.HandleAsync("s", "files.search", JsonDocument.Parse("\"str\"").RootElement, default)).Error);
-        Assert.Equal("invalid_args", (await _r.HandleAsync("s", "files.search", default, default)).Error);
+        Assert.Equal("invalid_args", (await _r.HandleAsync("s", "files.search", JsonDocument.Parse("\"str\"").RootElement, default, default)).Error);
+        Assert.Equal("invalid_args", (await _r.HandleAsync("s", "files.search", default, default, default)).Error);
     }
 
     [Fact] public async Task A_valid_search_works_end_to_end_through_the_router()
