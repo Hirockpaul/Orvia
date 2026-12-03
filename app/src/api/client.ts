@@ -1,4 +1,4 @@
-import type { AiSettingsInput, AiStatus, Pc, Preset, Tokens } from "./types";
+import type { AiSettingsInput, AiStatus, Pc, PlanResponse, Preset, Task, Tokens } from "./types";
 
 /** Where the session lives between app launches (SecureStore on the phone, memory in tests). */
 export interface TokenStore {
@@ -11,7 +11,8 @@ export interface TokenStore {
 export type ApiErrorCode = "network" | "unauthorized" | "signed_out" | "bad_request" | "not_found" | "conflict" | "rate_limited" | "server" | "bad_response";
 
 export class ApiError extends Error {
-  constructor(public readonly code: ApiErrorCode, public readonly status = 0) { super(code); this.name = "ApiError"; }
+  /** A short machine word from the server (e.g. "not_configured"), kept only if it looks like one. Never free text. */
+  constructor(public readonly code: ApiErrorCode, public readonly status = 0, public readonly reason?: string) { super(code); this.name = "ApiError"; }
 }
 
 function codeFor(status: number): ApiErrorCode {
@@ -41,7 +42,7 @@ export class ApiClient {
     try {
       return await this.f(`${this.o.baseUrl}${path}`, {
         method: init.method,
-        headers: { "content-type": "application/json", ...(init.bearer ? { authorization: `Bearer ${init.bearer}` } : {}) },
+        headers: { ...(init.body === undefined ? {} : { "content-type": "application/json" }), ...(init.bearer ? { authorization: `Bearer ${init.bearer}` } : {}) },
         body: init.body === undefined ? undefined : JSON.stringify(init.body),
         signal: AbortSignal.timeout(this.o.timeoutMs ?? 20_000),
         redirect: "error",                       // never follow a redirect with credentials attached
@@ -88,7 +89,7 @@ export class ApiClient {
   }
 
   /** Authenticated request with one automatic refresh+retry. */
-  async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  async request<T>(method: string, path: string, body?: unknown, okStatuses: number[] = []): Promise<T> {
     let t = await this.current();
     if (!t) return this.endSession();
     let res = await this.raw(path, { method, body, bearer: t.token });
@@ -98,8 +99,33 @@ export class ApiClient {
       res = await this.raw(path, { method, body, bearer: t.token });
       if (res.status === 401) return this.endSession();
     }
-    if (!res.ok) throw new ApiError(codeFor(res.status), res.status);
+    if (!res.ok && !okStatuses.includes(res.status)) throw await this.fail(res);
     return this.json<T>(res);
+  }
+
+  private async fail(res: Response): Promise<ApiError> {
+    let reason: string | undefined;
+    try { const b = (await res.json()) as { reason?: unknown }; if (typeof b?.reason === "string" && /^[a-z_]{1,40}$/.test(b.reason)) reason = b.reason; } catch { /* no body */ }
+    return new ApiError(codeFor(res.status), res.status, reason);
+  }
+
+  /** Authenticated download of raw bytes (same refresh handling). Capped, so a bad server cannot fill the phone's memory. */
+  async requestBytes(path: string, maxBytes = 26_214_400): Promise<Uint8Array> {
+    let t = await this.current();
+    if (!t) return this.endSession();
+    let res = await this.raw(path, { method: "GET", bearer: t.token });
+    if (res.status === 401) {
+      if (!(await this.refresh())) return this.endSession();
+      t = this.tokens!;
+      res = await this.raw(path, { method: "GET", bearer: t.token });
+      if (res.status === 401) return this.endSession();
+    }
+    if (!res.ok) throw new ApiError(codeFor(res.status), res.status);
+    const len = Number(res.headers.get("content-length") ?? 0);
+    if (len > maxBytes) throw new ApiError("bad_response", res.status);
+    const buf = new Uint8Array(await res.arrayBuffer());
+    if (buf.byteLength > maxBytes) throw new ApiError("bad_response", res.status);
+    return buf;
   }
 
   // ---- no session needed -------------------------------------------------------------------------------------
@@ -129,6 +155,18 @@ export class ApiClient {
   // ---- typed calls -----------------------------------------------------------------------------------------
   listPcs = async () => (await this.request<{ items: Pc[] }>("GET", "/pcs")).items;
   revokePc = (id: string) => this.request<{ revoked: boolean }>("POST", `/pcs/${encodeURIComponent(id)}/revoke`);
+
+  /** A plan the policy denies still comes back (403) with its steps and reasons, so the screen can explain why. */
+  plan = async (pcId: string, goal: string): Promise<PlanResponse> => {
+    const p = await this.request<PlanResponse>("POST", `/pcs/${encodeURIComponent(pcId)}/plan`, { goal }, [403]);
+    if (typeof p?.taskId !== "string" || !Array.isArray(p?.steps)) throw new ApiError("bad_response", 403);
+    return p;
+  };
+  runTask = (id: string) => this.request<{ status: string }>("POST", `/tasks/${encodeURIComponent(id)}/run`);
+  stopTask = (id: string) => this.request<{ status: string }>("POST", `/tasks/${encodeURIComponent(id)}/stop`);
+  getTask = (id: string) => this.request<Task>("GET", `/tasks/${encodeURIComponent(id)}`);
+  decide = (approvalId: string, decision: "approve" | "reject") => this.request<{ state: string }>("POST", `/approvals/${encodeURIComponent(approvalId)}/decision`, { decision });
+  downloadTransfer = (id: string) => this.requestBytes(`/transfers/${encodeURIComponent(id)}`);
 
   claimPairing = (code: string) => this.request<{ pairingId: string; pcName: string }>("POST", "/pairing/claim", { code });
 

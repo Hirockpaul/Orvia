@@ -17,3 +17,20 @@ export type AiStatus =
   | { connected: true; provider: ProviderKind; model: string; baseUrl: string | null; keyHint: string };
 
 export interface AiSettingsInput { provider: ProviderKind; model: string; baseUrl?: string; apiKey?: string }
+
+export type Decision = "allow" | "ask" | "deny";
+export type Risk = "safe" | "ask" | "never";
+
+export interface PlanStep {
+  idx: number; action: string; args: Record<string, unknown>;
+  risk: Risk; decision: Decision; reason: string; card: string;
+}
+export interface PlanResponse { taskId: string; source: "quick" | "ai"; decision: Decision; steps: PlanStep[] }
+
+export type TaskStatus = "planned" | "running" | "awaiting_approval" | "done" | "failed" | "cancelled";
+export type StepStatus = "pending" | "awaiting_approval" | "running" | "done" | "failed" | "blocked";
+export interface TaskStep {
+  idx: number; action: string; args: Record<string, unknown>; risk: Risk; status: StepStatus;
+  result: Record<string, unknown> | null; approvalId: string | null;
+}
+export interface Task { id: string; pc_id: string; goal: string; status: TaskStatus; created_at: string; steps: TaskStep[] }

@@ -1,48 +1,134 @@
-import { useCallback, useEffect, useState } from "react";
-import { Alert, FlatList, RefreshControl, Text, View } from "react-native";
-import { describeError } from "@/api/errors";
-import type { Pc } from "@/api/types";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { describeError, describePlanError } from "@/api/errors";
+import type { Pc, PlanResponse, Task } from "@/api/types";
+import { denyReason, describeAction, foundFiles, isTerminal, readyFile, riskLabel, STEP_LABEL, stepError, TASK_LABEL } from "@/chat/describe";
+import { saveAndShare } from "@/chat/download";
+import { followTask } from "@/chat/poll";
 import { useSession } from "@/state/session";
-import { Button, Card, colors, Dim, ErrorText, Screen } from "@/ui";
+import { Button, Card, colors, Dim, ErrorText, Field } from "@/ui";
 
-export default function Pcs() {
-  const { api, signOut } = useSession();
+interface Turn { id: number; goal: string; phase: "planning" | "planned" | "running" | "ended" | "error"; plan?: PlanResponse; task?: Task; error?: string }
+let nextId = 1;
+
+export default function Chat() {
+  const { api } = useSession();
   const [pcs, setPcs] = useState<Pc[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
+  const [pcId, setPcId] = useState<string | null>(null);
+  const [goal, setGoal] = useState("");
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const aborts = useRef(new Map<number, AbortController>());
 
-  const load = useCallback(async () => {
-    try { setPcs(await api.listPcs()); setError(null); }
-    catch (e) { setError(describeError(e)); }
-  }, [api]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => () => aborts.current.forEach((a) => a.abort()), []);
 
-  function revoke(pc: Pc) {
-    Alert.alert(`Disconnect ${pc.name}?`, "This PC will stop accepting commands immediately. To use it again you must pair it again.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Disconnect", style: "destructive", onPress: async () => { try { await api.revokePc(pc.id); await load(); } catch (e) { setError(describeError(e)); } } },
-    ]);
+  useFocusEffect(useCallback(() => {
+    api.listPcs().then((l) => {
+      const usable = l.filter((p) => !p.revoked_at);
+      setPcs(usable); setLoadError(null);
+      setPcId((cur) => (cur && usable.some((p) => p.id === cur) ? cur : (usable.find((p) => p.online) ?? usable[0])?.id ?? null));
+    }).catch((e) => setLoadError(describeError(e)));
+  }, [api]));
+
+  const patch = (id: number, p: Partial<Turn>) => setTurns((ts) => ts.map((t) => (t.id === id ? { ...t, ...p } : t)));
+
+  async function send() {
+    const text = goal.trim();
+    if (!text || !pcId) return;
+    const id = nextId++;
+    setGoal(""); setTurns((ts) => [...ts.slice(-19), { id, goal: text, phase: "planning" }]);
+    try { const plan = await api.plan(pcId, text); patch(id, { phase: "planned", plan }); }
+    catch (e) {
+      // A denied plan comes back as 403 with its steps; show the reasons instead of a generic error.
+      patch(id, { phase: "error", error: describePlanError(e) });
+    }
   }
 
+  async function run(t: Turn) {
+    if (!t.plan) return;
+    const ac = new AbortController(); aborts.current.set(t.id, ac);
+    patch(t.id, { phase: "running" });
+    try {
+      await api.runTask(t.plan.taskId);
+      const end = await followTask(() => api.getTask(t.plan!.taskId), { signal: ac.signal, onUpdate: (task) => patch(t.id, { task }) });
+      patch(t.id, { phase: end === "gave_up" ? "error" : "ended", ...(end === "gave_up" ? { error: "Lost touch with the server. Pull to refresh the task later." } : {}) });
+    } catch (e) { patch(t.id, { phase: "error", error: describeError(e) }); }
+    finally { aborts.current.delete(t.id); }
+  }
+
+  async function stop(t: Turn) {
+    if (!t.plan) return;
+    try { await api.stopTask(t.plan.taskId); } catch (e) { patch(t.id, { error: describeError(e) }); }
+  }
+
+  async function decide(t: Turn, approvalId: string, decision: "approve" | "reject") {
+    try { await api.decide(approvalId, decision); }
+    catch (e) { patch(t.id, { error: (e as { code?: string }).code === "conflict" ? "That approval already ended (expired, answered, or the PC is offline)." : describeError(e) }); }
+  }
+
+  async function download(t: Turn, transferId: string, name: string) {
+    try { if ((await saveAndShare(api as never, transferId, name)) === "saved_only") Alert.alert("Saved", "The file is saved in the app, but this phone has no share option."); }
+    catch (e) { patch(t.id, { error: describeError(e) }); }
+  }
+
+  const pc = pcs?.find((p) => p.id === pcId);
   return (
-    <Screen>
-      <ErrorText>{error}</ErrorText>
-      <FlatList
-        data={pcs ?? []} keyExtractor={(p) => p.id} contentContainerStyle={{ gap: 10 }}
-        refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
-        ListEmptyComponent={pcs === null && !error ? <Dim>Loading…</Dim> : <Card><Text style={{ color: colors.text, fontWeight: "600" }}>No PC paired yet</Text><Dim>Install the Orvia connector on your Windows PC, then open the Pair tab and scan the QR code it shows.</Dim></Card>}
-        renderItem={({ item: pc }) => (
-          <Card>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <View accessibilityLabel={pc.revoked_at ? "revoked" : pc.online ? "online" : "offline"} style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: pc.revoked_at ? colors.danger : pc.online ? colors.ok : colors.dim }} />
-              <Text style={{ color: colors.text, fontSize: 17, fontWeight: "600", flex: 1 }}>{pc.name}</Text>
-            </View>
-            <Dim>{pc.revoked_at ? "Disconnected" : pc.online ? "Online" : "Offline"} · access: {pc.access_level}</Dim>
-            {!pc.revoked_at && <Button kind="ghost" label="Disconnect this PC" onPress={() => revoke(pc)} />}
-          </Card>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
+        <ErrorText>{loadError}</ErrorText>
+        {pcs && pcs.length === 0 && <Card><Text style={{ color: colors.text, fontWeight: "600" }}>No PC yet</Text><Dim>Open the Pair tab to connect your Windows PC first.</Dim></Card>}
+        {pcs && pcs.length > 1 && (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {pcs.map((p) => <Pressable key={p.id} accessibilityRole="radio" accessibilityState={{ selected: p.id === pcId }} onPress={() => setPcId(p.id)} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, borderWidth: 1, borderColor: p.id === pcId ? colors.accent : colors.border }}><Text style={{ color: p.id === pcId ? colors.accent : colors.dim }}>{p.name}{p.online ? "" : " (offline)"}</Text></Pressable>)}
+          </View>
         )}
-      />
-      <Button kind="ghost" label="Sign out" onPress={() => void signOut()} />
-    </Screen>
+        {pc && !pc.online && <Dim>{pc.name} is offline. You can plan now, but nothing runs until it's back.</Dim>}
+        {turns.length === 0 && pcId && <Dim>Tell Orvia what to do on {pc?.name ?? "your PC"}. For example: “send me my latest resume”, “lock my pc”, or “tell me when the download finishes”.</Dim>}
+
+        {turns.map((t) => (
+          <View key={t.id} style={{ gap: 8 }}>
+            <View style={{ alignSelf: "flex-end", maxWidth: "85%", backgroundColor: colors.accent, borderRadius: 14, padding: 10 }}><Text style={{ color: "#fff" }}>{t.goal}</Text></View>
+            {t.phase === "planning" && <Dim>Thinking…</Dim>}
+            {t.plan && (
+              <Card>
+                <Text style={{ color: colors.text, fontWeight: "700" }}>{t.plan.decision === "deny" ? "I can't do this" : "Here's the plan"}{t.plan.source === "quick" ? "" : "  ·  AI"}</Text>
+                {t.plan.steps.map((s) => {
+                  const live = t.task?.steps.find((x) => x.idx === s.idx);
+                  const rl = riskLabel(s);
+                  const file = live && readyFile(live);
+                  const hits = live ? foundFiles(live) : [];
+                  return (
+                    <View key={s.idx} style={{ gap: 3, paddingVertical: 4 }}>
+                      <Text style={{ color: colors.text }}>{s.idx + 1}. {describeAction(s.action, s.args)}</Text>
+                      <Text style={{ color: rl.tone === "ok" ? colors.ok : rl.tone === "bad" ? colors.danger : "#f5b04c", fontSize: 12 }}>
+                        {live ? STEP_LABEL[live.status] : rl.text}{s.decision === "deny" ? ` — ${denyReason(s.reason)}` : ""}
+                        {live?.status === "failed" || (live?.status === "blocked" && live.result) ? ` — ${stepError(live.result?.error)}` : ""}
+                      </Text>
+                      {hits.map((h, i) => <Text key={i} style={{ color: colors.dim, fontSize: 13 }}>• {h.name} <Text style={{ fontSize: 11 }}>({h.folder})</Text></Text>)}
+                      {live?.approvalId && (
+                        <View style={{ flexDirection: "row", gap: 8, marginTop: 4 }}>
+                          <View style={{ flex: 1 }}><Button label="Approve" onPress={() => void decide(t, live.approvalId!, "approve")} /></View>
+                          <View style={{ flex: 1 }}><Button kind="ghost" label="Reject" onPress={() => void decide(t, live.approvalId!, "reject")} /></View>
+                        </View>
+                      )}
+                      {file && <Button kind="ghost" label={`Get “${file.name}” (${Math.max(1, Math.round(file.size / 1024))} KB)`} onPress={() => void download(t, file.transferId, file.name)} />}
+                    </View>
+                  );
+                })}
+                {t.task && <Dim>{TASK_LABEL[t.task.status]}</Dim>}
+                {t.phase === "planned" && t.plan.decision !== "deny" && <Button label="Run" onPress={() => void run(t)} />}
+                {t.phase === "running" && t.task && !isTerminal(t.task.status) && <Button kind="danger" label="Stop" onPress={() => void stop(t)} />}
+              </Card>
+            )}
+            <ErrorText>{t.error}</ErrorText>
+          </View>
+        ))}
+      </ScrollView>
+      <View style={{ padding: 12, gap: 8, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.card }}>
+        <Field label="What should Orvia do?" value={goal} onChangeText={setGoal} placeholder="e.g. send me my latest resume" maxLength={500} multiline editable={!!pcId} />
+        <Button label="Send" onPress={() => void send()} disabled={!goal.trim() || !pcId} />
+      </View>
+    </KeyboardAvoidingView>
   );
 }

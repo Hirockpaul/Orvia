@@ -105,7 +105,7 @@ export default function Pair() {
         {phase.kind === "done" && (
           <Card>
             <Text style={{ color: colors.ok, fontWeight: "700", fontSize: 17 }}>Paired with {phase.pcName}</Text>
-            <Button label="See my PCs" onPress={() => router.replace("/")} />
+            <Button label="See my PCs" onPress={() => router.replace("/pcs")} />
           </Card>
         )}
 
