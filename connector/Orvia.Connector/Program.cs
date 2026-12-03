@@ -1,9 +1,4 @@
-using System.Net.WebSockets;
-using System.Text;
-using System.Text.Json;
-
-// Step 2.1: connect OUT to the backend, authenticate with a dev key, send heartbeats.
-// Step 2.2 adds reconnect/backoff; 2.3 replaces the dev key with pairing + device keys.
+using Orvia.Connector;
 
 string Env(string name) =>
     Environment.GetEnvironmentVariable(name) is { Length: > 0 } v ? v : throw new InvalidOperationException($"Missing env var {name}");
@@ -11,57 +6,37 @@ string Env(string name) =>
 var baseUrl = Environment.GetEnvironmentVariable("ORVIA_URL") ?? "ws://127.0.0.1:3100";
 var pcId = Env("ORVIA_PC_ID");
 var devKey = Env("ORVIA_DEV_KEY"); // never logged
-var heartbeatSeconds = int.TryParse(Environment.GetEnvironmentVariable("ORVIA_HEARTBEAT_SECONDS"), out var h) ? h : 15;
+var hb = TimeSpan.FromSeconds(int.TryParse(Environment.GetEnvironmentVariable("ORVIA_HEARTBEAT_SECONDS"), out var h) ? h : 15);
+var stableAfter = TimeSpan.FromSeconds(30); // a connection must last this long before backoff resets
+
+void Log(string m) => Console.WriteLine($"[orvia] {DateTime.Now:HH:mm:ss} {m}");
 
 using var cts = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
 
-using var ws = new ClientWebSocket();
-ws.Options.SetRequestHeader("Authorization", $"Bearer {devKey}");
 var uri = new Uri($"{baseUrl.TrimEnd('/')}/ws/connector?pcId={Uri.EscapeDataString(pcId)}");
+var backoff = new Backoff();
+var session = new Session(uri, devKey, hb, Log);
+Log($"starting as PC {pcId}");
 
 try
 {
-    await ws.ConnectAsync(uri, cts.Token);
-    Console.WriteLine($"[orvia] connected to {uri.Host}:{uri.Port} as PC {pcId}");
-
-    var receiver = ReceiveLoopAsync(ws, cts.Token);
-    var heartbeat = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { type = "heartbeat" }));
-
-    using var timer = new PeriodicTimer(TimeSpan.FromSeconds(heartbeatSeconds));
-    do
+    while (!cts.IsCancellationRequested)
     {
-        if (ws.State != WebSocketState.Open) break;
-        await ws.SendAsync(heartbeat, WebSocketMessageType.Text, true, cts.Token);
-        Console.WriteLine($"[orvia] {DateTime.Now:HH:mm:ss} heartbeat sent");
-    } while (await timer.WaitForNextTickAsync(cts.Token) && !receiver.IsCompleted);
+        var result = await session.RunAsync(cts.Token);
+        Log(result.Reason);
 
-    await receiver;
-}
-catch (OperationCanceledException)
-{
-    Console.WriteLine("[orvia] stopping");
-    if (ws.State == WebSocketState.Open)
-        await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", CancellationToken.None);
-}
-catch (WebSocketException e)
-{
-    Console.Error.WriteLine($"[orvia] connection failed: {e.Message}");
-    return 1;
-}
-return 0;
-
-static async Task ReceiveLoopAsync(ClientWebSocket ws, CancellationToken ct)
-{
-    var buf = new byte[8192];
-    while (ws.State == WebSocketState.Open && !ct.IsCancellationRequested)
-    {
-        var r = await ws.ReceiveAsync(buf, ct);
-        if (r.MessageType == WebSocketMessageType.Close)
+        if (CloseCodes.IsFatal(result.CloseCode))
         {
-            Console.WriteLine($"[orvia] server closed: {(int?)ws.CloseStatus} {ws.CloseStatusDescription}");
-            return;
+            Log("not retrying: " + CloseCodes.Describe(result.CloseCode));
+            return 1;
         }
-        Console.WriteLine($"[orvia] server: {Encoding.UTF8.GetString(buf, 0, r.Count)}");
+        if (result.EverConnected && result.Lasted >= stableAfter) backoff.Reset();
+
+        var delay = backoff.Next();
+        Log($"reconnecting in {delay.TotalSeconds:0.0}s (attempt {backoff.Attempt})");
+        await Task.Delay(delay, cts.Token);
     }
 }
+catch (OperationCanceledException) { Log("stopping"); }
+return 0;
