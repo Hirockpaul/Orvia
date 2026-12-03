@@ -32,7 +32,7 @@ export interface AppOptions {
   pool?: Pool;
   jwtSecret?: string;
   rateLimitMax?: number;
-  aiProvider?: AiProvider;     // tests inject a fake; otherwise built from GEMINI_API_KEY (no key = planning is off)
+  aiProvider?: AiProvider;     // tests inject a fake; otherwise built from GEMINI_API_KEY (no key: only the cheap path works)
   approvalSigningKey?: string; // PKCS8 DER base64; without it, risky commands answer 409 approval_required
 }
 
@@ -68,8 +68,8 @@ export function buildApp(opts: AppOptions = {}) {
     app.register(commandRoutes, { pool: opts.pool, registry, rateLimitMax: opts.rateLimitMax ?? 10, signer });
     if (signer) app.register(approvalRoutes, { pool: opts.pool, registry, signer, rateLimitMax: opts.rateLimitMax ?? 10 });
     let ai = opts.aiProvider;
-    if (!ai) { try { ai = providerFromEnv(); } catch { /* no key configured: /plan is simply not offered */ } }
-    if (ai) app.register(planRoutes, { pool: opts.pool, ai, rateLimitMax: opts.rateLimitMax ?? 10 });
+    if (!ai) { try { ai = providerFromEnv(); } catch { /* no key configured: only the cheap path will work */ } }
+    app.register(planRoutes, { pool: opts.pool, ai, rateLimitMax: opts.rateLimitMax ?? 10 });
     app.register(transferRoutes, { pool: opts.pool, registry, rateLimitMax: opts.rateLimitMax ?? 10 });
     app.register(pairingRoutes, { pool: opts.pool, secret, rateLimitMax: opts.rateLimitMax ?? 10, serverKey: signer?.publicKeyB64 });
   }

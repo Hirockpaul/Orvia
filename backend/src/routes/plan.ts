@@ -2,7 +2,8 @@ import type { FastifyPluginAsync } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
 import type { AiProvider } from "../ai/provider.js";
-import { planGoal } from "../ai/planner.js";
+import { planGoal, type PlanResult } from "../ai/planner.js";
+import { quickPlan } from "../ai/quick.js";
 import { describeStep } from "../approvals.js";
 import { auditPlan } from "../audit.js";
 import { evaluatePlan } from "../policy.js";
@@ -10,7 +11,7 @@ import { evaluatePlan } from "../policy.js";
 const Body = z.object({ goal: z.string().trim().min(1).max(500) }).strict();
 
 // Planning only: goal -> validated steps -> policy verdict -> saved task. Nothing is sent to the PC here.
-export const planRoutes: FastifyPluginAsync<{ pool: Pool; ai: AiProvider; rateLimitMax: number }> = async (app, { pool, ai, rateLimitMax }) => {
+export const planRoutes: FastifyPluginAsync<{ pool: Pool; ai?: AiProvider; rateLimitMax: number }> = async (app, { pool, ai, rateLimitMax }) => {
   app.post<{ Params: { id: string } }>(
     "/pcs/:id/plan",
     { onRequest: [app.authenticate], config: { rateLimit: { max: Math.max(1, Math.floor(rateLimitMax / 2)), timeWindow: "1 minute" } } }, // AI calls cost money
@@ -23,7 +24,10 @@ export const planRoutes: FastifyPluginAsync<{ pool: Pool; ai: AiProvider; rateLi
       if (!rows[0]) return reply.code(404).send({ error: "Not found" });
       const pc = { accessLevel: rows[0].access_level, revoked: !!rows[0].revoked_at };
 
-      const result = await planGoal(ai, body.data.goal);
+      // Cheap path first: exact simple commands need no AI call. Everything else goes to the AI (if configured).
+      const quick = quickPlan(body.data.goal);
+      const source = quick ? "quick" : "ai";
+      const result: PlanResult = quick ? { ok: true, plan: quick } : ai ? await planGoal(ai, body.data.goal) : { ok: false, error: "not_configured" };
       if (!result.ok) {
         const status = result.error === "rate_limited" ? 429 : result.error === "timeout" || result.error === "provider_error" || result.error === "not_configured" ? 503 : 422;
         return reply.code(status).send({ error: "plan_failed", reason: result.error });
@@ -43,6 +47,7 @@ export const planRoutes: FastifyPluginAsync<{ pool: Pool; ai: AiProvider; rateLi
 
       return reply.code(verdict.decision === "deny" ? 403 : 201).send({
         taskId,
+        source,
         decision: verdict.decision,
         // Cards come from the validated args, never from AI-written text (AGENTS.md rule 5).
         steps: result.plan.steps.map((s, i) => ({ idx: i, action: s.action, args: s.args, risk: verdict.steps[i]!.risk, decision: verdict.steps[i]!.decision, reason: verdict.steps[i]!.reason, card: describeStep(s) })),
