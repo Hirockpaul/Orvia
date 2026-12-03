@@ -5,7 +5,7 @@ Each step has **Goal → Do → Done when → Interview note**.
 
 ## Phase 0 — Setup
 - [x] **0.1 Docs and learning site** — README, ARCHITECTURE, SECURITY, AGENTS, `site/`.
-- [ ] **0.2 Repo skeleton** — `git init`, `.gitignore`, folders `backend/ app/ connector/ shared/`. *Done when:* first commit exists.
+- [x] **0.2 Repo skeleton** — `git init`, `.gitignore`, folders `backend/ app/ connector/ shared/`. *Done when:* first commit exists.
 - [ ] **0.3 Dev environment** — Node 20+, Docker (WSL2), Windows 11 VM with a "clean" snapshot, .NET SDK. *Done when:* `node -v`, `docker ps`, `dotnet --version` work.
 - [ ] **0.4 Validate the idea** — ask 20 people the questions in the site (§10 of the guide). *Done when:* 10+ say "yes".
 - [ ] **0.5 Name check** — Play Store, GitHub, domain, trademark.
