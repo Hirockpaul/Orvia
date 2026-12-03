@@ -5,7 +5,25 @@ import { audit } from "../audit.js";
 import type { ConnectorRegistry } from "../connectors.js";
 import { isFresh, parsePublicKey, verifySignature, wsMessage } from "../deviceauth.js";
 
-const Msg = z.discriminatedUnion("type", [
+// Events the PC reports on its own (watchers). Strict: unknown kinds or extra fields close the socket.
+const WatchEventMsg = z.discriminatedUnion("kind", [
+  z.object({
+    type: z.literal("event"),
+    kind: z.literal("download.finished"),
+    data: z.object({
+      name: z.string().min(1).max(255),
+      size: z.number().int().min(0),
+      ref: z.string().regex(/^f_[A-Za-z0-9]{16}$/),
+    }).strict(),
+  }).strict(),
+  z.object({
+    type: z.literal("event"),
+    kind: z.literal("watch.timeout"),
+    data: z.object({ waitedMinutes: z.number().int().min(1).max(720) }).strict(),
+  }).strict(),
+]);
+
+const Msg = z.union([WatchEventMsg, z.discriminatedUnion("type", [
   z.object({ type: z.literal("heartbeat") }).strict(),
   z.object({
     type: z.literal("result"),
@@ -14,7 +32,7 @@ const Msg = z.discriminatedUnion("type", [
     data: z.record(z.string(), z.unknown()).nullish(),
     error: z.string().max(100).nullish(),
   }).strict(),
-]);
+])]);
 
 // The PC proves it holds its device private key: it signs "orvia-ws-v1|<pcId>|<unix seconds>" and sends the
 // signature in headers. Revoked PCs are refused even with a valid signature.
@@ -41,6 +59,16 @@ export const connectorRoutes: FastifyPluginAsync<{ pool: Pool; registry: Connect
       if (parsed.data.type === "result") {
         const { stepId, ok, data, error } = parsed.data;
         registry.settle(stepId, pcId.data!, { ok, data: data ?? undefined, error: error ?? undefined }); // ignored unless this PC owns that command
+        return;
+      }
+      if (parsed.data.type === "event") {
+        const ev = parsed.data;
+        // Only a live, non-revoked PC gets here. The event is recorded; the phone push is added in step 4.2.
+        await audit(pool, {
+          actor: `connector:${pcId.data}`, pcId: pcId.data,
+          event: ev.kind === "download.finished" ? "watch.download_finished" : "watch.timed_out",
+          detail: ev.data,
+        }).catch(() => {});
         return;
       }
       await pool.query("UPDATE pcs SET last_seen=now() WHERE id=$1", [pcId.data!]);

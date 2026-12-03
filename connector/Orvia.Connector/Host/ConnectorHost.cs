@@ -66,9 +66,18 @@ public sealed class ConnectorHost(HostOptions o, ControlState state, Func<ISyste
         if (system is DryRunSystemControl) Log("system actions are in DRY-RUN mode (nothing will be locked, closed or shut down).");
         if (identity.ServerKey is null) Log("no approval key pinned: lock/shutdown/close need re-pairing (run `pair`).");
         var verifier = new ApprovalVerifier(identity.PcId, identity.ServerKey, new FileNonceStore(Path.Combine(o.Store.Dir, "used-nonces.json")));
-        var router = new CommandRouter(new FileActions(guard, new RefTable(), uploader.UploadAsync), system, verifier, identity.AccessLevel,
-            () => state.Stopped, Log);
-        var session = new Session(uri, identity.PcId, key, o.Heartbeat, router, state, Log);
+        var refs = new RefTable();
+        Session? session = null;
+        using var watcher = new DownloadWatcher(guard, refs, e =>
+        {
+            if (state.Stopped) return;                                   // STOP wins: no announcements either
+            Log($"watch event: {e.Kind}");
+            if (session is null || !session.TrySendEvent(Protocol.SerializeEvent(e))) Log("  (offline: event dropped)");
+        }, log: Log);
+        state.StopRequested += watcher.Cancel;
+        var router = new CommandRouter(new FileActions(guard, refs, uploader.UploadAsync), system, verifier, identity.AccessLevel,
+            () => state.Stopped, Log, watcher);
+        session = new Session(uri, identity.PcId, key, o.Heartbeat, router, state, Log);
         var backoff = new Backoff();
         state.SetPaired(true);
         Log($"starting as PC {identity.PcId}" + (state.Stopped ? " (STOPPED by the owner: all actions refused until resumed)" : ""));

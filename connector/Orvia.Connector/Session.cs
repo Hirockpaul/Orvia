@@ -11,6 +11,10 @@ public sealed record SessionResult(bool EverConnected, TimeSpan Lasted, int? Clo
 /// <summary>One connection attempt: connect, heartbeat, run commands, watch for dead sockets. Returns why it ended.</summary>
 public sealed class Session(Uri uri, string pcId, DeviceKey key, TimeSpan heartbeat, CommandRouter router, ControlState state, Action<string> log)
 {
+    private volatile Func<byte[], Task>? _sink;
+    /// <summary>Send an event (e.g. download finished) on the current connection. False if offline.</summary>
+    public bool TrySendEvent(byte[] bytes) { var s = _sink; if (s is null) return false; _ = s(bytes).ContinueWith(_ => { }, TaskScheduler.Default); return true; }
+
     private const int MaxMessageBytes = 64 * 1024;
     private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(25);
 
@@ -46,6 +50,8 @@ public sealed class Session(Uri uri, string pcId, DeviceKey key, TimeSpan heartb
             try { if (ws.State == WebSocketState.Open) await ws.SendAsync(bytes, WebSocketMessageType.Text, true, sessionCts.Token); }
             finally { sendLock.Release(); }
         }
+
+        _sink = SendAsync;
 
         async Task RunCommandAsync(JsonElement root)
         {
@@ -124,6 +130,6 @@ public sealed class Session(Uri uri, string pcId, DeviceKey key, TimeSpan heartb
         {
             return new SessionResult(true, DateTime.UtcNow - started, null, $"connection lost: {e.Message}");
         }
-        finally { sessionCts.Cancel(); }
+        finally { _sink = null; sessionCts.Cancel(); }
     }
 }

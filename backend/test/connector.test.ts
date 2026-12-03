@@ -102,3 +102,37 @@ describe("revocation", () => {
     expect(res.statusCode).toBe(404);
   });
 });
+
+describe("watch events from the PC", () => {
+  let wpc: string;   // own PC + key: earlier tests revoke the shared one
+  const wdev = newDevice();
+  beforeAll(async () => {
+    wpc = (await pool.query(`INSERT INTO pcs(user_id,name,device_pubkey) SELECT user_id,'watcher',$1 FROM pcs LIMIT 1 RETURNING id`, [wdev.publicKeyB64])).rows[0].id;
+  });
+  const send = async (m: unknown) => { const ws = connect({ id: wpc, key: wdev.privateKey }); await opened(ws); ws.send(JSON.stringify(m)); return ws; };
+  const events = async () => (await pool.query(`SELECT event, detail_json FROM audit_log WHERE event LIKE 'watch.%' ORDER BY id`)).rows;
+
+  it("records download.finished and watch.timeout in the audit log", async () => {
+    const ws = await send({ type: "event", kind: "download.finished", data: { name: "report.pdf", size: 120, ref: "f_abcdefghij123456" } });
+    ws.send(JSON.stringify({ type: "event", kind: "watch.timeout", data: { waitedMinutes: 30 } }));
+    await until(async () => (await events()).length >= 2);
+    const rows = await events();
+    expect(rows.map((r) => r.event)).toEqual(["watch.download_finished", "watch.timed_out"]);
+    expect(rows[0].detail_json).toMatchObject({ name: "report.pdf", ref: "f_abcdefghij123456" });
+    ws.close();
+  });
+
+  it.each([
+    ["unknown kind", { type: "event", kind: "disk.formatted", data: {} }],
+    ["a path instead of a ref", { type: "event", kind: "download.finished", data: { name: "a", size: 1, ref: "C:\\Users\\x\\a.pdf" } }],
+    ["extra field", { type: "event", kind: "download.finished", data: { name: "a", size: 1, ref: "f_abcdefghij123456", path: "/etc" } }],
+    ["negative size", { type: "event", kind: "download.finished", data: { name: "a", size: -1, ref: "f_abcdefghij123456" } }],
+    ["huge wait", { type: "event", kind: "watch.timeout", data: { waitedMinutes: 99999 } }],
+  ])("closes the socket on %s", async (_n, m) => {
+    const before = (await events()).length;
+    const ws = await send(m);
+    expect(await closed(ws)).toBe(4400);
+    expect((await events()).length).toBe(before);
+  });
+});
+

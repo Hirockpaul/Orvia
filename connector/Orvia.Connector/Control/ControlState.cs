@@ -15,6 +15,8 @@ public sealed class ControlState
     private bool _stopped, _online, _paired;
 
     public event Action<StateSnapshot>? Changed;
+    /// <summary>Raised once when the owner presses Stop (used to cancel background watches).</summary>
+    public event Action? StopRequested;
 
     public ControlState(string? persistFile = null)
     {
@@ -38,6 +40,7 @@ public sealed class ControlState
             _stopCts.Cancel();
             Persist(true);
         }
+        StopRequested?.Invoke();
         Raise();
     }
 

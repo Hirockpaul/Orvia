@@ -24,6 +24,9 @@ public static class Protocol
     public static byte[] SerializeResult(string stepId, CommandReply r) =>
         JsonSerializer.SerializeToUtf8Bytes(new { type = "result", stepId, ok = r.Ok, data = r.Data, error = r.Error }, Json);
 
+    public static byte[] SerializeEvent(Files.WatchEvent e) =>
+        JsonSerializer.SerializeToUtf8Bytes(new { type = "event", kind = e.Kind, data = new { name = e.Name, size = e.Size, @ref = e.Ref, waitedMinutes = e.WaitedMinutes } }, Json);
+
     public static long Now() => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
     /// <summary>Plain http/ws is allowed only to this machine. Anything remote must use TLS.</summary>

@@ -25,7 +25,7 @@ Each step has **Goal → Do → Done when → Interview note**.
 - [x] **2.4 Action handlers** — `files.search`, `files.send` with approved folders + path-traversal checks. *Done when:* `..\..\Windows` test fails safely.
 - [x] **2.5 System actions** — lock, shutdown, close app (behind approval nonce).
 - [x] **2.6 Windows Service + tray** (logic tested on Linux; Windows service/installer/tray are written + compiled but NOT yet run: see deploy/windows/README.md VM checklist) — Worker Service, named pipe to tray, "AI is controlling" banner, Stop button. *Done when:* survives reboot in the VM.
-- [ ] **2.7 Watcher** — `FileSystemWatcher` download-finished event.
+- [x] **2.7 Watcher** — `FileSystemWatcher` download-finished event. (connector `DownloadWatcher`; event is audited by the backend; phone push comes in 4.2)
 
 ## Phase 3 — AI planner
 - [ ] **3.1 Provider adapter** — one provider (Gemini free), BYOK key from env.

@@ -12,14 +12,14 @@ namespace Orvia.Connector;
 /// </summary>
 public sealed class CommandRouter(
     FileActions files, ISystemControl system, ApprovalVerifier approvals, string accessLevel,
-    Func<bool>? isStopped = null, Action<string>? log = null)
+    Func<bool>? isStopped = null, Action<string>? log = null, DownloadWatcher? watcher = null)
 {
     private static readonly Regex ExtPattern = new("^[a-z0-9]{1,10}$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex ProcessPattern = new("^[A-Za-z0-9._ -]{1,64}$", RegexOptions.Compiled);
     private static readonly char[] BadNameChars = { '\\', '/', ':', '*', '?', '"', '<', '>', '|', '\0' };
 
     // Implemented actions only. Everything else (e.g. files.delete) is refused until its handler exists.
-    public static readonly IReadOnlySet<string> Safe = new HashSet<string> { "files.search", "files.send" };
+    public static readonly IReadOnlySet<string> Safe = new HashSet<string> { "files.search", "files.send", "watch.download" };
     public static readonly IReadOnlySet<string> NeedsApproval = new HashSet<string> { "system.lock", "system.shutdown", "app.close" };
 
     // Mirror of backend MIN_LEVEL: the owner's choice on THIS PC is enforced here too.
@@ -36,6 +36,10 @@ public sealed class CommandRouter(
         {
             switch (action)
             {
+                case "watch.download":
+                    if (watcher is null) return CommandReply.Fail("not_supported");
+                    if (!TryParseWatch(args, out var mins)) return CommandReply.Fail("invalid_args");
+                    return watcher.Start(mins) ? new CommandReply(true, new { watching = true, timeoutMinutes = mins }) : CommandReply.Fail("no_approved_folders");
                 case "files.search":
                     return TryParseSearch(args, out var s) ? await Task.Run(() => files.Search(s!, ct), ct) : CommandReply.Fail("invalid_args");
                 case "files.send":
@@ -91,6 +95,14 @@ public sealed class CommandRouter(
         if (days is < 1 or > 365) return false;
         result = new SearchArgs(name, ext, days);
         return true;
+    }
+
+    public static bool TryParseWatch(JsonElement a, out int minutes)
+    {
+        minutes = 60; // same default as the backend schema
+        foreach (var p in a.EnumerateObject())
+            if (p.Name != "timeoutMinutes" || p.Value.ValueKind != JsonValueKind.Number || !p.Value.TryGetInt32(out minutes)) return false;
+        return minutes is >= 1 and <= 720;
     }
 
     public static bool TryParseSend(JsonElement a, out string? fileRef)

@@ -43,6 +43,7 @@ Phone ⇄ Backend ⇄ Connector ⇄ Windows. The AI model is **untrusted output*
 | Emergency STOP: refuses everything, cancels running commands, survives restart; undelivered Stop is reported, never silent | `ControlState`, `AgentClient` | tests |
 | Pairing consent only via the tray/PC; no tray = deny | `AgentServer.AskAllowAsync` | tests |
 | Local pipe: bounded line size, garbage ignored, one tray at a time; Windows ACL = SYSTEM + Administrators + interactive users | `AgentServer` | Linux tests; **ACL not yet tested on Windows** |
+| Download watcher: approved folders only, sensitive files never announced, event carries an opaque ref (never a path), one event per watch, cancelled by STOP; backend validates events strictly and audits them | `DownloadWatcher`, `routes/connector.ts` | tests + real run |
 | Remote plain `http`/`ws` refused by the connector | `Protocol.RequireSecure` | tests |
 
 **Known gaps (be honest in interviews):** approvals are signed by the *backend*, so a fully compromised backend could still mint them (phone-signed approvals would fix that); files sit in Postgres up to 1 h, not end-to-end encrypted; service runs as LocalSystem; any process running as the logged-in user can use the local pipe; Windows-only code paths are unverified until the VM checklist is done.
