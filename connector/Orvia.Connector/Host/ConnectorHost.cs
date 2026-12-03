@@ -21,6 +21,7 @@ public sealed class ConnectorHost(HostOptions o, ControlState state, Func<ISyste
         using var client = new PairingClient(Protocol.ToHttp(o.Backend), key);
         var start = await client.StartAsync(Environment.GetEnvironmentVariable("ORVIA_PC_NAME") is { Length: > 0 } n ? n : Environment.MachineName, ct);
         ui.ShowCode(start.Code, start.ExpiresAt.ToUniversalTime());
+        ui.Info($"Pairing link (this is what the QR code carries): {PairingLink.Build(start.Code, o.Backend.ToString())}");
 
         while (!ct.IsCancellationRequested)
         {

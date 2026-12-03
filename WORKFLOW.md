@@ -42,7 +42,8 @@ Each step has **Goal → Do → Done when → Interview note**.
 
 ## Phase 5 — Phone app (Expo)
 - [x] **5.1 Login + PC list** (+ Connect your AI screen) — Expo SDK 58 app in `app/` (Expo Router, SecureStore). Backend gained rotating refresh tokens (`/auth/refresh`, `/auth/logout`, migration 008) so sessions last past 15 minutes. Verified: typecheck, 39 logic tests, Android bundle builds, expo-doctor 20/20. NOT run on a phone/emulator: screens are unseen.
-- [ ] **5.2 QR scan pairing**
+- [x] **5.2 QR scan pairing** — phone: camera scan + manual code entry, strict link parser, server-match check, "are you at your own PC?" confirmation before claiming, then waits for the owner's Allow. PC: connector emits the link (`orvia://pair?code=…&server=…`). Verified: 39 new tests, bundle builds. NOT done: nothing on the PC draws the link as a QR IMAGE yet (console/tray show the code + link as text) — see 5.2b. Camera never tried on a device.
+- [ ] **5.2b PC shows a real QR image** — needs a QR encoder in the connector (console blocks + tray bitmap); verify by decoding with an independent decoder.
 - [ ] **5.3 Chat screen** — goal input, task status.
 - [ ] **5.4 Approval cards** — Approve / Reject / See list.
 - [ ] **5.5 Notifications + history + Stop button**

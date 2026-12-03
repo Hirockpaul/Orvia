@@ -130,6 +130,8 @@ export class ApiClient {
   listPcs = async () => (await this.request<{ items: Pc[] }>("GET", "/pcs")).items;
   revokePc = (id: string) => this.request<{ revoked: boolean }>("POST", `/pcs/${encodeURIComponent(id)}/revoke`);
 
+  claimPairing = (code: string) => this.request<{ pairingId: string; pcName: string }>("POST", "/pairing/claim", { code });
+
   aiStatus = () => this.request<AiStatus>("GET", "/ai/settings");
   aiPresets = async () => (await this.request<{ items: Preset[] }>("GET", "/ai/providers")).items;
   aiSave = (s: AiSettingsInput) => this.request<void>("PUT", "/ai/settings", s);

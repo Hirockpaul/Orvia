@@ -30,7 +30,7 @@ export default function Pcs() {
       <FlatList
         data={pcs ?? []} keyExtractor={(p) => p.id} contentContainerStyle={{ gap: 10 }}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
-        ListEmptyComponent={pcs === null && !error ? <Dim>Loading…</Dim> : <Card><Text style={{ color: colors.text, fontWeight: "600" }}>No PC paired yet</Text><Dim>Install the Orvia connector on your Windows PC. Scanning its QR code comes in the next step.</Dim></Card>}
+        ListEmptyComponent={pcs === null && !error ? <Dim>Loading…</Dim> : <Card><Text style={{ color: colors.text, fontWeight: "600" }}>No PC paired yet</Text><Dim>Install the Orvia connector on your Windows PC, then open the Pair tab and scan the QR code it shows.</Dim></Card>}
         renderItem={({ item: pc }) => (
           <Card>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
