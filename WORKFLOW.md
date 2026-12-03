@@ -41,7 +41,7 @@ Each step has **Goal → Do → Done when → Interview note**.
 - [ ] **4.3 End-to-end** — the 60-second demo works: send PDF, approve delete, notify on download.
 
 ## Phase 5 — Phone app (Expo)
-- [ ] **5.1 Login + PC list**
+- [x] **5.1 Login + PC list** (+ Connect your AI screen) — Expo SDK 58 app in `app/` (Expo Router, SecureStore). Backend gained rotating refresh tokens (`/auth/refresh`, `/auth/logout`, migration 008) so sessions last past 15 minutes. Verified: typecheck, 39 logic tests, Android bundle builds, expo-doctor 20/20. NOT run on a phone/emulator: screens are unseen.
 - [ ] **5.2 QR scan pairing**
 - [ ] **5.3 Chat screen** — goal input, task status.
 - [ ] **5.4 Approval cards** — Approve / Reject / See list.

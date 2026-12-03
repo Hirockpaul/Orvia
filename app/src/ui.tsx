@@ -1,0 +1,43 @@
+import type { ReactNode } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+
+export const colors = { bg: "#0f1115", card: "#1a1d24", border: "#2a2f3a", text: "#e8eaf0", dim: "#9aa3b2", accent: "#5b8cff", danger: "#ff5b6e", ok: "#3ecf8e" };
+
+export function Screen({ children }: { children: ReactNode }) { return <View style={s.screen}>{children}</View>; }
+export function Title({ children }: { children: ReactNode }) { return <Text style={s.title} accessibilityRole="header">{children}</Text>; }
+export function Dim({ children }: { children: ReactNode }) { return <Text style={s.dim}>{children}</Text>; }
+export function ErrorText({ children }: { children?: string | null }) { return children ? <Text style={s.error} accessibilityLiveRegion="polite">{children}</Text> : null; }
+export function Card({ children }: { children: ReactNode }) { return <View style={s.card}>{children}</View>; }
+
+export function Button({ label, onPress, busy, kind = "primary", disabled }: { label: string; onPress: () => void; busy?: boolean; kind?: "primary" | "ghost" | "danger"; disabled?: boolean }) {
+  const off = busy || disabled;
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!off, busy: !!busy }} disabled={off} onPress={onPress}
+      style={[s.btn, kind === "ghost" && s.btnGhost, kind === "danger" && s.btnDanger, off && { opacity: 0.5 }]}>
+      {busy ? <ActivityIndicator color="#fff" /> : <Text style={[s.btnText, kind === "ghost" && { color: colors.accent }]}>{label}</Text>}
+    </Pressable>
+  );
+}
+
+export function Field({ label, ...p }: TextInputProps & { label: string }) {
+  return (
+    <View style={{ gap: 4 }}>
+      <Text style={s.label}>{label}</Text>
+      <TextInput accessibilityLabel={label} placeholderTextColor={colors.dim} style={s.input} {...p} />
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg, padding: 20, gap: 14 },
+  title: { color: colors.text, fontSize: 26, fontWeight: "700" },
+  dim: { color: colors.dim, fontSize: 14, lineHeight: 20 },
+  error: { color: colors.danger, fontSize: 14 },
+  card: { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 14, padding: 14, gap: 8 },
+  label: { color: colors.dim, fontSize: 13 },
+  input: { color: colors.text, backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, fontSize: 16 },
+  btn: { backgroundColor: colors.accent, borderRadius: 10, paddingVertical: 13, alignItems: "center", minHeight: 46, justifyContent: "center" },
+  btnGhost: { backgroundColor: "transparent", borderColor: colors.accent, borderWidth: 1 },
+  btnDanger: { backgroundColor: colors.danger },
+  btnText: { color: "#fff", fontSize: 16, fontWeight: "600" },
+});

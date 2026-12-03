@@ -15,4 +15,10 @@ echo "== connector =="
 cd "$root/connector"
 dotnet build Orvia.sln -warnaserror --nologo -v q
 dotnet test Orvia.Connector.Tests --nologo
+echo "== phone app (typecheck + logic tests; screens are not run without a phone) =="
+cd "$root/app"
+[ -d node_modules ] || npm ci --silent
+npm run typecheck
+npm test
+
 echo "== all tests passed =="
