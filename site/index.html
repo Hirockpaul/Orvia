@@ -254,9 +254,9 @@ const risk = { "files.search":"safe", "files.delete":"ask", "system.shutdown":"a
 </section>
 
 <section id="built"><h2>16. What is built so far</h2>
- <p>Real code, real tests. Progress follows <code>WORKFLOW.md</code>. Last updated after step 3.1.</p>
+ <p>Real code, real tests. Progress follows <code>WORKFLOW.md</code>. Last updated after step 3.2.</p>
  <div class="grid">
-  <div class="card"><h3>Backend</h3>Fastify + PostgreSQL · <b>121 tests</b> passing<br><small>auth, policy, audit, pairing, commands, file relay, approvals</small></div>
+  <div class="card"><h3>Backend</h3>Fastify + PostgreSQL · <b>145 tests</b> passing<br><small>auth, policy, audit, pairing, commands, file relay, approvals</small></div>
   <div class="card"><h3>PC connector</h3>C# .NET 8 · <b>186 tests</b> passing<br><small>pairing, reconnect, file guard, approvals, Stop switch, tray link</small></div>
   <div class="card"><h3>Phone app</h3>Not started<br><small>Phase 5</small></div>
  </div>
@@ -275,7 +275,8 @@ const risk = { "files.search":"safe", "files.delete":"ask", "system.shutdown":"a
  <tr><td>2.6</td><td>Service + tray: banner, emergency STOP (survives reboot), pairing prompt on the PC, service-to-tray pipe</td><td><span class="tag y">logic tested; Windows parts not run yet</span></td></tr>
  <tr><td>2.7</td><td>Download watcher: event-driven, waits for the file to finish, reports once with an opaque ref</td><td><span class="tag g">done</span></td></tr>
  <tr><td>3.1</td><td>AI provider adapter (Gemini, BYOK key from env, safe errors)</td><td><span class="tag g">done</span></td></tr>
- <tr><td>3.2</td><td>Goal to validated steps (tool calling + zod)</td><td><span class="tag y">next</span></td></tr></table>
+ <tr><td>3.2</td><td>Goal to validated steps (zod, policy applied, task saved)</td><td><span class="tag g">done</span></td></tr>
+ <tr><td>3.3</td><td>Cheap path: lock/shutdown without an AI call</td><td><span class="tag y">next</span></td></tr></table>
  <h3>A risky action, as it really ran (dry-run)</h3>
 <pre>request shutdown in 45 s          -> card "Shut down this PC in 45 seconds" (202); PC log: nothing yet
 phone taps Approve                -> signed token -> PC verifies -> "[dry-run] would shutdown in 45s"

@@ -13,6 +13,8 @@ import { commandRoutes } from "./routes/commands.js";
 import { approvalRoutes } from "./routes/approvals.js";
 import { ApprovalSigner } from "./approvals.js";
 import { transferRoutes } from "./routes/transfers.js";
+import { planRoutes } from "./routes/plan.js";
+import { providerFromEnv, type AiProvider } from "./ai/index.js";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -30,6 +32,7 @@ export interface AppOptions {
   pool?: Pool;
   jwtSecret?: string;
   rateLimitMax?: number;
+  aiProvider?: AiProvider;     // tests inject a fake; otherwise built from GEMINI_API_KEY (no key = planning is off)
   approvalSigningKey?: string; // PKCS8 DER base64; without it, risky commands answer 409 approval_required
 }
 
@@ -64,6 +67,9 @@ export function buildApp(opts: AppOptions = {}) {
     const signer = signingKey ? new ApprovalSigner(signingKey) : undefined;
     app.register(commandRoutes, { pool: opts.pool, registry, rateLimitMax: opts.rateLimitMax ?? 10, signer });
     if (signer) app.register(approvalRoutes, { pool: opts.pool, registry, signer, rateLimitMax: opts.rateLimitMax ?? 10 });
+    let ai = opts.aiProvider;
+    if (!ai) { try { ai = providerFromEnv(); } catch { /* no key configured: /plan is simply not offered */ } }
+    if (ai) app.register(planRoutes, { pool: opts.pool, ai, rateLimitMax: opts.rateLimitMax ?? 10 });
     app.register(transferRoutes, { pool: opts.pool, registry, rateLimitMax: opts.rateLimitMax ?? 10 });
     app.register(pairingRoutes, { pool: opts.pool, secret, rateLimitMax: opts.rateLimitMax ?? 10, serverKey: signer?.publicKeyB64 });
   }
