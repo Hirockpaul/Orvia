@@ -11,7 +11,7 @@ import { evaluatePlan } from "../policy.js";
 const Body = z.object({ goal: z.string().trim().min(1).max(500) }).strict();
 
 // Planning only: goal -> validated steps -> policy verdict -> saved task. Nothing is sent to the PC here.
-export const planRoutes: FastifyPluginAsync<{ pool: Pool; ai?: AiProvider; rateLimitMax: number }> = async (app, { pool, ai, rateLimitMax }) => {
+export const planRoutes: FastifyPluginAsync<{ pool: Pool; resolveAi: (userId: string) => Promise<AiProvider | null>; rateLimitMax: number }> = async (app, { pool, resolveAi, rateLimitMax }) => {
   app.post<{ Params: { id: string } }>(
     "/pcs/:id/plan",
     { onRequest: [app.authenticate], config: { rateLimit: { max: Math.max(1, Math.floor(rateLimitMax / 2)), timeWindow: "1 minute" } } }, // AI calls cost money
@@ -24,10 +24,14 @@ export const planRoutes: FastifyPluginAsync<{ pool: Pool; ai?: AiProvider; rateL
       if (!rows[0]) return reply.code(404).send({ error: "Not found" });
       const pc = { accessLevel: rows[0].access_level, revoked: !!rows[0].revoked_at };
 
+      const planWithUsersAi = async (userId: string, goal: string): Promise<PlanResult> => {
+        const ai = await resolveAi(userId);                       // the user's own connected AI (BYOK)
+        return ai ? planGoal(ai, goal) : { ok: false, error: "not_configured" };
+      };
       // Cheap path first: exact simple commands need no AI call. Everything else goes to the AI (if configured).
       const quick = quickPlan(body.data.goal);
       const source = quick ? "quick" : "ai";
-      const result: PlanResult = quick ? { ok: true, plan: quick } : ai ? await planGoal(ai, body.data.goal) : { ok: false, error: "not_configured" };
+      const result: PlanResult = quick ? { ok: true, plan: quick } : await planWithUsersAi(req.user.sub, body.data.goal);
       if (!result.ok) {
         const status = result.error === "rate_limited" ? 429 : result.error === "timeout" || result.error === "provider_error" || result.error === "not_configured" ? 503 : 422;
         return reply.code(status).send({ error: "plan_failed", reason: result.error });

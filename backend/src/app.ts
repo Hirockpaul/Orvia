@@ -20,7 +20,10 @@ import { noopSender, type PushSender } from "./push/sender.js";
 import { taskRoutes } from "./routes/tasks.js";
 import { Executor } from "./executor.js";
 import { planRoutes } from "./routes/plan.js";
-import { providerFromEnv, type AiProvider } from "./ai/index.js";
+import type { AiProvider } from "./ai/index.js";
+import { KeyBox } from "./ai/keybox.js";
+import { loadUserProvider } from "./ai/user.js";
+import { aiRoutes } from "./routes/ai.js";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -39,7 +42,9 @@ export interface AppOptions {
   jwtSecret?: string;
   rateLimitMax?: number;
   pushSender?: PushSender;     // tests inject a fake; otherwise FCM from FCM_SERVICE_ACCOUNT_FILE (none = pushes are skipped)
-  aiProvider?: AiProvider;     // tests inject a fake; otherwise built from GEMINI_API_KEY (no key: only the cheap path works)
+  aiProvider?: AiProvider;     // fallback for tests/operators. Normal use: each user connects their own AI in the app (PUT /ai/settings)
+  aiFetch?: typeof fetch;      // tests only: replaces the guarded fetch used for users' AI calls
+  allowPrivateAiUrls?: boolean; // dev only: lets a user point at a LAN/localhost AI (e.g. Ollama). Off by default (SSRF protection)
   approvalSigningKey?: string; // PKCS8 DER base64; without it, risky commands answer 409 approval_required
 }
 
@@ -83,9 +88,11 @@ export function buildApp(opts: AppOptions = {}) {
     const executor = new Executor(opts.pool, registry, !!signer, notifier);
     app.register(taskRoutes, { pool: opts.pool, executor, rateLimitMax: opts.rateLimitMax ?? 10 });
     if (signer) app.register(approvalRoutes, { pool: opts.pool, registry, signer, rateLimitMax: opts.rateLimitMax ?? 10, executor });
-    let ai = opts.aiProvider;
-    if (!ai) { try { ai = providerFromEnv(); } catch { /* no key configured: only the cheap path will work */ } }
-    app.register(planRoutes, { pool: opts.pool, ai, rateLimitMax: opts.rateLimitMax ?? 10 });
+    const box = new KeyBox({ masterKeyB64: process.env.AI_KEY_ENCRYPTION_KEY, jwtSecret: secret });
+    const factory = { allowPrivate: opts.allowPrivateAiUrls ?? process.env.ORVIA_ALLOW_PRIVATE_AI_URLS === "1", fetchImpl: opts.aiFetch };
+    app.register(aiRoutes, { pool: opts.pool, box, factory, rateLimitMax: opts.rateLimitMax ?? 10 });
+    const resolveAi = async (userId: string) => (await loadUserProvider(opts.pool!, box, userId, factory)) ?? opts.aiProvider ?? null;
+    app.register(planRoutes, { pool: opts.pool, resolveAi, rateLimitMax: opts.rateLimitMax ?? 10 });
     app.register(transferRoutes, { pool: opts.pool, registry, rateLimitMax: opts.rateLimitMax ?? 10 });
     app.register(pairingRoutes, { pool: opts.pool, secret, rateLimitMax: opts.rateLimitMax ?? 10, serverKey: signer?.publicKeyB64 });
   }

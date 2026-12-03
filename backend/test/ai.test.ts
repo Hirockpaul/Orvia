@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { GeminiProvider, AiError, providerFromEnv } from "../src/ai/index.js";
+import { GeminiProvider, AiError } from "../src/ai/index.js";
 
 const KEY = "AIza-SECRET-KEY-123";
 const ok = (text: string, extra: object = {}) =>
@@ -76,10 +76,3 @@ describe("Gemini adapter", () => {
   });
 });
 
-describe("providerFromEnv (BYOK)", () => {
-  it("needs GEMINI_API_KEY and only knows gemini for now", () => {
-    expect(() => providerFromEnv({})).toThrow("not_configured");
-    expect(() => providerFromEnv({ AI_PROVIDER: "openai", GEMINI_API_KEY: KEY })).toThrow("not_configured");
-    expect(providerFromEnv({ GEMINI_API_KEY: KEY }).name).toBe("gemini");
-  });
-});

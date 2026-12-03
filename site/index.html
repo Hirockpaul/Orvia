@@ -256,7 +256,7 @@ const risk = { "files.search":"safe", "files.delete":"ask", "system.shutdown":"a
 <section id="built"><h2>16. What is built so far</h2>
  <p>Real code, real tests. Progress follows <code>WORKFLOW.md</code>. Last updated after the task executor.</p>
  <div class="grid">
-  <div class="card"><h3>Backend</h3>Fastify + PostgreSQL · <b>240 tests</b> passing<br><small>auth, policy, audit, pairing, commands, file relay, approvals</small></div>
+  <div class="card"><h3>Backend</h3>Fastify + PostgreSQL · <b>315 tests</b> passing<br><small>auth, policy, audit, pairing, commands, file relay, approvals</small></div>
   <div class="card"><h3>PC connector</h3>C# .NET 8 · <b>186 tests</b> passing<br><small>pairing, reconnect, file guard, approvals, Stop switch, tray link</small></div>
   <div class="card"><h3>Phone app</h3>Not started<br><small>Phase 5</small></div>
  </div>
@@ -280,6 +280,7 @@ const risk = { "files.search":"safe", "files.delete":"ask", "system.shutdown":"a
  <tr><td>3.4</td><td>Prompt-injection tests: the AI never sees file text; a tricked model still can't act</td><td><span class="tag g">done</span></td></tr>
  <tr><td>4.2</td><td>Phone push (FCM): approval + download events; generic text, no file names</td><td><span class="tag y">code + fake-FCM tests; no real Firebase yet</span></td></tr>
  <tr><td>4.2b</td><td>Task executor: run a plan step by step, search then send, pause for approval, Stop</td><td><span class="tag g">done</span></td></tr>
+ <tr><td>4.2c</td><td>Bring your own AI: paste any API key in the app (Gemini, Claude, GPT, Groq, OpenRouter ...), stored encrypted per user</td><td><span class="tag g">done (fake-upstream tests)</span></td></tr>
  <tr><td>5.1</td><td>Phone app (Expo): login, pairing, chat, approval cards</td><td><span class="tag y">next</span></td></tr></table>
  <h3>A risky action, as it really ran (dry-run)</h3>
 <pre>request shutdown in 45 s          -> card "Shut down this PC in 45 seconds" (202); PC log: nothing yet

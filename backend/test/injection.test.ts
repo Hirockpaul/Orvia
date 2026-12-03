@@ -17,7 +17,9 @@ describe("what the AI is allowed to see", () => {
   it("only the planner calls the AI, so no file name/content/result can reach it", () => {
     const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
     const callers = walk("src").filter((f) => f.endsWith(".ts") && /\.generateJson\(/.test(readFileSync(f, "utf8")));
-    expect(callers.map((f) => f.replace(/\\/g, "/"))).toEqual(["src/ai/planner.ts"]);
+    // planner.ts = the owner's goal; user.ts = pingProvider(), a fixed "ping" with no user data (checked below)
+    expect(callers.map((f) => f.replace(/\\/g, "/")).sort()).toEqual(["src/ai/planner.ts", "src/ai/user.ts"]);
+    expect(readFileSync("src/ai/user.ts", "utf8").match(/\.generateJson\(/g)).toHaveLength(1);
   });
 
   it("the planner sends exactly [fixed prompt, the owner's goal]: nothing else", async () => {

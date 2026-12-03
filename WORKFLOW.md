@@ -37,6 +37,7 @@ Each step has **Goal → Do → Done when → Interview note**.
 - [~] **4.1 Approval queue** (backend part done in 2.5: `command_approvals`, `GET /approvals`, decision endpoint, signed tokens; push + phone UI still to do) — nonce, expiry, exact args shown.
 - [x] **4.2 FCM push** — send on approval/watch events. (`backend/src/push/`, `POST/DELETE /push/devices`, migration 005. Tested with a fake sender and a fake FCM server only: NO real Firebase project/push has been tried; needs `FCM_SERVICE_ACCOUNT_FILE` and the phone app to register a token.)
 - [x] **4.2b Task executor** — `POST /tasks/:id/run|stop`, `GET /tasks/:id`; runs a saved plan step by step, re-checks policy at run time, chains search -> send via the `f_FROMSEARCH` placeholder, pauses on approval steps and resumes after the tap. (`backend/src/executor.ts`, migration 006. files.delete is still not implemented anywhere. Tested with a fake PC over a real WebSocket.)
+- [x] **4.2c Bring your own AI (in-app key)** — no AI key in the server env. Each user pastes their own key in the app: `GET/PUT/DELETE /ai/settings`, `POST /ai/settings/test`, `GET /ai/providers`. Providers: Gemini, Anthropic (Claude), any OpenAI-compatible API (GPT, Groq, OpenRouter, ...). Keys encrypted (AES-256-GCM, bound to the user), never returned; user-chosen URLs are SSRF-guarded. (`backend/src/ai/`, migration 007. Tested with fake upstreams only: no real provider call has been made.)
 - [ ] **4.3 End-to-end** — the 60-second demo works: send PDF, approve delete, notify on download.
 
 ## Phase 5 — Phone app (Expo)
