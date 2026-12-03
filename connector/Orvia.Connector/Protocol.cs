@@ -1,3 +1,7 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Orvia.Connector.Files;
+
 namespace Orvia.Connector;
 
 /// <summary>Exact strings that get signed. Must match backend/src/deviceauth.ts (domain-separated per purpose).</summary>
@@ -6,7 +10,16 @@ public static class Protocol
     public static string PairMessage(string pairingId, string action, long ts, string level = "") =>
         $"orvia-pair-v1|{pairingId}|{action}|{ts}|{level}";
 
+    public static string UploadMessage(string pcId, long ts, string stepId, string sha256, long size) =>
+        $"orvia-upload-v1|{pcId}|{ts}|{stepId}|{sha256}|{size}";
+
     public static string WsMessage(string pcId, long ts) => $"orvia-ws-v1|{pcId}|{ts}";
+
+    // Null fields are omitted: the backend's strict schemas expect "absent", not null.
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+
+    public static byte[] SerializeResult(string stepId, CommandReply r) =>
+        JsonSerializer.SerializeToUtf8Bytes(new { type = "result", stepId, ok = r.Ok, data = r.Data, error = r.Error }, Json);
 
     public static long Now() => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 

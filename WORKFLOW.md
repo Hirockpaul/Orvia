@@ -22,7 +22,7 @@ Each step has **Goal → Do → Done when → Interview note**.
 - [x] **2.1 Console app** — connects by WebSocket to backend, sends heartbeat. *Done when:* backend shows PC online.
 - [x] **2.2 Reconnect** — exponential backoff + jitter. *Done when:* kill Wi-Fi/server, it recovers.
 - [x] **2.3 Pairing** — one-time code, owner "Allow" on the PC, device key. (QR image + GUI popup come with the tray app in 2.6; for now the code prints in the console and Allow is typed there.) *Done when:* replayed/expired code is rejected.
-- [ ] **2.4 Action handlers** — `files.search`, `files.send` with approved folders + path-traversal checks. *Done when:* `..\..\Windows` test fails safely.
+- [x] **2.4 Action handlers** — `files.search`, `files.send` with approved folders + path-traversal checks. *Done when:* `..\..\Windows` test fails safely.
 - [ ] **2.5 System actions** — lock, shutdown, close app (behind approval nonce).
 - [ ] **2.6 Windows Service + tray** — Worker Service, named pipe to tray, "AI is controlling" banner, Stop button. *Done when:* survives reboot in the VM.
 - [ ] **2.7 Watcher** — `FileSystemWatcher` download-finished event.

@@ -254,10 +254,10 @@ const risk = { "files.search":"safe", "files.delete":"ask", "system.shutdown":"a
 </section>
 
 <section id="built"><h2>16. What is built so far</h2>
- <p>Real code, real tests. Progress follows <code>WORKFLOW.md</code>. Last updated after step 2.3.</p>
+ <p>Real code, real tests. Progress follows <code>WORKFLOW.md</code>. Last updated after step 2.4.</p>
  <div class="grid">
-  <div class="card"><h3>Backend</h3>Fastify + PostgreSQL · <b>69 tests</b> passing<br><small>auth, action schemas, policy, audit, pairing, connector WebSocket</small></div>
-  <div class="card"><h3>PC connector</h3>C# .NET 8 · <b>29 tests</b> passing<br><small>pairing, signed WebSocket, reconnect with backoff</small></div>
+  <div class="card"><h3>Backend</h3>Fastify + PostgreSQL · <b>84 tests</b> passing<br><small>auth, action schemas, policy, audit, pairing, commands, file relay</small></div>
+  <div class="card"><h3>PC connector</h3>C# .NET 8 · <b>115 tests</b> passing<br><small>pairing, reconnect, path guard, files.search / files.send</small></div>
   <div class="card"><h3>Phone app</h3>Not started<br><small>Phase 5</small></div>
  </div>
  <table><tr><th>Step</th><th>What it does</th><th>Status</th></tr>
@@ -270,7 +270,22 @@ const risk = { "files.search":"safe", "files.delete":"ask", "system.shutdown":"a
  <tr><td>2.1</td><td>WebSocket connector + online status + heartbeat</td><td><span class="tag g">done</span></td></tr>
  <tr><td>2.2</td><td>Reconnect: exponential backoff + jitter, dead-link detection</td><td><span class="tag g">done</span></td></tr>
  <tr><td>2.3</td><td>Pairing: one-time code, Allow on the PC, ECDSA device keys, revoke &lt; 1 s</td><td><span class="tag g">done</span></td></tr>
- <tr><td>2.4</td><td><code>files.search</code> / <code>files.send</code> with approved folders</td><td><span class="tag y">next</span></td></tr></table>
+ <tr><td>2.4</td><td><code>files.search</code> / <code>files.send</code>: approved folders, symlink + traversal guard, never-send list, signed upload, download</td><td><span class="tag g">done</span></td></tr>
+ <tr><td>2.5</td><td>System actions: lock, shutdown, close app (behind approval)</td><td><span class="tag y">next</span></td></tr></table>
+ <h3>File search and send, as it really ran</h3>
+<pre>approved folder holds: resume-2026.pdf, old/resume-old.pdf, .env,
+                       escape -> (symlink to a folder OUTSIDE), resume-link.pdf -> outside secret
+sibling "approved-evil/" holds resume-evil.pdf
+
+search "resume"  -> approved/resume-2026.pdf, approved/old/resume-old.pdf   (no absolute paths)
+search "env"     -> none        search "secret" -> none        search "evil" -> none
+files.search name "../../etc/passwd"  -> rejected (400)
+files.send   fileRef "/etc/passwd"    -> rejected (400)
+files.send   fileRef "f_neverissued"  -> unknown_or_expired_ref
+files.delete at basic access          -> 403 requires_standard_access
+files.send   real ref -> uploaded, downloaded by the phone: identical bytes, nosniff, attachment</pre>
+ <h3>A bug the tests caught</h3>
+ <p>The C# connector sent <code>"error": null</code>; the backend's strict schema rejected it and closed the connection. Fixed on both sides, with a regression test on each. Lesson: test the real wire format between languages, not just each side with its own fakes.</p>
  <h3>Pairing, as it really ran</h3>
 <pre>PC     : Pairing code: GR5T7JVT  (valid ~2 minutes)
 Phone  : claim GR5T7JVT            -> 200   (reuse -> 404, wrong code -> 404)

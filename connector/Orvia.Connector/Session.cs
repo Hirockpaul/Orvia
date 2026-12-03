@@ -6,9 +6,12 @@ namespace Orvia.Connector;
 
 public sealed record SessionResult(bool EverConnected, TimeSpan Lasted, int? CloseCode, string Reason);
 
-/// <summary>One connection attempt: connect, heartbeat, watch for dead sockets. Returns why it ended.</summary>
-public sealed class Session(Uri uri, string pcId, DeviceKey key, TimeSpan heartbeat, Action<string> log)
+/// <summary>One connection attempt: connect, heartbeat, run commands, watch for dead sockets. Returns why it ended.</summary>
+public sealed class Session(Uri uri, string pcId, DeviceKey key, TimeSpan heartbeat, CommandRouter router, Action<string> log)
 {
+    private const int MaxMessageBytes = 64 * 1024;
+    private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(25);
+
     public async Task<SessionResult> RunAsync(CancellationToken ct)
     {
         using var ws = new ClientWebSocket();
@@ -30,26 +33,72 @@ public sealed class Session(Uri uri, string pcId, DeviceKey key, TimeSpan heartb
 
         log($"connected to {uri.Host}:{uri.Port}");
         var lastAck = DateTime.UtcNow;
+        var sendLock = new SemaphoreSlim(1);       // a WebSocket allows only one send at a time
+        var oneCommandAtATime = new SemaphoreSlim(1);
+        using var sessionCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+
+        async Task SendAsync(byte[] bytes)
+        {
+            await sendLock.WaitAsync(sessionCts.Token);
+            try { if (ws.State == WebSocketState.Open) await ws.SendAsync(bytes, WebSocketMessageType.Text, true, sessionCts.Token); }
+            finally { sendLock.Release(); }
+        }
+
+        async Task RunCommandAsync(JsonElement root)
+        {
+            // Malformed commands are dropped; the backend will time out. We never guess what was meant.
+            if (!root.TryGetProperty("stepId", out var sid) || sid.ValueKind != JsonValueKind.String || !Guid.TryParse(sid.GetString(), out _)) return;
+            var stepId = sid.GetString()!;
+            var action = root.TryGetProperty("action", out var a) && a.ValueKind == JsonValueKind.String ? a.GetString()! : "";
+            var args = root.TryGetProperty("args", out var ar) ? ar : default;
+
+            await oneCommandAtATime.WaitAsync(sessionCts.Token);
+            try
+            {
+                using var cmdCts = CancellationTokenSource.CreateLinkedTokenSource(sessionCts.Token);
+                cmdCts.CancelAfter(CommandTimeout);
+                log($"command {action}");
+                var reply = await router.HandleAsync(stepId, action, args, cmdCts.Token);
+                log($"  -> {(reply.Ok ? "ok" : reply.Error)}");
+                await SendAsync(Protocol.SerializeResult(stepId, reply));
+            }
+            finally { oneCommandAtATime.Release(); }
+        }
+
         var receiver = Task.Run(async () =>
         {
             var buf = new byte[8192];
+            using var msg = new MemoryStream();
             while (ws.State == WebSocketState.Open)
             {
-                var r = await ws.ReceiveAsync(buf, ct);
+                var r = await ws.ReceiveAsync(buf, sessionCts.Token);
                 if (r.MessageType == WebSocketMessageType.Close) return;
-                lastAck = DateTime.UtcNow;
-            }
-        }, ct);
+                msg.Write(buf, 0, r.Count);
+                if (msg.Length > MaxMessageBytes) { await ws.CloseAsync(WebSocketCloseStatus.MessageTooBig, "too big", CancellationToken.None); return; }
+                if (!r.EndOfMessage) continue;
 
-        var ping = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { type = "heartbeat" }));
+                lastAck = DateTime.UtcNow;
+                try
+                {
+                    using var doc = JsonDocument.Parse(msg.ToArray());
+                    var root = doc.RootElement.Clone();
+                    if (root.TryGetProperty("type", out var t) && t.GetString() == "command")
+                        _ = Task.Run(() => RunCommandAsync(root), sessionCts.Token); // heartbeats keep flowing meanwhile
+                }
+                catch (JsonException) { /* ignore garbage */ }
+                msg.SetLength(0);
+            }
+        }, sessionCts.Token);
+
+        var ping = JsonSerializer.SerializeToUtf8Bytes(new { type = "heartbeat" });
         try
         {
             using var timer = new PeriodicTimer(heartbeat);
             while (!receiver.IsCompleted && ws.State == WebSocketState.Open)
             {
-                await ws.SendAsync(ping, WebSocketMessageType.Text, true, ct);
+                await SendAsync(ping);
                 if (!await timer.WaitForNextTickAsync(ct)) break;
-                // No reply for 2.5 heartbeats means the link is dead even though TCP hasn't noticed yet.
+                // No traffic for 2.5 heartbeats means the link is dead even though TCP hasn't noticed yet.
                 if (DateTime.UtcNow - lastAck > heartbeat * 2.5)
                     return new SessionResult(true, DateTime.UtcNow - started, null, "heartbeat timeout (no ack)");
             }
@@ -66,5 +115,6 @@ public sealed class Session(Uri uri, string pcId, DeviceKey key, TimeSpan heartb
         {
             return new SessionResult(true, DateTime.UtcNow - started, null, $"connection lost: {e.Message}");
         }
+        finally { sessionCts.Cancel(); }
     }
 }

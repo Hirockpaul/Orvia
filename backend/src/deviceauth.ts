@@ -29,6 +29,8 @@ export function isFresh(ts: number, nowMs = Date.now()): boolean {
 // Messages are domain-separated so a signature for one purpose can never be reused for another.
 export const pairMessage = (pairingId: string, action: "poll" | "allow" | "deny", ts: number, level = "") =>
   `orvia-pair-v1|${pairingId}|${action}|${ts}|${level}`;
+export const uploadMessage = (pcId: string, ts: number, stepId: string, sha256: string, size: number) =>
+  `orvia-upload-v1|${pcId}|${ts}|${stepId}|${sha256}|${size}`;
 export const wsMessage = (pcId: string, ts: number) => `orvia-ws-v1|${pcId}|${ts}`;
 
 // No I, L, O, 0, 1: easy to read aloud and type. 8 chars of 31 ≈ 39.6 bits; protected by expiry,

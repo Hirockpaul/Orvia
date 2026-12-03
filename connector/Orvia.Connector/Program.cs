@@ -1,4 +1,5 @@
 using Orvia.Connector;
+using Orvia.Connector.Files;
 
 string? Env(string n) => Environment.GetEnvironmentVariable(n) is { Length: > 0 } v ? v : null;
 void Log(string m) => Console.WriteLine($"[orvia] {DateTime.Now:HH:mm:ss} {m}");
@@ -69,12 +70,26 @@ async Task<Identity?> PairAsync(CancellationToken ct)
     return null;
 }
 
+// Folders the AI may touch. Default: Downloads, Documents, Desktop. Override: ORVIA_APPROVED_FOLDERS (path-separator list).
+IEnumerable<string> ApprovedFolders()
+{
+    if (Env("ORVIA_APPROVED_FOLDERS") is { } custom) return custom.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);
+    var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    return new[] { "Downloads", "Documents", "Desktop" }.Select(d => Path.Combine(home, d));
+}
+
 // ---- normal operation: signed connection with reconnect ----
 async Task<int> RunAsync(Identity identity, CancellationToken ct)
 {
     using var key = store.LoadOrCreateKey();
     var uri = new Uri($"{Protocol.ToWs(backend).ToString().TrimEnd('/')}/ws/connector?pcId={Uri.EscapeDataString(identity.PcId)}");
-    var session = new Session(uri, identity.PcId, key, hb, Log);
+    var guard = new PathGuard(ApprovedFolders());
+    foreach (var r in guard.Roots) Log($"approved folder: {r.RealPath}");
+    foreach (var r in guard.Rejected) Log($"ignored approved folder (missing or too broad): {r}");
+    if (guard.Roots.Count == 0) Log("WARNING: no approved folders; file actions will find nothing.");
+    using var uploader = new Uploader(Protocol.ToHttp(backend), identity.PcId, key);
+    var router = new CommandRouter(new FileActions(guard, new RefTable(), uploader.UploadAsync));
+    var session = new Session(uri, identity.PcId, key, hb, router, Log);
     var backoff = new Backoff();
     Log($"starting as PC {identity.PcId}");
 

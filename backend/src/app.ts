@@ -9,6 +9,8 @@ import { ConnectorRegistry } from "./connectors.js";
 import { connectorRoutes } from "./routes/connector.js";
 import { pcRoutes } from "./routes/pcs.js";
 import { pairingRoutes } from "./routes/pairing.js";
+import { commandRoutes } from "./routes/commands.js";
+import { transferRoutes } from "./routes/transfers.js";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -55,6 +57,8 @@ export function buildApp(opts: AppOptions = {}) {
     app.register(pcRoutes, { pool: opts.pool, registry });
     app.register(websocket, { options: { maxPayload: 64 * 1024 } });
     app.register(connectorRoutes, { pool: opts.pool, registry });
+    app.register(commandRoutes, { pool: opts.pool, registry, rateLimitMax: opts.rateLimitMax ?? 10 });
+    app.register(transferRoutes, { pool: opts.pool, registry, rateLimitMax: opts.rateLimitMax ?? 10 });
     app.register(pairingRoutes, { pool: opts.pool, secret, rateLimitMax: opts.rateLimitMax ?? 10 });
   }
 

@@ -1,0 +1,49 @@
+import type { FastifyPluginAsync } from "fastify";
+import type { Pool } from "pg";
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { Step } from "../actions/schemas.js";
+import { audit } from "../audit.js";
+import type { ConnectorRegistry } from "../connectors.js";
+import { evaluateStep } from "../policy.js";
+
+// Interim path (step 2.4): run ONE validated action on a PC. The full task executor and approval
+// queue replace this in Phase 3-4; the safety checks below stay.
+export const commandRoutes: FastifyPluginAsync<{ pool: Pool; registry: ConnectorRegistry; rateLimitMax: number }> = async (
+  app, { pool, registry, rateLimitMax },
+) => {
+  app.post<{ Params: { id: string } }>(
+    "/pcs/:id/commands",
+    { onRequest: [app.authenticate], config: { rateLimit: { max: rateLimitMax * 6, timeWindow: "1 minute" } } },
+    async (req, reply) => {
+      if (!z.string().uuid().safeParse(req.params.id).success) return reply.code(404).send({ error: "Not found" });
+      const step = Step.safeParse(req.body);
+      if (!step.success) return reply.code(400).send({ error: "invalid_action" });
+
+      const { rows } = await pool.query("SELECT access_level, revoked_at FROM pcs WHERE id=$1 AND user_id=$2", [req.params.id, req.user.sub]);
+      if (!rows[0]) return reply.code(404).send({ error: "Not found" });
+
+      const verdict = evaluateStep(step.data, { accessLevel: rows[0].access_level, revoked: !!rows[0].revoked_at });
+      const base = { actor: req.user.sub, pcId: req.params.id };
+      if (verdict.decision === "deny") {
+        await audit(pool, { ...base, event: "command.denied", detail: { action: step.data.action, reason: verdict.reason } });
+        return reply.code(403).send({ error: "denied", reason: verdict.reason });
+      }
+      if (verdict.decision === "ask") {
+        await audit(pool, { ...base, event: "command.approval_required", detail: { action: step.data.action } });
+        return reply.code(409).send({ error: "approval_required" }); // phone approvals arrive in step 4.1
+      }
+      if (!registry.isOnline(req.params.id)) return reply.code(409).send({ error: "pc_offline" });
+
+      const stepId = randomUUID();
+      await audit(pool, { ...base, event: "step.started", detail: { stepId, action: step.data.action, args: step.data.args } });
+      const result = await registry.dispatch(req.params.id, stepId, step.data.action, step.data.args);
+      await audit(pool, {
+        ...base,
+        event: result.ok ? "step.succeeded" : "step.failed",
+        detail: { stepId, action: step.data.action, error: result.error },
+      });
+      return { stepId, ...result };
+    },
+  );
+};

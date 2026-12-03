@@ -5,7 +5,16 @@ import { audit } from "../audit.js";
 import type { ConnectorRegistry } from "../connectors.js";
 import { isFresh, parsePublicKey, verifySignature, wsMessage } from "../deviceauth.js";
 
-const Msg = z.discriminatedUnion("type", [z.object({ type: z.literal("heartbeat") }).strict()]);
+const Msg = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("heartbeat") }).strict(),
+  z.object({
+    type: z.literal("result"),
+    stepId: z.string().uuid(),
+    ok: z.boolean(),
+    data: z.record(z.string(), z.unknown()).nullish(),
+    error: z.string().max(100).nullish(),
+  }).strict(),
+]);
 
 // The PC proves it holds its device private key: it signs "orvia-ws-v1|<pcId>|<unix seconds>" and sends the
 // signature in headers. Revoked PCs are refused even with a valid signature.
@@ -27,6 +36,11 @@ export const connectorRoutes: FastifyPluginAsync<{ pool: Pool; registry: Connect
       }
       if (!parsed?.success) {
         socket.close(4400, "bad message");
+        return;
+      }
+      if (parsed.data.type === "result") {
+        const { stepId, ok, data, error } = parsed.data;
+        registry.settle(stepId, pcId.data!, { ok, data: data ?? undefined, error: error ?? undefined }); // ignored unless this PC owns that command
         return;
       }
       await pool.query("UPDATE pcs SET last_seen=now() WHERE id=$1", [pcId.data!]);
