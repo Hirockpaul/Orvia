@@ -14,7 +14,7 @@ Each step has **Goal → Do → Done when → Interview note**.
 - [x] **1.1 Hello API** — Fastify + TypeScript strict, `GET /health`. *Done when:* test passes.
 - [x] **1.2 Postgres in Docker** — migrations for `users, pcs, pairing_codes, tasks, task_steps, approvals, audit_log`. *Done when:* tables exist, seed works.
 - [x] **1.3 Auth** — register/login, JWT, auth middleware. *Done when:* protected route rejects no-token.
-- [ ] **1.4 Action schemas** — zod schemas for `files.search`, `files.send`, `files.delete`, `app.close`, `system.lock`, `system.shutdown`, `watch.download` in `shared/`. *Done when:* unknown action/bad args are rejected in tests.
+- [x] **1.4 Action schemas** — zod schemas for `files.search`, `files.send`, `files.delete`, `app.close`, `system.lock`, `system.shutdown`, `watch.download` in `shared/`. *Done when:* unknown action/bad args are rejected in tests.
 - [ ] **1.5 Policy engine** — action → safe/ask/never by access level. *Done when:* table-driven tests pass.
 - [ ] **1.6 Audit log** — append-only writes for every plan/approval/result.
 
