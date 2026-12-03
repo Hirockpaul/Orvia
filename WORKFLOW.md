@@ -19,7 +19,7 @@ Each step has **Goal → Do → Done when → Interview note**.
 - [x] **1.6 Audit log** — append-only writes for every plan/approval/result.
 
 ## Phase 2 — PC connector (C#)
-- [ ] **2.1 Console app** — connects by WebSocket to backend, sends heartbeat. *Done when:* backend shows PC online.
+- [x] **2.1 Console app** — connects by WebSocket to backend, sends heartbeat. *Done when:* backend shows PC online.
 - [ ] **2.2 Reconnect** — exponential backoff + jitter. *Done when:* kill Wi-Fi/server, it recovers.
 - [ ] **2.3 Pairing** — QR code, one-time code, owner "Allow" popup, device key. *Done when:* replayed/expired code is rejected.
 - [ ] **2.4 Action handlers** — `files.search`, `files.send` with approved folders + path-traversal checks. *Done when:* `..\..\Windows` test fails safely.

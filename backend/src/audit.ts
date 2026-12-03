@@ -9,6 +9,7 @@ export const AUDIT_EVENTS = [
   "approval.requested", "approval.approved", "approval.rejected", "approval.expired",
   "step.started", "step.succeeded", "step.failed",
   "task.stopped",
+  "connector.online", "connector.offline",
 ] as const;
 export type AuditEvent = (typeof AUDIT_EVENTS)[number];
 
