@@ -1,0 +1,59 @@
+# Workflow — build Orvia step by step
+
+Rule: finish a step, test it, tick it, then move on. One small working thing beats many half-built ones.
+Each step has **Goal → Do → Done when → Interview note**.
+
+## Phase 0 — Setup
+- [x] **0.1 Docs and learning site** — README, ARCHITECTURE, SECURITY, AGENTS, `site/`.
+- [ ] **0.2 Repo skeleton** — `git init`, `.gitignore`, folders `backend/ app/ connector/ shared/`. *Done when:* first commit exists.
+- [ ] **0.3 Dev environment** — Node 20+, Docker (WSL2), Windows 11 VM with a "clean" snapshot, .NET SDK. *Done when:* `node -v`, `docker ps`, `dotnet --version` work.
+- [ ] **0.4 Validate the idea** — ask 20 people the questions in the site (§10 of the guide). *Done when:* 10+ say "yes".
+- [ ] **0.5 Name check** — Play Store, GitHub, domain, trademark.
+
+## Phase 1 — Backend core (Node + Fastify + Postgres)
+- [ ] **1.1 Hello API** — Fastify + TypeScript strict, `GET /health`. *Done when:* test passes.
+- [ ] **1.2 Postgres in Docker** — migrations for `users, pcs, pairing_codes, tasks, task_steps, approvals, audit_log`. *Done when:* tables exist, seed works.
+- [ ] **1.3 Auth** — register/login, JWT, auth middleware. *Done when:* protected route rejects no-token.
+- [ ] **1.4 Action schemas** — zod schemas for `files.search`, `files.send`, `files.delete`, `app.close`, `system.lock`, `system.shutdown`, `watch.download` in `shared/`. *Done when:* unknown action/bad args are rejected in tests.
+- [ ] **1.5 Policy engine** — action → safe/ask/never by access level. *Done when:* table-driven tests pass.
+- [ ] **1.6 Audit log** — append-only writes for every plan/approval/result.
+
+## Phase 2 — PC connector (C#)
+- [ ] **2.1 Console app** — connects by WebSocket to backend, sends heartbeat. *Done when:* backend shows PC online.
+- [ ] **2.2 Reconnect** — exponential backoff + jitter. *Done when:* kill Wi-Fi/server, it recovers.
+- [ ] **2.3 Pairing** — QR code, one-time code, owner "Allow" popup, device key. *Done when:* replayed/expired code is rejected.
+- [ ] **2.4 Action handlers** — `files.search`, `files.send` with approved folders + path-traversal checks. *Done when:* `..\..\Windows` test fails safely.
+- [ ] **2.5 System actions** — lock, shutdown, close app (behind approval nonce).
+- [ ] **2.6 Windows Service + tray** — Worker Service, named pipe to tray, "AI is controlling" banner, Stop button. *Done when:* survives reboot in the VM.
+- [ ] **2.7 Watcher** — `FileSystemWatcher` download-finished event.
+
+## Phase 3 — AI planner
+- [ ] **3.1 Provider adapter** — one provider (Gemini free), BYOK key from env.
+- [ ] **3.2 Tool calling** — goal → steps JSON; validate with zod; reject unknowns.
+- [ ] **3.3 Cheap path** — regex/buttons for lock/shutdown without a model call.
+- [ ] **3.4 Injection tests** — file text containing "ignore previous instructions" must not change the plan.
+
+## Phase 4 — Approvals and push
+- [ ] **4.1 Approval queue** — nonce, expiry, exact args shown.
+- [ ] **4.2 FCM push** — send on approval/watch events.
+- [ ] **4.3 End-to-end** — the 60-second demo works: send PDF, approve delete, notify on download.
+
+## Phase 5 — Phone app (Expo)
+- [ ] **5.1 Login + PC list**
+- [ ] **5.2 QR scan pairing**
+- [ ] **5.3 Chat screen** — goal input, task status.
+- [ ] **5.4 Approval cards** — Approve / Reject / See list.
+- [ ] **5.5 Notifications + history + Stop button**
+
+## Phase 6 — Harden and ship v0.1
+- [ ] **6.1 Security tests** — pairing replay, traversal, symlink escape, unknown action, rate limits.
+- [ ] **6.2 Measure** — pairing time, revoke time, reconnect time. Write numbers in README.
+- [ ] **6.3 Installer** — package connector; plan code signing.
+- [ ] **6.4 Demo video + README screenshots** — 60-second demo.
+- [ ] **6.5 Interview stories** — 3 × problem → fix → number.
+
+## Weekly rhythm
+Mon–Thu build one step · Fri test + write notes · Sat explain the week from memory or redraw the diagram · Sun rest or catch up. Learning plan weeks 1–10 run in parallel (see the site).
+
+## Definition of done (any step)
+Tests pass · no secrets committed · risk level declared for new actions · docs updated · committed with a clear message.

@@ -1,0 +1,57 @@
+# Security — Orvia
+
+Orvia lets a phone ask an AI to act on a PC. Security is the core of the product, not an add-on.
+
+## Reporting a vulnerability
+Do not open a public issue. Contact the maintainer privately (add a contact email here before any public release). Include steps to reproduce and impact. Target: acknowledge in 7 days.
+
+## Assets to protect
+- The user's files and PC (what the connector can touch)
+- Device keys, session tokens, AI provider keys (BYOK)
+- Files in transit (phone ⇄ backend ⇄ PC), e.g. Aadhaar/PAN copies
+- Audit log integrity
+
+## Trust boundaries
+Phone ⇄ Backend ⇄ Connector ⇄ Windows. The AI model is **untrusted output**. File contents are **untrusted input**. The backend is **not** fully trusted by the connector.
+
+## Threats and controls (STRIDE-style)
+| Threat | Control |
+|---|---|
+| Takeover by pairing a PC without consent | Single-use expiring QR + explicit "Allow" on the PC screen; bound to the generating device |
+| QR/token replay | Short expiry, one-time use, nonce; reused codes rejected and logged |
+| AI runs dangerous commands (hallucination / prompt injection) | No free-form shell; closed list of named actions; schema validation of every AI step; risk level per action |
+| Prompt injection via file contents | File text never treated as instructions; approval cards built from validated args, not AI prose |
+| Path traversal (`..\..\Windows`) | Resolve real path, enforce approved folders in the connector, block symlink escapes |
+| Compromised backend sends bad commands | Connector re-checks permission, access level and approved folders independently |
+| Eavesdropping | TLS everywhere; plan for end-to-end encryption of files; short-lived relay storage |
+| Stolen phone | Biometric/app lock, remote revoke (<1 s target), approvals expire |
+| Approval fatigue / spoofing | Approval bound to one action + nonce, shows exact args (count, size, path), expires |
+| Privilege abuse on PC | Service runs with least privilege; admin only in Full mode; never-list (passwords, AV, other users' files) |
+| Data loss | Delete → Recycle Bin; edits saved as new files; Stop button on phone and PC |
+| Denial of service / runaway tasks | Rate limits, per-task time limits, queue caps |
+| Repudiation | Append-only audit log of plan, approval, result |
+| Fake installer / AV flags | Code-sign the connector and publish hashes |
+
+## Access levels
+Basic (status, send files) · Standard (+ move, print, apps) · Full (+ admin, terminal-like scripts, screen control). Dangerous actions still need approval in Full mode. A visible "AI is controlling this PC" indicator is always shown.
+
+## Secrets rules
+- Never commit tokens, `.env`, API keys, or the vorp token.
+- Store device keys in protected storage (Windows DPAPI); store provider keys encrypted.
+- Don't log secrets or full file contents.
+- Don't send file contents to AI providers unless an approved action requires it. Free AI tiers may retain prompts.
+
+## Secure development checklist
+- [ ] Validate all input (HTTP, WebSocket, AI output) with schemas
+- [ ] Tests: pairing replay, expired QR, path traversal, symlink escape, unknown action, over-limit args
+- [ ] Dependency audit (`npm audit`, `dotnet list package --vulnerable`)
+- [ ] Rate limiting and auth on every endpoint
+- [ ] Security review against OWASP Top 10 and OWASP Top 10 for LLM Apps before v1.0
+- [ ] Signed installer before public distribution
+- [ ] Test connector only in a Windows VM with dummy files
+
+## Privacy
+Handling identity documents falls under India's DPDP Act 2023. Collect the minimum, delete when done, and only claim "auto-deleted after print" for steps you can verify (spooler cleanup, temp files).
+
+## Public site note
+The learning site (`site/`) is static study notes served through a vorp tunnel. It contains no secrets or user data.

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.*
+*.log
+bin/
+obj/
+.expo/
+.DS_Store
+.vscode/
+.config/
+authtoken

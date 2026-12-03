@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orvia — Learn &amp; Interview Guide</title>
+<link rel="stylesheet" href="css/style.css"></head>
+<body><div class="layout">
+<nav>
+ <h1>Orvia</h1><small>Learn · Build · Interview</small>
+ <div class="bar"><i></i></div>
+ <a href="#idea">1. Project idea</a>
+ <a href="#how">2. How it works</a>
+ <a href="#safety">3. Safety (try it)</a>
+ <a href="#methods">4. Ways to control a PC</a>
+ <a href="#arch">5. Architecture</a>
+ <a href="#flow">6. One request, step by step</a>
+ <a href="#os">7. Inside the PC: OS &amp; CPU</a>
+ <a href="#stack">8. Tools &amp; stack</a>
+ <a href="#security">9. Security concepts</a>
+ <a href="#actions">10. Action design</a>
+ <a href="#roadmap">11. Roadmap &amp; v0.1</a>
+ <a href="#learn">12. Learning plan</a>
+ <a href="#interview">13. Interview prep</a>
+ <a href="#quiz">14. Quick quiz</a>
+ <a href="#next">15. Checklist</a>
+</nav>
+<main>
+
+<div class="hero">
+ <h1>Orvia</h1>
+ <p><b>“Your phone is the remote. AI is the hands.”</b><br>Tell your phone what you want → AI does it on your PC → it asks before anything risky → it tells you when it's done.</p>
+</div>
+
+<section id="idea"><h2>1. Project idea</h2>
+ <p>Orvia is an Android app plus a Windows <b>PC connector</b>. Instead of mirroring your screen (AnyDesk/TeamViewer style, painful on a phone), you send a <b>goal</b> in plain language, and an AI turns it into a short list of <b>safe, named actions</b> the PC runs.</p>
+ <div class="grid">
+  <div class="card"><h3>1 · Tell the goal</h3>“Send me the resume PDF I edited last week.” → <code>files.search</code> → <code>files.send</code></div>
+  <div class="card"><h3>5 · Approve from phone</h3>Risky actions show an Approve / Reject card before they run.</div>
+  <div class="card"><h3>3 · Tell me when done</h3>Watchers (download finished, CPU high, PC turned on) push notifications even if the app is closed.</div>
+ </div>
+ <h3>Who needs it?</h3>
+ <p>Students (files from home, printing), office workers (forgotten files, shutdown), xerox-shop owners (private printing, scan), families (remote help, alerts), labs and small offices (many PCs).</p>
+ <h3>Pitch (30 seconds)</h3>
+ <div class="note">“AnyDesk mirrors the whole screen, which is hard on a phone. In Orvia you say what you want and an AI agent on the PC does it. The hard part was safety: the AI can only call a fixed list of validated actions; safe ones run, risky ones need phone approval, dangerous ones are blocked.”</div>
+</section>
+
+<section id="how"><h2>2. How it works (big picture)</h2>
+ <div class="flow"><span>📱 Phone app</span><b>⇄</b><span>☁️ Backend server</span><b>⇄</b><span>💻 PC connector</span></div>
+ <table><tr><th>Part</th><th>Job</th><th>Tech</th></tr>
+ <tr><td>Phone app</td><td>Chat, approvals, notifications, stop button</td><td>React Native + Expo (TypeScript)</td></tr>
+ <tr><td>Backend</td><td>Login, permissions, AI planning, approval queue, audit log</td><td>Node.js + Fastify</td></tr>
+ <tr><td>Database</td><td>Users, PCs, tasks, logs</td><td>PostgreSQL</td></tr>
+ <tr><td>AI</td><td>Sentence → list of actions (tool calling)</td><td>Gemini / Groq / Ollama</td></tr>
+ <tr><td>Push</td><td>Wake the phone for approvals</td><td>Firebase Cloud Messaging</td></tr>
+ <tr><td>PC connector</td><td>The “hands”: files, print, scan, apps, system</td><td>C# / .NET Windows Service</td></tr></table>
+ <p><b>Key idea:</b> the PC connects <i>out</i> to the server (WebSocket). No open inbound ports, so it works behind home routers/NAT and firewalls.</p>
+</section>
+
+<section id="safety"><h2>3. Safety model — try the simulator</h2>
+ <table><tr><th>Level</th><th>Examples</th><th>Behaviour</th></tr>
+ <tr><td><span class="tag g">Safe</span></td><td>Search files, read status, list folders</td><td>Runs automatically</td></tr>
+ <tr><td><span class="tag y">Ask first</span></td><td>Delete/move, close apps, shutdown, print</td><td>Approve / Reject on phone</td></tr>
+ <tr><td><span class="tag r">Never</span></td><td>Passwords, disable antivirus, other users' files</td><td>Blocked</td></tr></table>
+ <div class="card"><b>Click a request:</b><div id="sim" style="margin-top:10px"></div><div class="card" id="simlog">Pick a request above.</div></div>
+ <p>Access tiers: <b>Basic</b> (status, files) · <b>Standard</b> (+ move/print/apps) · <b>Full</b> (+ admin, screen control). Always: Stop button, visible “AI is controlling this PC” indicator, undo (Recycle Bin), full history.</p>
+</section>
+
+<section id="methods"><h2>4. Three ways an AI controls a PC</h2>
+ <table><tr><th>Method</th><th>How</th><th>Reliability</th></tr>
+ <tr><td>1. Direct actions</td><td>Connector calls Windows APIs (files, print, shutdown)</td><td>⭐⭐⭐ best — v0.1</td></tr>
+ <tr><td>2. App scripting</td><td>Office/Photoshop automation</td><td>⭐⭐ — v0.2</td></tr>
+ <tr><td>3. Screen control</td><td>Screenshot + mouse/keyboard (“computer use”)</td><td>⭐ slow, can mis-click — v0.3</td></tr></table>
+ <p><b>Rule:</b> direct → scripting → screen control only as last resort. Always <b>verify</b> each step, retry once, then ask the user. Never fail silently.</p>
+ <h3>Print / scan / xerox</h3>
+ <p>Print goes through the Windows Print Spooler; scan through <b>WIA</b>; copy = scan + print. If Windows can use the machine, the agent can. Office machines needing a PIN: ask the user, never bypass.</p>
+</section>
+
+<section id="arch"><h2>5. Architecture &amp; system design</h2>
+<pre>
+ ┌─────────────┐   HTTPS/WSS   ┌──────────────────┐   WebSocket (outbound)   ┌───────────────┐
+ │ 📱 Phone     │ ────────────▶ │ ☁️ Backend         │ ◀────────────────────── │ 💻 PC Connector │
+ │ React Native │ ◀──────────── │ Fastify + Policy  │ ───────────────────────▶ │ C# Service+Tray │
+ └─────────────┘     push      └───────┬──────────┘                           └───────────────┘
+                                 ┌──────┼───────────┐
+                                 ▼      ▼           ▼
+                            PostgreSQL  AI model   Firebase FCM
+</pre>
+ <h3>Design decisions to explain in interviews</h3>
+ <details><summary>Why does the PC connect OUT instead of the server connecting in?</summary><p>Home PCs sit behind NAT and firewalls; inbound connections are blocked. An outbound WebSocket works anywhere, needs no port forwarding, and shrinks the attack surface.</p></details>
+ <details><summary>Why check permissions twice (backend AND connector)?</summary><p>Defence in depth. If the backend is compromised or buggy, the connector still refuses forbidden actions, approved folders and path traversal.</p></details>
+ <details><summary>Why a fixed list of named actions, not terminal commands?</summary><p>An LLM can hallucinate or be prompt-injected. A closed set of typed, validated actions gives a small, testable, auditable attack surface and clear risk levels.</p></details>
+ <details><summary>Why not stream the whole screen?</summary><p>Bandwidth, latency, small phone screens, and it gives the AI far more power than needed. Goal-based commands are cheaper and safer.</p></details>
+ <details><summary>Why a service AND a tray app?</summary><p>Windows services run in hidden Session 0 and cannot show UI or touch the user's desktop. The service handles network/actions; the tray app shows the banner, Stop button, Allow popup, screenshots, and talks to the service over a named pipe.</p></details>
+ <details><summary>How do you scale it?</summary><p>Stateless Fastify nodes behind a load balancer; sticky routing or Redis pub/sub so a message reaches the node holding the PC's WebSocket; Postgres for state; a job queue for watchers and retries.</p></details>
+ <details><summary>Privacy of files going through the server?</summary><p>Use TLS everywhere, short-lived relay storage, and ideally end-to-end encryption between phone and PC so the server never reads file contents. Don't send document contents to free AI tiers.</p></details>
+</section>
+
+<section id="flow"><h2>6. One request, step by step</h2>
+ <p><i>“Send me my resume PDF”</i></p>
+ <div class="flow"><span>1 Phone → backend (HTTPS)</span><b>→</b><span>2 Auth token + which PC</span><b>→</b><span>3 AI plans</span><b>→</b><span>4 <code>files.search</code></span></div>
+ <div class="flow"><span>5 Policy: 🟢 safe</span><b>→</b><span>6 WebSocket → connector</span><b>→</b><span>7 Connector re-checks, finds, uploads</span><b>→</b><span>8 Log</span><b>→</b><span>9 PDF on phone ✅</span></div>
+ <pre><code>// AI output (validated against a schema before use)
+{ "steps": [
+  { "action": "files.search", "args": { "name": "resume", "ext": "pdf", "modifiedWithinDays": 7 } },
+  { "action": "files.send",   "args": { "fileRef": "$step1.result[0]" } }
+]}</code></pre>
+</section>
+
+<section id="os"><h2>7. Inside the PC: OS &amp; CPU</h2>
+ <h3>Install</h3>
+ <p>UAC prompt → files in <code>C:\Program Files\Orvia\</code> → registered as a <b>Windows Service</b> (starts at boot) → device key in protected storage (DPAPI) → tray app starts at login. No inbound firewall ports.</p>
+ <h3>Boot</h3>
+<pre>Power on → UEFI → Windows kernel → Service Control Manager
+  → connector.exe process created (own memory + threads)
+  → connects to server → waits (blocked, ~0% CPU)</pre>
+ <h3>What the CPU does</h3>
+ <pre>connector: 💤💤💤💤⚡💤💤💤💤💤💤⚡⚡⚡💤💤💤💤💤⚡💤
+                    ↑            ↑            ↑
+                heartbeat     command      heartbeat</pre>
+ <p>Threads waiting on a socket are <b>blocked</b> and use no CPU. A network packet raises an interrupt; the kernel wakes the thread, the <b>scheduler</b> gives it a time slice for a few milliseconds, then it sleeps again. Typical: 0–1% CPU, ~20–60 MB RAM.</p>
+ <h3>Command path (file search → upload)</h3>
+ <pre>NIC → kernel TCP/IP driver → TLS decrypt → connector thread wakes
+→ validate + permission + approved folder
+→ Windows API (system call) → kernel → NTFS → disk driver → SSD
+→ data into RAM → encrypt → upload → server → phone</pre>
+ <pre>┌──────────────────────────┐
+│ Connector (user mode)     │
+├──────────────────────────┤
+│ Windows API (Win32)       │
+├──────────────────────────┤
+│ Kernel (kernel mode)      │
+├──────────────────────────┤
+│ Drivers → Hardware        │
+└──────────────────────────┘</pre>
+ <table><tr><th>Feature</th><th>Path</th></tr>
+ <tr><td>Print</td><td>Print API → Print Spooler → driver → printer</td></tr>
+ <tr><td>Scan</td><td>WIA → scanner driver → scanner</td></tr>
+ <tr><td>Shutdown</td><td>Shutdown API (needs privilege) → kernel</td></tr>
+ <tr><td>CPU/RAM status</td><td>Performance counters</td></tr>
+ <tr><td>Screenshot</td><td>Tray app → Desktop Duplication API → GPU frame</td></tr>
+ <tr><td>“Notify when download done”</td><td>FileSystemWatcher — event-driven, no polling</td></tr></table>
+ <h3>OS topics to study</h3>
+ <p>Processes &amp; threads · CPU scheduling · virtual memory · system calls &amp; user/kernel mode · file systems (NTFS) · drivers &amp; I/O · Windows Services &amp; Session 0 · TCP/IP &amp; TLS · privileges (least privilege).</p>
+ <p><b>Try now:</b> Task Manager → Details · <code>resmon</code> · <code>services.msc</code> (find Print Spooler) · Sysinternals Process Explorer / Procmon. Free book: <i>Operating Systems: Three Easy Pieces</i>.</p>
+</section>
+
+<section id="stack"><h2>8. Tools &amp; stack (free for students)</h2>
+ <table><tr><th>Part</th><th>Tool</th></tr>
+ <tr><td>Phone app</td><td>React Native + Expo, TypeScript</td></tr>
+ <tr><td>Backend</td><td>Node.js + Fastify</td></tr>
+ <tr><td>Database</td><td>PostgreSQL in Docker (or Supabase free)</td></tr>
+ <tr><td>AI</td><td>Gemini free tier, Groq, or Ollama (local)</td></tr>
+ <tr><td>Push</td><td>Firebase Cloud Messaging</td></tr>
+ <tr><td>PC connector</td><td>C# / .NET Worker Service</td></tr>
+ <tr><td>Internet link</td><td>Cloudflare Tunnel (or Oracle Always Free VM for 24/7)</td></tr>
+ <tr><td>Test PC</td><td>Windows 11 VM (VirtualBox/Hyper-V) with snapshots; WSL2 + Docker for backend</td></tr>
+ <tr><td>API testing</td><td>Postman / Bruno</td></tr>
+ <tr><td>Optional</td><td>n8n for the 1-week prototype, routines, alerts — <i>not</i> for the connector or security core</td></tr>
+ <tr><td>Perks</td><td>GitHub Student Developer Pack (Copilot, credits, domain)</td></tr></table>
+</section>
+
+<section id="security"><h2>9. Security concepts you must know</h2>
+ <div class="grid">
+  <div class="card"><h3>Pairing</h3>Connector shows a single-use, expiring QR; phone scans; owner must click <b>Allow on the PC</b>. No remote takeover without consent.</div>
+  <div class="card"><h3>AuthN / AuthZ</h3>JWT/session for identity; RBAC + per-PC access level for what's allowed.</div>
+  <div class="card"><h3>Path traversal</h3>Resolve real paths and enforce approved folders so <code>..\..\Windows</code> fails.</div>
+  <div class="card"><h3>Prompt injection</h3>File contents are untrusted text. They must never become instructions. Build approval cards from validated action args, not AI prose.</div>
+  <div class="card"><h3>Least privilege</h3>Service runs with only the rights it needs; admin only for Full mode.</div>
+  <div class="card"><h3>Audit log</h3>Every plan, approval and result stored and shown to the owner.</div>
+  <div class="card"><h3>Code signing</h3>Unsigned remote-access tools trigger antivirus. Sign the installer before public release.</div>
+  <div class="card"><h3>Replay / expiry</h3>Approvals are bound to one action + nonce and expire; reused QR codes are rejected.</div>
+ </div>
+ <p>Learn: OWASP Top 10, OWASP LLM Top 10, TLS basics.</p>
+</section>
+
+<section id="actions"><h2>10. Action design (the core API)</h2>
+ <table><tr><th>Action</th><th>Inputs</th><th>Risk</th></tr>
+ <tr><td><code>files.search</code></td><td>name, ext, days, folder</td><td><span class="tag g">Safe</span></td></tr>
+ <tr><td><code>files.send</code></td><td>fileRef</td><td><span class="tag g">Safe</span> (approved folders)</td></tr>
+ <tr><td><code>files.delete</code></td><td>fileRefs[] → Recycle Bin</td><td><span class="tag y">Ask</span></td></tr>
+ <tr><td><code>app.close</code></td><td>processName</td><td><span class="tag y">Ask</span></td></tr>
+ <tr><td><code>system.lock</code></td><td>—</td><td><span class="tag y">Ask</span></td></tr>
+ <tr><td><code>system.shutdown</code></td><td>delay</td><td><span class="tag y">Ask</span></td></tr>
+ <tr><td><code>watch.download</code></td><td>folder, timeout</td><td><span class="tag g">Safe</span></td></tr>
+ <tr><td><code>print.file</code></td><td>fileRef, printer, copies</td><td><span class="tag y">Ask</span></td></tr>
+ <tr><td><code>scan.toPhone</code></td><td>device, dpi</td><td><span class="tag y">Ask</span></td></tr></table>
+ <pre><code>// TypeScript: schema-validate every AI step
+const FilesSearch = z.object({
+  action: z.literal("files.search"),
+  args: z.object({ name: z.string().max(100), ext: z.string().optional(),
+                   modifiedWithinDays: z.number().int().min(1).max(365).optional() })
+});
+const risk = { "files.search":"safe", "files.delete":"ask", "system.shutdown":"ask" };</code></pre>
+</section>
+
+<section id="roadmap"><h2>11. Roadmap &amp; v0.1 scope</h2>
+ <table><tr><th>Version</th><th>Contents</th><th>Time</th></tr>
+ <tr><td>v0.1</td><td>QR pairing + Allow, file search/send, lock/shutdown/close app, approvals, push, watcher, AI planner (BYOK)</td><td>2–3 mo</td></tr>
+ <tr><td>v0.2</td><td>Print/scan/copy, clipboard, app scripting, access levels</td><td>+2 mo</td></tr>
+ <tr><td>v0.3</td><td>Screen control, indicator, emergency stop</td><td>+2–3 mo</td></tr>
+ <tr><td>v1.0</td><td>Security review, signed installer, Play Store</td><td>+2 mo</td></tr></table>
+ <div class="note"><b>Tip:</b> a small, working, well-explained version beats a big half-built one. Keep v0.1 tiny; move print/scan/clipboard to v0.2.</div>
+</section>
+
+<section id="learn"><h2>12. Learning plan (1–2 h/day)</h2>
+ <table><tr><th>Week</th><th>Learn</th><th>Practice</th></tr>
+ <tr><td>1</td><td>Git, HTTP/REST, client–server</td><td>Call a public API in Postman</td></tr>
+ <tr><td>2</td><td>JavaScript → TypeScript</td><td>Small TS programs</td></tr>
+ <tr><td>3</td><td>Node.js + Fastify</td><td>To-do REST API</td></tr>
+ <tr><td>4</td><td>PostgreSQL, SQL, Docker</td><td>Persist to-dos</td></tr>
+ <tr><td>5</td><td>Auth (JWT), permissions</td><td>Login + roles</td></tr>
+ <tr><td>6</td><td>WebSockets, C# basics</td><td>C# console app says hello to server</td></tr>
+ <tr><td>7</td><td>React Native + Expo</td><td>Phone app showing to-dos</td></tr>
+ <tr><td>8</td><td>AI tool calling, push, security</td><td>AI picks between 3 fake tools</td></tr>
+ <tr><td>9–10</td><td>OS internals, Windows Services</td><td>Worker Service heartbeat in Process Explorer</td></tr></table>
+ <p>Resources: roadmap.sh, System Design Primer (GitHub), MDN, TypeScript Handbook, Fastify docs, Microsoft Learn (.NET), Expo docs, Gemini function-calling docs, OWASP, OSTEP.</p>
+</section>
+
+<section id="interview"><h2>13. Interview prep</h2>
+ <details><summary>“Many tools already do this — what's new?”</summary><p>They mirror the screen. Orvia is goal-based: you say what you want and an agent does it through a closed set of validated actions, with a three-level permission system and phone approvals. The hard part was safety, not the AI.</p></details>
+ <details><summary>How do you stop the AI doing something dangerous?</summary><p>No free-form shell. Typed action schemas, risk levels, approval cards built from validated args, approved-folder enforcement and path-traversal checks at the connector, a never-list, Recycle Bin instead of delete, a Stop button, and an audit log.</p></details>
+ <details><summary>What if the model hallucinates an action?</summary><p>Output is parsed against a schema; unknown actions or invalid args are rejected before anything reaches the connector.</p></details>
+ <details><summary>How does the connector reconnect after Wi-Fi drops?</summary><p>Exponential backoff with jitter, heartbeats to detect dead sockets, server-side task queue, idempotent task IDs so retries don't run twice.</p></details>
+ <details><summary>WebSocket vs HTTP polling?</summary><p>WebSocket gives low-latency two-way push over one outbound connection; polling wastes battery/bandwidth and adds delay.</p></details>
+ <details><summary>How do you keep AI cost low?</summary><p>Simple commands (lock, shutdown, print) map to buttons/regex without a model call; the LLM is used only for complex multi-step goals; small model first.</p></details>
+ <details><summary>How is the QR pairing secure?</summary><p>Single-use, short expiry, bound to the device that generated it, and requires local human confirmation on the PC. Reused or expired codes are rejected.</p></details>
+ <details><summary>Why a Windows Service and not a normal app?</summary><p>Starts at boot, runs without login, restarts on failure. A tray app complements it for UI because of Session 0 isolation.</p></details>
+ <details><summary>What was the hardest problem you solved?</summary><p>Prepare 3 real stories: problem → what you tried → fix → number (e.g. pairing under 10 s, revoke under 1 s, attack cases tested). Only claim what you actually built and tested.</p></details>
+ <details><summary>What would you do differently / next?</summary><p>E2E encryption, signed installer, fleet management for labs, regional-language voice, private printing for shops.</p></details>
+</section>
+
+<section id="quiz"><h2>14. Quick quiz</h2>
+ <div class="card quiz" data-a="1"><b>Why does the PC connect out to the server?</b><br>
+  <button>Faster CPU</button><button>Works behind NAT/firewalls with no open ports</button><button>Cheaper hosting</button></div>
+ <div class="card quiz" data-a="2"><b>A blocked thread waiting on a socket uses…</b><br>
+  <button>100% CPU</button><button>10% CPU</button><button>~0% CPU until woken</button></div>
+ <div class="card quiz" data-a="0"><b>Best defence against an LLM running dangerous commands?</b><br>
+  <button>Closed list of validated, risk-rated actions</button><button>Asking it nicely</button><button>Longer prompt</button></div>
+ <div class="card quiz" data-a="1"><b>Why a separate tray app?</b><br>
+  <button>Looks nicer</button><button>Services run in Session 0 and can't show UI</button><button>It's faster</button></div>
+</section>
+
+<section id="next"><h2>15. Your checklist (saved in your browser)</h2>
+ <div class="card check">
+  <label><input type="checkbox"> Check “Orvia” name: Play Store, GitHub, domain, trademark</label>
+  <label><input type="checkbox"> Apply for GitHub Student Developer Pack</label>
+  <label><input type="checkbox"> Windows 11 VM + WSL2/Docker set up</label>
+  <label><input type="checkbox"> Week 1 of learning plan</label>
+  <label><input type="checkbox"> Ask 20 people the validation questions</label>
+  <label><input type="checkbox"> Optional 1-week n8n + Telegram prototype</label>
+  <label><input type="checkbox"> Write v0.1 action list (name, inputs, risk, level)</label>
+  <label><input type="checkbox"> Build v0.1; record numbers and problem/fix stories</label>
+ </div>
+ <p style="color:var(--muted)">Orvia — tell your phone; your PC does it.</p>
+</section>
+
+</main></div>
+<script src="js/main.js"></script></body></html>
