@@ -44,7 +44,12 @@ export const connectorRoutes: FastifyPluginAsync<{ pool: Pool; registry: Connect
 
     // Attach handlers synchronously so early messages are never lost; they wait for auth to finish.
     let ready: Promise<boolean> = Promise.resolve(false);
-    socket.on("message", async (raw: Buffer) => {
+    // Messages are handled strictly one at a time, in arrival order, so the audit log never records events out of order.
+    let queue: Promise<void> = Promise.resolve();
+    socket.on("message", (raw: Buffer) => {
+      queue = queue.then(() => handle(raw)).catch(() => { /* a failing message must not block the next one */ });
+    });
+    const handle = async (raw: Buffer): Promise<void> => {
       if (!(await ready)) return;
       let parsed;
       try {
@@ -73,7 +78,7 @@ export const connectorRoutes: FastifyPluginAsync<{ pool: Pool; registry: Connect
       }
       await pool.query("UPDATE pcs SET last_seen=now() WHERE id=$1", [pcId.data!]);
       socket.send(JSON.stringify({ type: "ack" }));
-    });
+    };
     socket.on("close", () => {
       if (!pcId.success) return;
       const wasOurs = registry.get(pcId.data) === socket;
