@@ -10,3 +10,10 @@ obj/
 .vscode/
 .config/
 authtoken
+
+# Firebase / Google service-account keys
+*service-account*.json
+firebase-adminsdk*.json
+google-services.json
+!.env.example
+!backend/.env.example

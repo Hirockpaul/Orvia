@@ -3,6 +3,7 @@ import type { Pool } from "pg";
 import { z } from "zod";
 import { audit } from "../audit.js";
 import type { ConnectorRegistry } from "../connectors.js";
+import type { Notifier } from "../push/notifier.js";
 import { isFresh, parsePublicKey, verifySignature, wsMessage } from "../deviceauth.js";
 
 // Events the PC reports on its own (watchers). Strict: unknown kinds or extra fields close the socket.
@@ -36,7 +37,7 @@ const Msg = z.union([WatchEventMsg, z.discriminatedUnion("type", [
 
 // The PC proves it holds its device private key: it signs "orvia-ws-v1|<pcId>|<unix seconds>" and sends the
 // signature in headers. Revoked PCs are refused even with a valid signature.
-export const connectorRoutes: FastifyPluginAsync<{ pool: Pool; registry: ConnectorRegistry }> = async (app, { pool, registry }) => {
+export const connectorRoutes: FastifyPluginAsync<{ pool: Pool; registry: ConnectorRegistry; notifier?: Notifier }> = async (app, { pool, registry, notifier }) => {
   app.get("/ws/connector", { websocket: true }, (socket, req) => {
     const pcId = z.string().uuid().safeParse((req.query as Record<string, string>).pcId);
     const ts = Number(req.headers["x-orvia-ts"]);
@@ -74,6 +75,7 @@ export const connectorRoutes: FastifyPluginAsync<{ pool: Pool; registry: Connect
           event: ev.kind === "download.finished" ? "watch.download_finished" : "watch.timed_out",
           detail: ev.data,
         }).catch(() => {});
+        void notifier?.watchEvent(pcId.data!, ev.kind);
         return;
       }
       await pool.query("UPDATE pcs SET last_seen=now() WHERE id=$1", [pcId.data!]);

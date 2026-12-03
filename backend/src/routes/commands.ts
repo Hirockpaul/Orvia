@@ -6,12 +6,13 @@ import { Step } from "../actions/schemas.js";
 import { audit } from "../audit.js";
 import type { ConnectorRegistry } from "../connectors.js";
 import { evaluateStep } from "../policy.js";
+import type { Notifier } from "../push/notifier.js";
 import { describeStep, type ApprovalSigner } from "../approvals.js";
 
 // Interim path (step 2.4): run ONE validated action on a PC. The full task executor and approval
 // queue replace this in Phase 3-4; the safety checks below stay.
-export const commandRoutes: FastifyPluginAsync<{ pool: Pool; registry: ConnectorRegistry; rateLimitMax: number; signer?: ApprovalSigner }> = async (
-  app, { pool, registry, rateLimitMax, signer },
+export const commandRoutes: FastifyPluginAsync<{ pool: Pool; registry: ConnectorRegistry; rateLimitMax: number; signer?: ApprovalSigner; notifier?: Notifier }> = async (
+  app, { pool, registry, rateLimitMax, signer, notifier },
 ) => {
   app.post<{ Params: { id: string } }>(
     "/pcs/:id/commands",
@@ -42,6 +43,7 @@ export const commandRoutes: FastifyPluginAsync<{ pool: Pool; registry: Connector
            VALUES ($1,$2,$3,$4,$5, now() + interval '2 minutes') RETURNING id, expires_at`,
           [req.user.sub, req.params.id, step.data.action, JSON.stringify(step.data.args), card]);
         await audit(pool, { ...base, event: "command.approval_requested", detail: { approvalId: ins.rows[0].id, action: step.data.action, card } });
+        notifier?.approvalNeeded(req.user.sub, req.params.id, ins.rows[0].id, card);
         return reply.code(202).send({ approvalId: ins.rows[0].id, card, expiresAt: ins.rows[0].expires_at });
       }
       if (!registry.isOnline(req.params.id)) return reply.code(409).send({ error: "pc_offline" });

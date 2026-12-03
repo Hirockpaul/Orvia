@@ -13,6 +13,10 @@ import { commandRoutes } from "./routes/commands.js";
 import { approvalRoutes } from "./routes/approvals.js";
 import { ApprovalSigner } from "./approvals.js";
 import { transferRoutes } from "./routes/transfers.js";
+import { pushRoutes } from "./routes/push.js";
+import { Notifier } from "./push/notifier.js";
+import { FcmSender } from "./push/fcm.js";
+import { noopSender, type PushSender } from "./push/sender.js";
 import { planRoutes } from "./routes/plan.js";
 import { providerFromEnv, type AiProvider } from "./ai/index.js";
 
@@ -32,6 +36,7 @@ export interface AppOptions {
   pool?: Pool;
   jwtSecret?: string;
   rateLimitMax?: number;
+  pushSender?: PushSender;     // tests inject a fake; otherwise FCM from FCM_SERVICE_ACCOUNT_FILE (none = pushes are skipped)
   aiProvider?: AiProvider;     // tests inject a fake; otherwise built from GEMINI_API_KEY (no key: only the cheap path works)
   approvalSigningKey?: string; // PKCS8 DER base64; without it, risky commands answer 409 approval_required
 }
@@ -62,10 +67,17 @@ export function buildApp(opts: AppOptions = {}) {
     const registry = new ConnectorRegistry();
     app.register(pcRoutes, { pool: opts.pool, registry });
     app.register(websocket, { options: { maxPayload: 64 * 1024 } });
-    app.register(connectorRoutes, { pool: opts.pool, registry });
+    let sender = opts.pushSender;
+    if (!sender) {
+      const f = process.env.FCM_SERVICE_ACCOUNT_FILE;
+      try { sender = f ? FcmSender.fromFile(f) : noopSender; } catch { sender = noopSender; } // bad file: run without push rather than crash
+    }
+    const notifier = new Notifier(opts.pool, sender);
+    app.register(pushRoutes, { pool: opts.pool, rateLimitMax: opts.rateLimitMax ?? 10 });
+    app.register(connectorRoutes, { pool: opts.pool, registry, notifier });
     const signingKey = opts.approvalSigningKey ?? process.env.APPROVAL_SIGNING_KEY;
     const signer = signingKey ? new ApprovalSigner(signingKey) : undefined;
-    app.register(commandRoutes, { pool: opts.pool, registry, rateLimitMax: opts.rateLimitMax ?? 10, signer });
+    app.register(commandRoutes, { pool: opts.pool, registry, rateLimitMax: opts.rateLimitMax ?? 10, signer, notifier });
     if (signer) app.register(approvalRoutes, { pool: opts.pool, registry, signer, rateLimitMax: opts.rateLimitMax ?? 10 });
     let ai = opts.aiProvider;
     if (!ai) { try { ai = providerFromEnv(); } catch { /* no key configured: only the cheap path will work */ } }

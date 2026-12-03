@@ -35,7 +35,7 @@ Each step has **Goal → Do → Done when → Interview note**.
 
 ## Phase 4 — Approvals and push
 - [~] **4.1 Approval queue** (backend part done in 2.5: `command_approvals`, `GET /approvals`, decision endpoint, signed tokens; push + phone UI still to do) — nonce, expiry, exact args shown.
-- [ ] **4.2 FCM push** — send on approval/watch events.
+- [x] **4.2 FCM push** — send on approval/watch events. (`backend/src/push/`, `POST/DELETE /push/devices`, migration 005. Tested with a fake sender and a fake FCM server only: NO real Firebase project/push has been tried; needs `FCM_SERVICE_ACCOUNT_FILE` and the phone app to register a token.)
 - [ ] **4.3 End-to-end** — the 60-second demo works: send PDF, approve delete, notify on download.
 
 ## Phase 5 — Phone app (Expo)
