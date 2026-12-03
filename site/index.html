@@ -21,6 +21,7 @@
  <a href="#interview">13. Interview prep</a>
  <a href="#quiz">14. Quick quiz</a>
  <a href="#next">15. Checklist</a>
+ <a href="#built">16. What is built so far</a>
 </nav>
 <main>
 
@@ -250,6 +251,36 @@ const risk = { "files.search":"safe", "files.delete":"ask", "system.shutdown":"a
   <label><input type="checkbox"> Build v0.1; record numbers and problem/fix stories</label>
  </div>
  <p style="color:var(--muted)">Orvia — tell your phone; your PC does it.</p>
+</section>
+
+<section id="built"><h2>16. What is built so far</h2>
+ <p>Real code, real tests. Progress follows <code>WORKFLOW.md</code>. Last updated after step 2.3.</p>
+ <div class="grid">
+  <div class="card"><h3>Backend</h3>Fastify + PostgreSQL · <b>69 tests</b> passing<br><small>auth, action schemas, policy, audit, pairing, connector WebSocket</small></div>
+  <div class="card"><h3>PC connector</h3>C# .NET 8 · <b>29 tests</b> passing<br><small>pairing, signed WebSocket, reconnect with backoff</small></div>
+  <div class="card"><h3>Phone app</h3>Not started<br><small>Phase 5</small></div>
+ </div>
+ <table><tr><th>Step</th><th>What it does</th><th>Status</th></tr>
+ <tr><td>1.1</td><td><code>/health</code> API</td><td><span class="tag g">done</span></td></tr>
+ <tr><td>1.2</td><td>Postgres in Docker, 8 tables, append-only audit log</td><td><span class="tag g">done</span></td></tr>
+ <tr><td>1.3</td><td>Register / login, scrypt, JWT 15 min, rate limit</td><td><span class="tag g">done</span></td></tr>
+ <tr><td>1.4</td><td>7 validated actions, unknown/extra/traversal rejected</td><td><span class="tag g">done</span></td></tr>
+ <tr><td>1.5</td><td>Policy engine: risk x access level, all-or-nothing plans</td><td><span class="tag g">done</span></td></tr>
+ <tr><td>1.6</td><td>Audit log with secret redaction, <code>GET /audit</code></td><td><span class="tag g">done</span></td></tr>
+ <tr><td>2.1</td><td>WebSocket connector + online status + heartbeat</td><td><span class="tag g">done</span></td></tr>
+ <tr><td>2.2</td><td>Reconnect: exponential backoff + jitter, dead-link detection</td><td><span class="tag g">done</span></td></tr>
+ <tr><td>2.3</td><td>Pairing: one-time code, Allow on the PC, ECDSA device keys, revoke &lt; 1 s</td><td><span class="tag g">done</span></td></tr>
+ <tr><td>2.4</td><td><code>files.search</code> / <code>files.send</code> with approved folders</td><td><span class="tag y">next</span></td></tr></table>
+ <h3>Pairing, as it really ran</h3>
+<pre>PC     : Pairing code: GR5T7JVT  (valid ~2 minutes)
+Phone  : claim GR5T7JVT            -> 200   (reuse -> 404, wrong code -> 404)
+PC     : "A phone signed in as li***@orvia.dev wants to control THIS PC."
+         owner types: standard      -> paired, access level = standard
+PC     : connected, heartbeats acked
+Phone  : revoke                     -> connector dropped, "not retrying"
+Audit  : pc.paired -> connector.online -> pc.revoked -> connector.offline</pre>
+ <h3>Security properties tested</h3>
+ <p>Single-use codes · concurrent claims (exactly one wins) · expiry · phone alone cannot allow · signature bound to action and access level · stale timestamps · replay · rate limits · revoke drops the live connection · audit log cannot be edited.</p>
 </section>
 
 </main></div>
