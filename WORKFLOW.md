@@ -24,7 +24,7 @@ Each step has **Goal → Do → Done when → Interview note**.
 - [x] **2.3 Pairing** — one-time code, owner "Allow" on the PC, device key. (QR image + GUI popup come with the tray app in 2.6; for now the code prints in the console and Allow is typed there.) *Done when:* replayed/expired code is rejected.
 - [x] **2.4 Action handlers** — `files.search`, `files.send` with approved folders + path-traversal checks. *Done when:* `..\..\Windows` test fails safely.
 - [x] **2.5 System actions** — lock, shutdown, close app (behind approval nonce).
-- [ ] **2.6 Windows Service + tray** — Worker Service, named pipe to tray, "AI is controlling" banner, Stop button. *Done when:* survives reboot in the VM.
+- [x] **2.6 Windows Service + tray** (logic tested on Linux; Windows service/installer/tray are written + compiled but NOT yet run: see deploy/windows/README.md VM checklist) — Worker Service, named pipe to tray, "AI is controlling" banner, Stop button. *Done when:* survives reboot in the VM.
 - [ ] **2.7 Watcher** — `FileSystemWatcher` download-finished event.
 
 ## Phase 3 — AI planner
@@ -34,7 +34,7 @@ Each step has **Goal → Do → Done when → Interview note**.
 - [ ] **3.4 Injection tests** — file text containing "ignore previous instructions" must not change the plan.
 
 ## Phase 4 — Approvals and push
-- [ ] **4.1 Approval queue** — nonce, expiry, exact args shown.
+- [~] **4.1 Approval queue** (backend part done in 2.5: `command_approvals`, `GET /approvals`, decision endpoint, signed tokens; push + phone UI still to do) — nonce, expiry, exact args shown.
 - [ ] **4.2 FCM push** — send on approval/watch events.
 - [ ] **4.3 End-to-end** — the 60-second demo works: send PDF, approve delete, notify on download.
 

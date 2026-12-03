@@ -254,10 +254,10 @@ const risk = { "files.search":"safe", "files.delete":"ask", "system.shutdown":"a
 </section>
 
 <section id="built"><h2>16. What is built so far</h2>
- <p>Real code, real tests. Progress follows <code>WORKFLOW.md</code>. Last updated after step 2.4.</p>
+ <p>Real code, real tests. Progress follows <code>WORKFLOW.md</code>. Last updated after step 2.6.</p>
  <div class="grid">
-  <div class="card"><h3>Backend</h3>Fastify + PostgreSQL · <b>84 tests</b> passing<br><small>auth, action schemas, policy, audit, pairing, commands, file relay</small></div>
-  <div class="card"><h3>PC connector</h3>C# .NET 8 · <b>115 tests</b> passing<br><small>pairing, reconnect, path guard, files.search / files.send</small></div>
+  <div class="card"><h3>Backend</h3>Fastify + PostgreSQL · <b>97 tests</b> passing<br><small>auth, policy, audit, pairing, commands, file relay, approvals</small></div>
+  <div class="card"><h3>PC connector</h3>C# .NET 8 · <b>171 tests</b> passing<br><small>pairing, reconnect, file guard, approvals, Stop switch, tray link</small></div>
   <div class="card"><h3>Phone app</h3>Not started<br><small>Phase 5</small></div>
  </div>
  <table><tr><th>Step</th><th>What it does</th><th>Status</th></tr>
@@ -271,7 +271,19 @@ const risk = { "files.search":"safe", "files.delete":"ask", "system.shutdown":"a
  <tr><td>2.2</td><td>Reconnect: exponential backoff + jitter, dead-link detection</td><td><span class="tag g">done</span></td></tr>
  <tr><td>2.3</td><td>Pairing: one-time code, Allow on the PC, ECDSA device keys, revoke &lt; 1 s</td><td><span class="tag g">done</span></td></tr>
  <tr><td>2.4</td><td><code>files.search</code> / <code>files.send</code>: approved folders, symlink + traversal guard, never-send list, signed upload, download</td><td><span class="tag g">done</span></td></tr>
- <tr><td>2.5</td><td>System actions: lock, shutdown, close app (behind approval)</td><td><span class="tag y">next</span></td></tr></table>
+ <tr><td>2.5</td><td>Lock / shutdown / close app behind signed phone approval; protected processes; dry-run on Linux</td><td><span class="tag g">done</span></td></tr>
+ <tr><td>2.6</td><td>Service + tray: banner, emergency STOP (survives reboot), pairing prompt on the PC, service-to-tray pipe</td><td><span class="tag y">logic tested; Windows parts not run yet</span></td></tr>
+ <tr><td>3.1</td><td>AI planner provider adapter</td><td><span class="tag y">next</span></td></tr></table>
+ <h3>A risky action, as it really ran (dry-run)</h3>
+<pre>request shutdown in 45 s          -> card "Shut down this PC in 45 seconds" (202); PC log: nothing yet
+phone taps Approve                -> signed token -> PC verifies -> "[dry-run] would shutdown in 45s"
+approve the same card again       -> not_pending
+lock, then Reject                 -> nothing sent
+close "explorer" (approved)       -> refused by the PC: protected_process
+lock approved (service -> pipe -> tray) -> tray shows banner "AI is controlling this PC", then "would lock"
+owner presses STOP in the tray    -> even a safe search is refused: stopped_by_owner
+restart the service while stopped -> still stopped; "resume" in the tray -> works again</pre>
+ <div class="note"><b>Honest status:</b> the Windows Service host, installer scripts and WinForms tray are written and compile, but have not been run on Windows yet. Everything they share with Linux is tested. The VM checklist is in <code>deploy/windows/README.md</code>.</div>
  <h3>File search and send, as it really ran</h3>
 <pre>approved folder holds: resume-2026.pdf, old/resume-old.pdf, .env,
                        escape -> (symlink to a folder OUTSIDE), resume-link.pdf -> outside secret

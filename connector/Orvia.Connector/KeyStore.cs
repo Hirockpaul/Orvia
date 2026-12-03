@@ -9,6 +9,7 @@ public sealed record Identity(string PcId, string BackendUrl, string AccessLevel
 /// <summary>Stores the device key (protected) and the paired identity (not secret) on disk.</summary>
 public sealed class KeyStore(string dir)
 {
+    public string Dir => dir;
     private string KeyPath => Path.Combine(dir, "device.key");
     private string IdentityPath => Path.Combine(dir, "identity.json");
 

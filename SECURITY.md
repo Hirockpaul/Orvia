@@ -32,6 +32,21 @@ Phone ⇄ Backend ⇄ Connector ⇄ Windows. The AI model is **untrusted output*
 | Repudiation | Append-only audit log of plan, approval, result |
 | Fake installer / AV flags | Code-sign the connector and publish hashes |
 
+## Implemented controls (status after step 2.6)
+| Control | Where | Verified by |
+|---|---|---|
+| Approval tokens: ECDSA-signed over PC + step + action + exact args + one-time nonce + expiry (2 min); the PC verifies with the server key pinned at pairing; nonces persist across restarts | `backend/src/approvals.ts`, `connector/.../ApprovalVerifier.cs` | backend + connector tests, mutation-checked |
+| Approval cards are built from validated args only | `describeStep` | tests |
+| Connector re-validates every command and enforces its own access level | `CommandRouter.cs` | tests |
+| Protected processes (explorer, lsass, antivirus, Orvia itself...) can never be closed, even if approved | `ProtectedProcesses` | tests |
+| File guard: symlink-resolved path check on a folder boundary, opaque refs (no paths on the wire), never-send list | `PathGuard`, `SensitiveFiles`, `RefTable` | tests incl. symlink/`..`/look-alike folder |
+| Emergency STOP: refuses everything, cancels running commands, survives restart; undelivered Stop is reported, never silent | `ControlState`, `AgentClient` | tests |
+| Pairing consent only via the tray/PC; no tray = deny | `AgentServer.AskAllowAsync` | tests |
+| Local pipe: bounded line size, garbage ignored, one tray at a time; Windows ACL = SYSTEM + Administrators + interactive users | `AgentServer` | Linux tests; **ACL not yet tested on Windows** |
+| Remote plain `http`/`ws` refused by the connector | `Protocol.RequireSecure` | tests |
+
+**Known gaps (be honest in interviews):** approvals are signed by the *backend*, so a fully compromised backend could still mint them (phone-signed approvals would fix that); files sit in Postgres up to 1 h, not end-to-end encrypted; service runs as LocalSystem; any process running as the logged-in user can use the local pipe; Windows-only code paths are unverified until the VM checklist is done.
+
 ## Access levels
 Basic (status, send files) · Standard (+ move, print, apps) · Full (+ admin, terminal-like scripts, screen control). Dangerous actions still need approval in Full mode. A visible "AI is controlling this PC" indicator is always shown.
 

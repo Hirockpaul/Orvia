@@ -1,0 +1,40 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orvia.Connector", "Orvia.Connector\Orvia.Connector.csproj", "{0454D812-3571-4D91-A2A6-C682E4E38780}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orvia.Connector.Tests", "Orvia.Connector.Tests\Orvia.Connector.Tests.csproj", "{2AC0A037-9522-467C-9222-40A77AC4252F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orvia.Service", "Orvia.Service\Orvia.Service.csproj", "{2DABE44B-D72A-4359-BC45-C4088FCBD656}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orvia.Tray", "Orvia.Tray\Orvia.Tray.csproj", "{9549A005-033E-46C8-B62E-DA94598CB3A9}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{0454D812-3571-4D91-A2A6-C682E4E38780}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0454D812-3571-4D91-A2A6-C682E4E38780}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0454D812-3571-4D91-A2A6-C682E4E38780}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0454D812-3571-4D91-A2A6-C682E4E38780}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2AC0A037-9522-467C-9222-40A77AC4252F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2AC0A037-9522-467C-9222-40A77AC4252F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2AC0A037-9522-467C-9222-40A77AC4252F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2AC0A037-9522-467C-9222-40A77AC4252F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2DABE44B-D72A-4359-BC45-C4088FCBD656}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2DABE44B-D72A-4359-BC45-C4088FCBD656}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2DABE44B-D72A-4359-BC45-C4088FCBD656}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2DABE44B-D72A-4359-BC45-C4088FCBD656}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9549A005-033E-46C8-B62E-DA94598CB3A9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9549A005-033E-46C8-B62E-DA94598CB3A9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9549A005-033E-46C8-B62E-DA94598CB3A9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9549A005-033E-46C8-B62E-DA94598CB3A9}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

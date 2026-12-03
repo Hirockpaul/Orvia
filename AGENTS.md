@@ -8,7 +8,7 @@ Guidance for AI coding agents working in this repo.
 Parts: phone app (React Native + Expo, TypeScript) · backend (Node.js + Fastify, PostgreSQL) · PC connector (C# .NET Windows Service + tray app) · AI (Gemini/Groq/Ollama, BYOK) · push (Firebase FCM).
 
 ## Current state
-- `site/`: static learning site. `backend/`: Fastify + Postgres (auth, action schemas, policy, audit, pairing, connector WebSocket). `connector/`: C# console connector (pairing, signed WebSocket, reconnect) + xunit tests. Phone app not started. See WORKFLOW.md for progress.
+- `site/`: static learning site. `backend/`: Fastify + Postgres (auth, action schemas, policy, audit, pairing, connector WebSocket). `connector/`: C# — `Orvia.Connector` (core + dev console), `Orvia.Service` (Windows Service host), `Orvia.Tray` (WinForms tray, Windows only), xunit tests. Phone app not started. Windows service/tray are compiled but NOT yet run on Windows (see deploy/windows/README.md). See WORKFLOW.md for progress.
 - Device auth: ECDSA P-256 keys made on the PC; the phone alone can never complete a pairing. No shared dev key exists.
 - .NET SDK lives in `~/.dotnet` (add it to PATH). Orvia Postgres is on port 5433; RetailPulse owns 5432/3000/8080.
 - Scope is **v0.1** only: QR pairing + owner "Allow" on the PC, file search/send, lock/shutdown/close app, approvals, push, "tell me when" watcher, AI planner. Print/scan/clipboard are v0.2. Do not add screen control, MCP, iOS or browser control.
@@ -47,6 +47,9 @@ Public link: `https://hirock.themidst.xyz` via vorp:
 - `pkill -f` patterns can kill your own shell; match carefully or use PIDs.
 
 ## Testing
+Run everything: `./test-all.sh` (needs Docker + .NET SDK). Risky actions are DRY-RUN on non-Windows, so tests/dev never lock or shut down the machine.
+When killing test processes, never `pkill -f`/`pgrep -f` with a pattern that also appears in your own command text (it kills your shell). Match `/proc/<pid>/cmdline` of `pgrep -x dotnet` instead.
+
 Test the connector in a Windows VM (snapshot "clean"), not on the developer's real PC. Use dummy files.
 
 ## When unsure

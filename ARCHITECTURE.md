@@ -98,6 +98,16 @@ Network thread (WebSocket) ─▶ Command queue ─▶ Validator ─▶ Policy c
 - Idle: blocked threads, ~0–1% CPU, ~20–60 MB RAM.
 - Per-task time limits; verify each step (file really moved) and report failures, never fail silently.
 
+## 8b. Service + tray, and approvals (as built)
+```
+ Windows boot ─▶ Orvia.Service (SYSTEM, Session 0)  ◀── named pipe "orvia-agent" ──▶  Orvia.Tray (user session)
+                 network · device key · file actions                                    icon · banner · STOP · pairing prompts
+                 approval check · shutdown                                              lock · close-app (needs the desktop)
+
+ risky command ─▶ backend makes a CARD (202) ─▶ phone Approve ─▶ backend signs token(pc, step, action, args, nonce, exp)
+                 ─▶ connector verifies with the pinned server key + its own access level + protected list ─▶ executes
+```
+
 ## 9. Action catalogue (v0.1)
 | Action | Args | Risk |
 |---|---|---|

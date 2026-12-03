@@ -1,13 +1,15 @@
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using Orvia.Connector.Control;
+using Orvia.Connector.Files;
 
 namespace Orvia.Connector;
 
 public sealed record SessionResult(bool EverConnected, TimeSpan Lasted, int? CloseCode, string Reason);
 
 /// <summary>One connection attempt: connect, heartbeat, run commands, watch for dead sockets. Returns why it ended.</summary>
-public sealed class Session(Uri uri, string pcId, DeviceKey key, TimeSpan heartbeat, CommandRouter router, Action<string> log)
+public sealed class Session(Uri uri, string pcId, DeviceKey key, TimeSpan heartbeat, CommandRouter router, ControlState state, Action<string> log)
 {
     private const int MaxMessageBytes = 64 * 1024;
     private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(25);
@@ -32,6 +34,7 @@ public sealed class Session(Uri uri, string pcId, DeviceKey key, TimeSpan heartb
         }
 
         log($"connected to {uri.Host}:{uri.Port}");
+        state.SetOnline(true);
         var lastAck = DateTime.UtcNow;
         var sendLock = new SemaphoreSlim(1);       // a WebSocket allows only one send at a time
         var oneCommandAtATime = new SemaphoreSlim(1);
@@ -56,10 +59,15 @@ public sealed class Session(Uri uri, string pcId, DeviceKey key, TimeSpan heartb
             await oneCommandAtATime.WaitAsync(sessionCts.Token);
             try
             {
-                using var cmdCts = CancellationTokenSource.CreateLinkedTokenSource(sessionCts.Token);
+                // Linked to the Stop switch, so pressing STOP interrupts a command that is already running.
+                using var cmdCts = CancellationTokenSource.CreateLinkedTokenSource(sessionCts.Token, state.StopToken);
                 cmdCts.CancelAfter(CommandTimeout);
                 log($"command {action}");
-                var reply = await router.HandleAsync(stepId, action, args, approval, cmdCts.Token);
+                state.BeginCommand();                       // tray shows "AI is controlling this PC"
+                CommandReply reply;
+                try { reply = await router.HandleAsync(stepId, action, args, approval, cmdCts.Token); }
+                finally { state.EndCommand(); }
+                if (state.Stopped && !reply.Ok && reply.Error == "timeout") reply = CommandReply.Fail("stopped_by_owner");
                 log($"  -> {(reply.Ok ? "ok" : reply.Error)}");
                 await SendAsync(Protocol.SerializeResult(stepId, reply));
             }
