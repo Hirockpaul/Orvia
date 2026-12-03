@@ -3,6 +3,7 @@ import type { Pool } from "pg";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { Step } from "../actions/schemas.js";
+import { FROM_SEARCH } from "../executor.js";
 import { audit } from "../audit.js";
 import type { ConnectorRegistry } from "../connectors.js";
 import { evaluateStep } from "../policy.js";
@@ -22,6 +23,7 @@ export const commandRoutes: FastifyPluginAsync<{ pool: Pool; registry: Connector
       const step = Step.safeParse(req.body);
       if (!step.success) return reply.code(400).send({ error: "invalid_action" });
 
+      if (step.data.action === "files.send" && step.data.args.fileRef === FROM_SEARCH) return reply.code(400).send({ error: "invalid_action" }); // placeholder only exists inside plans
       const { rows } = await pool.query("SELECT access_level, revoked_at FROM pcs WHERE id=$1 AND user_id=$2", [req.params.id, req.user.sub]);
       if (!rows[0]) return reply.code(404).send({ error: "Not found" });
 

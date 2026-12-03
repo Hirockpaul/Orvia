@@ -6,12 +6,13 @@ import { Step } from "../actions/schemas.js";
 import { approvalMessage, canonicalArgs, type ApprovalSigner } from "../approvals.js";
 import { audit } from "../audit.js";
 import type { ConnectorRegistry } from "../connectors.js";
+import type { Executor } from "../executor.js";
 import { evaluateStep } from "../policy.js";
 
 const Decision = z.object({ decision: z.enum(["approve", "reject"]) }).strict();
 
-export const approvalRoutes: FastifyPluginAsync<{ pool: Pool; registry: ConnectorRegistry; signer: ApprovalSigner; rateLimitMax: number }> = async (
-  app, { pool, registry, signer, rateLimitMax },
+export const approvalRoutes: FastifyPluginAsync<{ pool: Pool; registry: ConnectorRegistry; signer: ApprovalSigner; rateLimitMax: number; executor?: Executor }> = async (
+  app, { pool, registry, signer, rateLimitMax, executor },
 ) => {
   const limit = { config: { rateLimit: { max: rateLimitMax * 6, timeWindow: "1 minute" } } };
 
@@ -39,6 +40,7 @@ export const approvalRoutes: FastifyPluginAsync<{ pool: Pool; registry: Connecto
       const r = await pool.query("UPDATE command_approvals SET state='rejected', decided_at=now() WHERE id=$1 AND state='pending' RETURNING id", [appr.id]);
       if (!r.rows[0]) return reply.code(409).send({ error: "not_pending" });
       await audit(pool, { actor, pcId: appr.pc_id, event: "approval.rejected", detail: { approvalId: appr.id, action: appr.action } });
+      if (appr.task_id) void executor?.onApprovalRejected(appr.task_id);
       return { state: "rejected" };
     }
 
@@ -64,6 +66,7 @@ export const approvalRoutes: FastifyPluginAsync<{ pool: Pool; registry: Connecto
     const result = await registry.dispatch(appr.pc_id, stepId, step.data.action, step.data.args, 30_000, { id: appr.id, nonce, exp, sig });
     await pool.query("UPDATE command_approvals SET state='used' WHERE id=$1", [appr.id]);
     await audit(pool, { actor, pcId: appr.pc_id, event: result.ok ? "step.succeeded" : "step.failed", detail: { stepId, action: step.data.action, error: result.error } });
+    if (appr.task_id) void executor?.onStepResult(appr.task_id, appr.step_idx, result); // the task carries on (or fails) from here
     return { state: "approved", stepId, ...result };
   });
 };

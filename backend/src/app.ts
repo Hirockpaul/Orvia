@@ -17,6 +17,8 @@ import { pushRoutes } from "./routes/push.js";
 import { Notifier } from "./push/notifier.js";
 import { FcmSender } from "./push/fcm.js";
 import { noopSender, type PushSender } from "./push/sender.js";
+import { taskRoutes } from "./routes/tasks.js";
+import { Executor } from "./executor.js";
 import { planRoutes } from "./routes/plan.js";
 import { providerFromEnv, type AiProvider } from "./ai/index.js";
 
@@ -78,7 +80,9 @@ export function buildApp(opts: AppOptions = {}) {
     const signingKey = opts.approvalSigningKey ?? process.env.APPROVAL_SIGNING_KEY;
     const signer = signingKey ? new ApprovalSigner(signingKey) : undefined;
     app.register(commandRoutes, { pool: opts.pool, registry, rateLimitMax: opts.rateLimitMax ?? 10, signer, notifier });
-    if (signer) app.register(approvalRoutes, { pool: opts.pool, registry, signer, rateLimitMax: opts.rateLimitMax ?? 10 });
+    const executor = new Executor(opts.pool, registry, !!signer, notifier);
+    app.register(taskRoutes, { pool: opts.pool, executor, rateLimitMax: opts.rateLimitMax ?? 10 });
+    if (signer) app.register(approvalRoutes, { pool: opts.pool, registry, signer, rateLimitMax: opts.rateLimitMax ?? 10, executor });
     let ai = opts.aiProvider;
     if (!ai) { try { ai = providerFromEnv(); } catch { /* no key configured: only the cheap path will work */ } }
     app.register(planRoutes, { pool: opts.pool, ai, rateLimitMax: opts.rateLimitMax ?? 10 });
