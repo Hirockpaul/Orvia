@@ -1,4 +1,5 @@
 import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
 import type { TokenStore } from "@/api/client";
 import type { Tokens } from "@/api/types";
 
@@ -8,20 +9,27 @@ const OPTS: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.W
 const SESSION = "orvia.session";
 const SERVER = "orvia.server";
 
+// WEB PREVIEW ONLY: browsers have no secure storage. sessionStorage is wiped when the tab closes, but page scripts can read it,
+// so the web build is for looking at the screens, not for real use. Phones always use SecureStore.
+const web = Platform.OS === "web" && typeof sessionStorage !== "undefined";
+const get = (k: string) => (web ? Promise.resolve(sessionStorage.getItem(k)) : SecureStore.getItemAsync(k, OPTS));
+const put = async (k: string, v: string) => { if (web) sessionStorage.setItem(k, v); else await SecureStore.setItemAsync(k, v, OPTS); };
+const del = async (k: string) => { if (web) sessionStorage.removeItem(k); else await SecureStore.deleteItemAsync(k, OPTS); };
+
 export const secureTokenStore: TokenStore = {
   async load(): Promise<Tokens | null> {
     try {
-      const raw = await SecureStore.getItemAsync(SESSION, OPTS);
+      const raw = await get(SESSION);
       if (!raw) return null;
       const t = JSON.parse(raw) as Partial<Tokens>;
       return typeof t.token === "string" && typeof t.refreshToken === "string" ? { token: t.token, refreshToken: t.refreshToken } : null;
     } catch { return null; }                       // unreadable = signed out, never a crash
   },
-  async save(t) { await SecureStore.setItemAsync(SESSION, JSON.stringify(t), OPTS); },
-  async clear() { await SecureStore.deleteItemAsync(SESSION, OPTS).catch(() => undefined); },
+  async save(t) { await put(SESSION, JSON.stringify(t)); },
+  async clear() { await del(SESSION).catch(() => undefined); },
 };
 
 export const serverStore = {
-  load: async (): Promise<string | null> => SecureStore.getItemAsync(SERVER, OPTS).catch(() => null),
-  save: (url: string) => SecureStore.setItemAsync(SERVER, url, OPTS),
+  load: async (): Promise<string | null> => get(SERVER).catch(() => null),
+  save: (url: string) => put(SERVER, url),
 };

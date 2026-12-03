@@ -42,6 +42,7 @@ export interface AppOptions {
   jwtSecret?: string;
   rateLimitMax?: number;
   pushSender?: PushSender;     // tests inject a fake; otherwise FCM from FCM_SERVICE_ACCOUNT_FILE (none = pushes are skipped)
+  corsOrigins?: string[];      // browsers only (the web preview). Exact origins, never "*". Default: none (phones don't need CORS)
   aiProvider?: AiProvider;     // fallback for tests/operators. Normal use: each user connects their own AI in the app (PUT /ai/settings)
   aiFetch?: typeof fetch;      // tests only: replaces the guarded fetch used for users' AI calls
   allowPrivateAiUrls?: boolean; // dev only: lets a user point at a LAN/localhost AI (e.g. Ollama). Off by default (SSRF protection)
@@ -50,6 +51,21 @@ export interface AppOptions {
 
 export function buildApp(opts: AppOptions = {}) {
   const app = Fastify({ logger: process.env.NODE_ENV !== "test" });
+
+  // CORS for the browser preview only. Exact-match allowlist (ORVIA_CORS_ORIGINS="http://localhost:8082,..."); anything else gets no headers.
+  const cors = new Set((opts.corsOrigins ?? (process.env.ORVIA_CORS_ORIGINS ?? "").split(",")).map((o) => o.trim()).filter((o) => /^https?:\/\/[^*\s/]+$/.test(o)));
+  if (cors.size > 0) {
+    app.addHook("onRequest", async (req, reply) => {
+      const origin = req.headers.origin;
+      reply.header("vary", "Origin");
+      if (!origin || !cors.has(origin)) return;
+      reply.header("access-control-allow-origin", origin);
+      reply.header("access-control-allow-headers", "authorization, content-type");
+      reply.header("access-control-allow-methods", "GET, POST, PUT, DELETE, OPTIONS");
+      reply.header("access-control-max-age", "600");
+      if (req.method === "OPTIONS") return reply.code(204).send();
+    });
+  }
 
   app.get("/health", async () => ({ status: "ok", service: "orvia-backend" }));
 

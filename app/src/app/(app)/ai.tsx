@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, Text } from "react-native";
+import { Linking, Pressable, ScrollView, Text } from "react-native";
+import { confirmAction } from "@/confirm";
 import { describeError } from "@/api/errors";
 import type { AiStatus, Preset } from "@/api/types";
 import { useSession } from "@/state/session";
@@ -44,10 +45,7 @@ export default function AiScreen() {
   }
 
   function disconnect() {
-    Alert.alert("Disconnect your AI?", "Your key is deleted from our server. Simple commands like “lock my pc” still work.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Disconnect", style: "destructive", onPress: async () => { try { await api.aiDisconnect(); setMsg(null); await load(); } catch (e) { setMsg({ text: describeError(e), ok: false }); } } },
-    ]);
+    confirmAction("Disconnect your AI?", "Your key is deleted from our server. Simple commands like “lock my pc” still work.", "Disconnect", async () => { try { await api.aiDisconnect(); setMsg(null); await load(); } catch (e) { setMsg({ text: describeError(e), ok: false }); } });
   }
 
   return (

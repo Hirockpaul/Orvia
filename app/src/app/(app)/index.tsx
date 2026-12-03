@@ -1,6 +1,7 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { notice } from "@/confirm";
 import { describeError, describePlanError } from "@/api/errors";
 import type { Pc, PlanResponse, Task } from "@/api/types";
 import { denyReason, describeAction, foundFiles, isTerminal, readyFile, riskLabel, STEP_LABEL, stepError, TASK_LABEL } from "@/chat/describe";
@@ -68,7 +69,7 @@ export default function Chat() {
   }
 
   async function download(t: Turn, transferId: string, name: string) {
-    try { if ((await saveAndShare(api as never, transferId, name)) === "saved_only") Alert.alert("Saved", "The file is saved in the app, but this phone has no share option."); }
+    try { if ((await saveAndShare(api as never, transferId, name)) === "saved_only") notice("Saved", "The file is saved in the app, but this phone has no share option."); }
     catch (e) { patch(t.id, { error: describeError(e) }); }
   }
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, FlatList, RefreshControl, Text, View } from "react-native";
+import { FlatList, RefreshControl, Text, View } from "react-native";
+import { confirmAction } from "@/confirm";
 import { describeError } from "@/api/errors";
 import type { Pc } from "@/api/types";
 import { useSession } from "@/state/session";
@@ -18,10 +19,7 @@ export default function Pcs() {
   useEffect(() => { void load(); }, [load]);
 
   function revoke(pc: Pc) {
-    Alert.alert(`Disconnect ${pc.name}?`, "This PC will stop accepting commands immediately. To use it again you must pair it again.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Disconnect", style: "destructive", onPress: async () => { try { await api.revokePc(pc.id); await load(); } catch (e) { setError(describeError(e)); } } },
-    ]);
+    confirmAction(`Disconnect ${pc.name}?`, "This PC will stop accepting commands immediately. To use it again you must pair it again.", "Disconnect", async () => { try { await api.revokePc(pc.id); await load(); } catch (e) { setError(describeError(e)); } });
   }
 
   return (
