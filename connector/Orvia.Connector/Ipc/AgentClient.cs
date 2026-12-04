@@ -15,7 +15,7 @@ public sealed class AgentClient(string pipeName = AgentServer.DefaultPipeName)
     public bool Connected => _stream is not null;
 
     public event Action<StateSnapshot>? State;
-    public event Action<string, DateTime>? PairCode;
+    public event Action<string, DateTime, string?>? PairCode;
     public event Action<string>? PairAsk;
     public event Action<string>? Info;
     /// <summary>The service asks this (user-session) process to act. Return success/error; the result goes back to the service.</summary>
@@ -49,7 +49,7 @@ public sealed class AgentClient(string pipeName = AgentServer.DefaultPipeName)
             switch (r.GetProperty("type").GetString())
             {
                 case "state": State?.Invoke(r.GetProperty("snapshot").Deserialize<StateSnapshot>(Protocol.Json)!); break;
-                case "pair-code": PairCode?.Invoke(r.GetProperty("code").GetString()!, r.GetProperty("expiresUtc").GetDateTime()); break;
+                case "pair-code": PairCode?.Invoke(r.GetProperty("code").GetString()!, r.GetProperty("expiresUtc").GetDateTime(), r.TryGetProperty("link", out var l) && l.ValueKind == JsonValueKind.String ? l.GetString() : null); break;
                 case "pair-ask": PairAsk?.Invoke(r.GetProperty("userHint").GetString()!); break;
                 case "info": Info?.Invoke(r.GetProperty("message").GetString()!); break;
                 case "user-action":

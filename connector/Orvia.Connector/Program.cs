@@ -53,7 +53,7 @@ async Task<int> TraySimAsync(CancellationToken ct)
     var client = new AgentClient(Env("ORVIA_PIPE") ?? AgentServer.DefaultPipeName);
     client.State += s => Console.WriteLine($"[tray] state: stopped={s.Stopped} controlling={s.Controlling} online={s.Online} paired={s.Paired}"
                                            + (s.Controlling ? "   <<< BANNER: AI is controlling this PC >>>" : ""));
-    client.PairCode += (c, e) => Console.WriteLine($"[tray] pairing code: {c} (until {e:HH:mm:ss}Z)");
+    client.PairCode += (c, e, l) => Console.WriteLine($"[tray] pairing code: {c} (until {e:HH:mm:ss}Z){(l is null ? "" : " link: " + l)}");
     client.PairAsk += u => Console.WriteLine($"[tray] ALLOW? a phone signed in as {u} wants to control this PC. Type: allow basic|standard|full  or  deny");
     client.Info += m => Console.WriteLine($"[tray] {m}");
     client.UserAction = (a, p) => { Console.WriteLine($"[tray] (dry-run) would {a} {p}"); return Task.FromResult(new Orvia.Connector.Files.CommandReply(true)); };

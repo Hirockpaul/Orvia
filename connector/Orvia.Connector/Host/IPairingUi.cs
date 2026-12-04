@@ -3,7 +3,8 @@ namespace Orvia.Connector.Host;
 /// <summary>Where the PC owner sees the pairing code and decides Allow/Deny. Console in dev; the tray app in production.</summary>
 public interface IPairingUi
 {
-    void ShowCode(string code, DateTime expiresUtc);
+    /// <param name="link">What the QR code carries (see PairingLink). The typed code stays as the fallback.</param>
+    void ShowCode(string code, DateTime expiresUtc, string link);
     /// <returns>"basic" | "standard" | "full" to allow, or null to deny. Must only come from a human at THIS PC.</returns>
     Task<string?> AskAllowAsync(string userHint, CancellationToken ct);
     void Info(string message);
@@ -11,7 +12,7 @@ public interface IPairingUi
 
 public sealed class ConsolePairingUi : IPairingUi
 {
-    public void ShowCode(string code, DateTime expiresUtc)
+    public void ShowCode(string code, DateTime expiresUtc, string link)
     {
         Console.WriteLine();
         Console.WriteLine("  ┌───────────────────────────────────────────────┐");
@@ -19,6 +20,11 @@ public sealed class ConsolePairingUi : IPairingUi
         Console.WriteLine("  │  Open the Orvia phone app and enter this code. │");
         Console.WriteLine("  └───────────────────────────────────────────────┘");
         Console.WriteLine();
+        if (PairingQr.TryRender(link) is { } qr)
+        {
+            Console.WriteLine("  Or scan this with the Orvia phone app:");
+            Console.WriteLine(qr);
+        }
     }
 
     public Task<string?> AskAllowAsync(string userHint, CancellationToken ct)

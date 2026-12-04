@@ -254,7 +254,7 @@ const risk = { "files.search":"safe", "files.delete":"ask", "system.shutdown":"a
 </section>
 
 <section id="built"><h2>16. What is built so far</h2>
- <p>Real code, real tests. Progress follows <code>WORKFLOW.md</code>. Last updated after step 5.5 (history + Stop bar).</p>
+ <p>Real code, real tests. Progress follows <code>WORKFLOW.md</code>. Last updated after step 5.2b (PC draws the QR).</p>
  <div class="grid">
   <div class="card"><h3>Backend</h3>Fastify + PostgreSQL · <b>330 tests</b> passing<br><small>auth, policy, audit, pairing, commands, file relay, approvals</small></div>
   <div class="card"><h3>PC connector</h3>C# .NET 8 · <b>195 tests</b> passing<br><small>pairing, reconnect, file guard, approvals, Stop switch, tray link</small></div>
@@ -282,7 +282,7 @@ const risk = { "files.search":"safe", "files.delete":"ask", "system.shutdown":"a
  <tr><td>4.2b</td><td>Task executor: run a plan step by step, search then send, pause for approval, Stop</td><td><span class="tag g">done</span></td></tr>
  <tr><td>4.2c</td><td>Bring your own AI: paste any API key in the app (Gemini, Claude, GPT, Groq, OpenRouter ...), stored encrypted per user</td><td><span class="tag g">done (fake-upstream tests)</span></td></tr>
  <tr><td>5.1</td><td>Phone app: login (sessions that refresh), PC list, Connect your AI</td><td><span class="tag y">built + bundled; not run on a phone yet</span></td></tr>
- <tr><td>5.2</td><td>Phone pairing: scan or type the code, confirm, wait for Allow on the PC</td><td><span class="tag y">built + tested; PC does not draw a QR image yet</span></td></tr>
+ <tr><td>5.2</td><td>Phone pairing: scan or type the code, confirm, wait for Allow on the PC</td><td><span class="tag y">built + tested; PC QR image verified with 2 decoders; no phone camera test yet</span></td></tr>
  <tr><td>5.3</td><td>Chat screen: send a goal, see the plan, run it, follow progress, approve, get the file</td><td><span class="tag y">built + contract-tested; not run on a phone yet</span></td></tr>
  <tr><td>5.4</td><td>Approvals list + open from a notification</td><td><span class="tag y">built + contract-tested; notification tap not run on a phone</span></td></tr>
  <tr><td>5.5</td><td>History, always-visible Stop bar, notification routing</td><td><span class="tag y">built + contract-tested; not run on a phone</span></td></tr></table>

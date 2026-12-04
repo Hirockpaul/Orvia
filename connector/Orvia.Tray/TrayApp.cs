@@ -1,6 +1,7 @@
 using System.Drawing.Drawing2D;
 using Orvia.Connector.Control;
 using Orvia.Connector.Files;
+using Orvia.Connector.Host;
 using Orvia.Connector.Ipc;
 using Orvia.Connector.Machine;
 
@@ -40,7 +41,7 @@ internal sealed class TrayApp : ApplicationContext
         _icon.ContextMenuStrip.Items.AddRange(new ToolStripItem[] { _status, new ToolStripSeparator(), _stop, _resume, _pair, new ToolStripSeparator(), quit });
 
         _client.State += s => _ui.Post(_ => { _state = s; Refresh(); }, null);
-        _client.PairCode += (code, until) => _ui.Post(_ => ShowCode(code, until), null);
+        _client.PairCode += (code, until, link) => _ui.Post(_ => ShowCode(code, until, link), null);
         _client.PairAsk += user => _ui.Post(_ => AskAllow(user), null);
         _client.Info += m => _ui.Post(_ => { _codeForm?.Close(); _codeForm = null; _icon.ShowBalloonTip(5000, "Orvia", m, ToolTipIcon.Info); }, null);
         // lock / close-app must run in THIS (the user's) session; the service cannot do it from Session 0
@@ -104,13 +105,19 @@ internal sealed class TrayApp : ApplicationContext
         old?.Dispose();
     }
 
-    private void ShowCode(string code, DateTime until)
+    private void ShowCode(string code, DateTime until, string? link)
     {
         _codeForm?.Close();
-        var f = new Form { Text = "Pair with Orvia", Width = 380, Height = 190, StartPosition = FormStartPosition.CenterScreen, TopMost = true, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false };
+        var png = link is null ? null : PairingQr.TryPng(link);   // drawn here from the link; never fetched from anywhere
+        var f = new Form { Text = "Pair with Orvia", Width = 380, Height = png is null ? 190 : 520, StartPosition = FormStartPosition.CenterScreen, TopMost = true, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false };
         f.Controls.Add(new Label { Text = "Enter this code in the Orvia phone app:", Dock = DockStyle.Top, Height = 40, TextAlign = ContentAlignment.BottomCenter });
         f.Controls.Add(new Label { Text = code, Dock = DockStyle.Fill, Font = new Font("Consolas", 30, FontStyle.Bold), TextAlign = ContentAlignment.MiddleCenter });
         f.Controls.Add(new Label { Text = $"Valid until {until.ToLocalTime():HH:mm}", Dock = DockStyle.Bottom, Height = 30, TextAlign = ContentAlignment.MiddleCenter });
+        if (png is not null)
+        {
+            f.Controls.Add(new PictureBox { Image = Image.FromStream(new MemoryStream(png)), SizeMode = PictureBoxSizeMode.Zoom, Dock = DockStyle.Bottom, Height = 300, AccessibleName = "Pairing QR code" });
+            f.Controls.Add(new Label { Text = "Or scan this with the Orvia phone app:", Dock = DockStyle.Bottom, Height = 24, TextAlign = ContentAlignment.MiddleCenter });
+        }
         _codeForm = f;
         f.Show();
     }

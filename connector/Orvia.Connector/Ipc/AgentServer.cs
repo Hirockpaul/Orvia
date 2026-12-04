@@ -146,7 +146,7 @@ public sealed class AgentServer(ControlState state, string pipeName, Action<stri
     }
 
     // ---------------- IPairingUi over the pipe ----------------
-    public void ShowCode(string code, DateTime expiresUtc) => _ = SendAsync(new { type = "pair-code", code, expiresUtc }, _cts.Token);
+    public void ShowCode(string code, DateTime expiresUtc, string link) => _ = SendAsync(new { type = "pair-code", code, expiresUtc, link }, _cts.Token);
     public void Info(string message) { log(message); _ = SendAsync(new { type = "info", message }, _cts.Token); }
 
     public async Task<string?> AskAllowAsync(string userHint, CancellationToken ct)
