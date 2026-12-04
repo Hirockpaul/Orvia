@@ -34,3 +34,6 @@ export interface TaskStep {
   result: Record<string, unknown> | null; approvalId: string | null;
 }
 export interface Task { id: string; pc_id: string; goal: string; status: TaskStatus; created_at: string; steps: TaskStep[] }
+
+/** A pending approval as the server lists it. `card` is built by the server from validated action args. */
+export interface Approval { id: string; pcId: string; action: string; card: string; expiresAt: number }

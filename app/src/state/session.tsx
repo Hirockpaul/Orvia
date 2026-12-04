@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiClient } from "@/api/client";
 import { normalizeServerUrl } from "@/api/server-url";
+import { forgetPush } from "@/notify/push";
 import { secureTokenStore, serverStore } from "./secure-store";
 
 type Status = "loading" | "out" | "in";
@@ -59,7 +60,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await client.login(email.trim().toLowerCase(), password);
         await serverStore.save(url); setServerUrl(url); setStatus("in");
       },
-      async signOut() { await apiRef.current?.logout(); setStatus("out"); },
+      async signOut() { if (apiRef.current) await forgetPush(apiRef.current); await apiRef.current?.logout(); setStatus("out"); },
     };
   }, [status, serverUrl, makeClient]);
 

@@ -1,3 +1,4 @@
+import { parseApprovals } from "../approvals/model";
 import type { AiSettingsInput, AiStatus, Pc, PlanResponse, Preset, Task, Tokens } from "./types";
 
 /** Where the session lives between app launches (SecureStore on the phone, memory in tests). */
@@ -165,6 +166,9 @@ export class ApiClient {
   runTask = (id: string) => this.request<{ status: string }>("POST", `/tasks/${encodeURIComponent(id)}/run`);
   stopTask = (id: string) => this.request<{ status: string }>("POST", `/tasks/${encodeURIComponent(id)}/stop`);
   getTask = (id: string) => this.request<Task>("GET", `/tasks/${encodeURIComponent(id)}`);
+  listApprovals = async () => parseApprovals((await this.request<{ items: unknown }>("GET", "/approvals")).items);
+  registerPush = (token: string) => this.request<void>("POST", "/push/devices", { token, platform: "android" });
+  unregisterPush = (token: string) => this.request<void>("DELETE", "/push/devices", { token });
   decide = (approvalId: string, decision: "approve" | "reject") => this.request<{ state: string }>("POST", `/approvals/${encodeURIComponent(approvalId)}/decision`, { decision });
   downloadTransfer = (id: string) => this.requestBytes(`/transfers/${encodeURIComponent(id)}`);
 

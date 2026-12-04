@@ -1,0 +1,60 @@
+import { useCallback, useEffect, useState } from "react";
+import { FlatList, RefreshControl, Text, View } from "react-native";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { describeError } from "@/api/errors";
+import type { Approval } from "@/api/types";
+import { active, decideError, needsExtraConfirm, timeLeft } from "@/approvals/model";
+import { confirmAction } from "@/confirm";
+import { useSession } from "@/state/session";
+import { Button, Card, colors, Dim, ErrorText, Screen } from "@/ui";
+
+export default function Approvals() {
+  const { api } = useSession();
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const [items, setItems] = useState<Approval[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [now, setNow] = useState(Date.now());
+
+  const load = useCallback(async () => {
+    try { setItems(await api.listApprovals()); setError(null); }
+    catch (e) { setError(describeError(e)); }
+  }, [api]);
+
+  // Always re-read from the server when the screen is shown (a tapped notification is only a pointer).
+  useFocusEffect(useCallback(() => { void load(); }, [load, focus]));
+  useEffect(() => { const t = setInterval(() => { setNow(Date.now()); void load(); }, 5000); return () => clearInterval(t); }, [load]);
+
+  async function decide(a: Approval, decision: "approve" | "reject") {
+    setBusyId(a.id); setError(null);
+    try { await api.decide(a.id, decision); }
+    catch (e) { setError(decideError((e as { code?: string }).code, describeError(e))); }
+    setBusyId(null); await load();
+  }
+  const allow = (a: Approval) => needsExtraConfirm(a.action)
+    ? confirmAction("Allow this?", `${a.card}\n\nThis is hard to undo.`, "Allow", () => void decide(a, "approve"))
+    : void decide(a, "approve");
+
+  const list = items ? active(items, now) : [];
+  return (
+    <Screen>
+      <ErrorText>{error}</ErrorText>
+      <FlatList
+        data={list} keyExtractor={(a) => a.id} contentContainerStyle={{ gap: 10 }}
+        refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
+        ListEmptyComponent={items === null && !error ? <Dim>Loading…</Dim> : <Card><Text style={{ color: colors.text, fontWeight: "600" }}>Nothing waiting for you</Text><Dim>When a task needs your OK, it shows up here.</Dim></Card>}
+        renderItem={({ item: a }) => (
+          <Card>
+            <Text style={{ color: a.id === focus ? colors.accent : colors.dim, fontSize: 12 }}>{a.id === focus ? "From your notification · " : ""}{timeLeft(a, now)}</Text>
+            <Text style={{ color: colors.text, fontSize: 17, fontWeight: "600" }}>{a.card}</Text>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <View style={{ flex: 1 }}><Button label="Allow" busy={busyId === a.id} disabled={busyId !== null} onPress={() => allow(a)} /></View>
+              <View style={{ flex: 1 }}><Button kind="ghost" label="Deny" disabled={busyId !== null} onPress={() => void decide(a, "reject")} /></View>
+            </View>
+          </Card>
+        )}
+      />
+    </Screen>
+  );
+}

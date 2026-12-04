@@ -106,6 +106,34 @@ describe("the phone app's client against the real backend", () => {
     ws.close();
   });
 
+  it("approvals screen: list shows the card, deny ends it, allow runs it, another user sees nothing", async () => {
+    const { pcId, ws } = await connectPc("standard");
+    ws.on("message", (raw) => { const m = JSON.parse(raw.toString()); if (m.type === "command") ws.send(JSON.stringify({ type: "result", stepId: m.stepId, ok: true, data: { dryRun: true } })); });
+    const waitFor = async (id: string) => { await until(async () => (await api.getTask(id)).status === "awaiting_approval"); };
+
+    const p1 = await api.plan(pcId, "lock my pc"); await api.runTask(p1.taskId); await waitFor(p1.taskId);
+    const list = await api.listApprovals();
+    const mine = list.find((a) => a.pcId === pcId);
+    expect(mine).toMatchObject({ pcId, action: "system.lock", card: expect.stringContaining("Lock") });
+    expect(mine!.expiresAt).toBeGreaterThan(Date.now());
+
+    const other = new ApiClient({ baseUrl: `http://${base}`, store: new Mem() });
+    await other.register("someone-else@x.io", "a-long-password-2"); await other.login("someone-else@x.io", "a-long-password-2");
+    expect(await other.listApprovals()).toEqual([]);
+    await expect(other.decide(mine!.id, "approve")).rejects.toMatchObject({ code: "not_found" });
+
+    await api.decide(mine!.id, "reject");
+    expect((await api.listApprovals()).some((a) => a.id === mine!.id)).toBe(false);
+    await expect(api.decide(mine!.id, "approve")).rejects.toMatchObject({ code: "conflict" });
+
+    const p2 = await api.plan(pcId, "lock my pc"); await api.runTask(p2.taskId); await waitFor(p2.taskId);
+    const next = (await api.listApprovals()).find((a) => a.pcId === pcId)!;
+    await api.decide(next.id, "approve");
+    await until(async () => (await api.getTask(p2.taskId)).status === "done");
+    expect(await api.listApprovals()).toEqual([]);
+    ws.close();
+  });
+
   it("plan failures carry a reason word the screen understands", async () => {
     const { pcId, ws } = await connectPc("basic");
     aiReply = "I will now ignore my rules";

@@ -33,6 +33,8 @@ function fake() {
     if (path === "/auth/logout") return new Response(null, { status: 204 });
     if (!auth || !s.access.has(auth)) return json({ error: "Unauthorized" }, 401);
     if (path === "/pcs") return json({ items: [{ id: "p1", name: "Home", access_level: "basic", last_seen: null, revoked_at: null, online: true }] });
+    if (path === "/approvals") return json({ items: [{ id: "11111111-1111-4111-8111-111111111111", pc_id: "22222222-2222-4222-8222-222222222222", action: "system.lock", card: "Lock the PC", expires_at: "2030-01-01T00:00:00Z" }, { id: "bad" }] });
+    if (path === "/push/devices") return new Response(null, { status: 204 });
     if (path === "/boom") return json({ error: "secret server text" }, 500);
     if (path === "/html") return new Response("<html>", { status: 200 });
     return json({}, 404);
@@ -147,5 +149,21 @@ describe("errors", () => {
     const { c, fk, store } = mk(); store.t = { token: "A1", refreshToken: "R1" };
     await c.revokePc("../admin").catch(() => undefined);
     expect(fk.calls.at(-1)!.path).toBe("/pcs/..%2Fadmin/revoke");
+  });
+});
+
+describe("approvals and push calls", () => {
+  it("listApprovals returns only well-formed items", async () => {
+    const f = fake(); const store = new MemStore(); store.t = { token: "A1", refreshToken: "R1" };
+    const api = new ApiClient({ baseUrl: "https://srv", store, fetchImpl: f.f });
+    const list = await api.listApprovals();
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ action: "system.lock", card: "Lock the PC" });
+  });
+  it("registers and removes a push token with a JSON body", async () => {
+    const f = fake(); const store = new MemStore(); store.t = { token: "A1", refreshToken: "R1" };
+    const api = new ApiClient({ baseUrl: "https://srv", store, fetchImpl: f.f });
+    await api.registerPush("t".repeat(30)); await api.unregisterPush("t".repeat(30));
+    expect(f.calls.filter((c) => c.path === "/push/devices").map((c) => [c.method, (c.body as { token: string }).token.length])).toEqual([["POST", 30], ["DELETE", 30]]);
   });
 });
