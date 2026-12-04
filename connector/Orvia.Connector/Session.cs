@@ -87,7 +87,12 @@ public sealed class Session(Uri uri, string pcId, DeviceKey key, TimeSpan heartb
             while (ws.State == WebSocketState.Open)
             {
                 var r = await ws.ReceiveAsync(buf, sessionCts.Token);
-                if (r.MessageType == WebSocketMessageType.Close) return;
+                if (r.MessageType == WebSocketMessageType.Close)
+                {
+                    // Finish the close handshake politely so the server sees a clean close (not a dropped connection).
+                    try { await ws.CloseOutputAsync(ws.CloseStatus ?? WebSocketCloseStatus.NormalClosure, "", CancellationToken.None); } catch (Exception e) when (e is WebSocketException or IOException or ObjectDisposedException) { }
+                    return;
+                }
                 msg.Write(buf, 0, r.Count);
                 if (msg.Length > MaxMessageBytes) { await ws.CloseAsync(WebSocketCloseStatus.MessageTooBig, "too big", CancellationToken.None); return; }
                 if (!r.EndOfMessage) continue;
@@ -109,10 +114,17 @@ public sealed class Session(Uri uri, string pcId, DeviceKey key, TimeSpan heartb
         try
         {
             using var timer = new PeriodicTimer(heartbeat);
+            // The wait between heartbeats must end the moment the receiver does (server closed or the link died), not at the next tick:
+            // measured in step 6.2, a revoked PC used to stay connected for up to one heartbeat (15 s).
+            using var receiverEnded = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            _ = receiver.ContinueWith(_ => { try { receiverEnded.Cancel(); } catch (ObjectDisposedException) { } }, TaskScheduler.Default);
             while (!receiver.IsCompleted && ws.State == WebSocketState.Open)
             {
                 await SendAsync(ping);
-                if (!await timer.WaitForNextTickAsync(ct)) break;
+                bool another;
+                try { another = await timer.WaitForNextTickAsync(receiverEnded.Token); }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested) { another = false; }
+                if (!another) break;
                 // No traffic for 2.5 heartbeats means the link is dead even though TCP hasn't noticed yet.
                 if (DateTime.UtcNow - lastAck > heartbeat * 2.5)
                     return new SessionResult(true, DateTime.UtcNow - started, null, "heartbeat timeout (no ack)");

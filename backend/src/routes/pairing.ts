@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
+import { perMinute } from "../limits.js";
 import { audit } from "../audit.js";
 import { generateCode, hashCode, isFresh, pairMessage, parsePublicKey, verifySignature } from "../deviceauth.js";
 
@@ -68,7 +69,9 @@ export const pairingRoutes: FastifyPluginAsync<{ pool: Pool; secret: string; rat
   });
 
   // 3. PC polls (signed) to learn whether a phone claimed it.
-  app.post<{ Params: { id: string } }>("/pairing/:id/poll", limit, async (req, reply) => {
+  // The PC asks "has a phone claimed my code yet?" about once a second while a person finds their phone, so this needs far more room
+  // than the one-shot routes. Every poll must still carry a valid device signature.
+  app.post<{ Params: { id: string } }>("/pairing/:id/poll", perMinute(rateLimitMax * 12, { perUser: false }), async (req, reply) => {
     const b = Signed.safeParse(req.body);
     if (!b.success) return unauthorized(reply);
     const row = await verifyDevice(req.params.id, "poll", b.data.ts, b.data.sig);

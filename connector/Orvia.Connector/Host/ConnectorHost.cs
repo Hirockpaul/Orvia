@@ -23,10 +23,14 @@ public sealed class ConnectorHost(HostOptions o, ControlState state, Func<ISyste
         var link = PairingLink.Build(start.Code, o.Backend.ToString());
         ui.ShowCode(start.Code, start.ExpiresAt.ToUniversalTime(), link);
 
+        var failures = 0;
         while (!ct.IsCancellationRequested)
         {
-            await Task.Delay(TimeSpan.FromSeconds(2), ct);
-            var p = await client.PollAsync(start.PairingId, ct);
+            await Task.Delay(TimeSpan.FromSeconds(1), ct);
+            PollResult p;
+            // A hiccup (server restarting, brief network loss, being throttled) must not abort a pairing a person is in the middle of.
+            try { p = await client.PollAsync(start.PairingId, ct); failures = 0; }
+            catch (HttpRequestException) when (++failures < 15) { continue; }
             switch (p.State)
             {
                 case "waiting": continue;

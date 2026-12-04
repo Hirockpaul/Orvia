@@ -262,3 +262,19 @@ describe("connector websocket abuse", () => {
     }
   });
 });
+
+// ------------------------------------------------------------------------------------------------ found by the 6.2 measurements
+describe("pairing keeps working while a person takes their time", () => {
+  it("the PC polling for the whole life of a code (every second, ~2 minutes) is never throttled", async () => {
+    const real = buildApp({ pool, jwtSecret: SECRET });                       // the DEFAULT limits, as in production
+    await real.ready();
+    const k = newDevice();
+    const s = (await real.inject({ method: "POST", url: "/pairing/start", remoteAddress: "10.5.5.5", payload: { name: "slow-pc", publicKey: k.publicKeyB64 } })).json();
+    const codes: number[] = [];
+    for (let i = 0; i < 100; i++)                                              // a minute's worth of polls at one per second, and more
+      codes.push((await real.inject({ method: "POST", url: `/pairing/${s.pairingId}/poll`, remoteAddress: "10.5.5.5", payload: signPair(k.privateKey, s.pairingId, "poll") })).statusCode);
+    await real.close();
+    expect(codes.filter((c) => c === 429)).toEqual([]);
+    expect(new Set(codes)).toEqual(new Set([200]));
+  });
+});

@@ -24,7 +24,7 @@ Phone ⇄ Backend ⇄ Connector ⇄ Windows. The AI model is **untrusted output*
 | Path traversal (`..\..\Windows`) | Resolve real path, enforce approved folders in the connector, block symlink escapes |
 | Compromised backend sends bad commands | Connector re-checks permission, access level and approved folders independently |
 | Eavesdropping | TLS everywhere; plan for end-to-end encryption of files; short-lived relay storage |
-| Stolen phone | Biometric/app lock, remote revoke (<1 s target), approvals expire |
+| Stolen phone | Biometric/app lock, remote revoke (<1 s target; measured 48 ms median to the PC on loopback), approvals expire |
 | Approval fatigue / spoofing | Approval bound to one action + nonce, shows exact args (count, size, path), expires |
 | Privilege abuse on PC | Service runs with least privilege; admin only in Full mode; never-list (passwords, AV, other users' files) |
 | Data loss | Delete → Recycle Bin; edits saved as new files; Stop button on phone and PC |

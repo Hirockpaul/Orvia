@@ -17,7 +17,29 @@ An Android app plus a Windows PC connector. Instead of mirroring your screen, yo
 Core features: **tell the goal**, **approve from phone**, **tell me when it's done**.
 
 ## Status
-Design phase. Only the learning site exists. Target **v0.1** (2–3 months, solo): QR pairing + owner "Allow", file search/send, lock/shutdown/close app, approvals, push, "tell me when" watcher, AI planner (BYOK).
+Backend, PC connector (C#) and phone app are built and tested on Linux; see [WORKFLOW.md](WORKFLOW.md) for each step. **Not yet run:** the phone app on a real phone, and the Windows service/tray/installer on Windows. Target **v0.1**: QR pairing + owner "Allow", file search/send, lock/shutdown/close app, approvals, push, "tell me when" watcher, AI planner (bring your own key).
+
+## Measured numbers
+Real backend + real connector + real database, driven through the same HTTP calls the phone uses (`backend/scripts/measure.ts`, 10 trials each, system actions in dry-run). The server's production rate limits were left on.
+
+| Moment | Median | Worst of 10 | What it covers |
+|---|---|---|---|
+| Pairing: code shown on the PC | 0.29 s | 0.60 s | process start → code on screen |
+| Pairing: code scanned → PC asks "Allow?" | 1.0 s | 1.1 s | the PC checks once a second |
+| Pairing: code shown → PC online | 1.15 s | 1.4 s | **excluding the time a person takes** to scan and press Allow |
+| **Revoke** → PC disconnected | **48 ms** | 57 ms | from pressing Revoke to the connector stopping (target was < 1 s) |
+| Server vanishes → PC notices | 32 ms | 74 ms | loopback; see caveats |
+| Server back after a 1 s outage → PC online again | 1.5 s | 5.0 s | random retry delay (see below) |
+| Server back after a 5 s outage → PC online again | 2.4 s | 11.7 s | random retry delay |
+| Command round trip (file search) | 16 ms | 21 ms | phone → server → PC → server → phone |
+
+**Reading these honestly**
+- Everything ran on one laptop over loopback (AMD Ryzen 7 4800H, WSL2, Linux, dry-run connector). Real networks add round trips, and Windows timings are unmeasured. Treat the numbers as "the software's own cost".
+- The reconnect spread is deliberate: the PC waits a random time (up to 1 s, then 2 s, 4 s … capped at 60 s) so many PCs don't hammer a restarted server together. The delay only resets after a connection that lasted 30 s.
+- A silent drop (Wi-Fi gone, no close frame) is not measured: that is caught by the 15 s heartbeat, so expect up to ~37 s.
+- **Measuring found three real bugs, all fixed and tested:** a revoked PC stayed connected for up to 15 s (it only looked at the socket on the next heartbeat; now 48 ms); pairing crashed if a person took more than ~20 s to scan (the status check was rate-limited too tightly); and a server refusal showed a raw stack trace instead of a message.
+
+Re-run: `cd connector && dotnet build Orvia.Connector -c Release`, then `cd backend && npx tsx scripts/measure.ts 10` (needs Postgres from `npm run db:up`; takes about 6 minutes).
 
 ## Stack
 React Native + Expo · Node.js + Fastify · PostgreSQL · Gemini/Groq/Ollama · Firebase FCM · C# .NET Windows Service · Cloudflare/vorp tunnel for dev.

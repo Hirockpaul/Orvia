@@ -45,6 +45,12 @@ try
     return 1;
 }
 catch (OperationCanceledException) { Log("stopping"); return 0; }
+catch (HttpRequestException e)
+{
+    // e.g. the server said no (too many attempts), is down, or the address is wrong: say so plainly instead of a stack trace.
+    Log($"could not talk to the server at {backend}: {e.Message}");
+    return 1;
+}
 
 // A text-mode stand-in for the Windows tray: shows banner/state lines, answers pairing prompts, sends stop/resume.
 // Type: stop | resume | pair | allow basic|standard|full | deny | quit
