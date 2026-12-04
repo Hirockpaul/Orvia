@@ -10,6 +10,7 @@ import type { AiProvider } from "../src/ai/provider.js";
 import { ApiClient, type TokenStore } from "../../app/src/api/client";
 import type { Tokens } from "../../app/src/api/types";
 import { followTask } from "../../app/src/chat/poll";
+import { activeTasks } from "../../app/src/history/model";
 import { foundFiles, readyFile } from "../../app/src/chat/describe";
 import { newDevice, signWs, makeSchema } from "./helpers.js";
 
@@ -131,6 +132,28 @@ describe("the phone app's client against the real backend", () => {
     await api.decide(next.id, "approve");
     await until(async () => (await api.getTask(p2.taskId)).status === "done");
     expect(await api.listApprovals()).toEqual([]);
+    ws.close();
+  });
+
+  it("history + Stop bar: a running task is listed as active, Stop ends it, other users never see it", async () => {
+    const { pcId, ws } = await connectPc("standard");   // this PC never answers, so the watch stays "running"
+    const plan = await api.plan(pcId, "tell me when the download finishes");
+    await api.runTask(plan.taskId);
+    await until(async () => (await api.listTasks()).some((t) => t.id === plan.taskId && t.status === "running"));
+    const row = (await api.listTasks()).find((t) => t.id === plan.taskId)!;
+    expect(row).toMatchObject({ pcId, goal: "tell me when the download finishes" });
+    expect(activeTasks(await api.listTasks()).map((t) => t.id)).toContain(plan.taskId);
+
+    const other = new ApiClient({ baseUrl: `http://${base}`, store: new Mem() });
+    await other.register("history-other@x.io", "a-long-password-3"); await other.login("history-other@x.io", "a-long-password-3");
+    expect(await other.listTasks()).toEqual([]);
+    await expect(other.stopTask(plan.taskId)).rejects.toBeTruthy();   // not yours: cannot stop it
+    expect((await api.getTask(plan.taskId)).status).toBe("running");
+
+    await api.stopTask(plan.taskId);
+    expect(activeTasks(await api.listTasks()).map((t) => t.id)).not.toContain(plan.taskId);
+    expect((await api.getTask(plan.taskId)).status).toBe("cancelled");
+    await expect(api.stopTask(plan.taskId)).rejects.toMatchObject({ code: "conflict" });
     ws.close();
   });
 

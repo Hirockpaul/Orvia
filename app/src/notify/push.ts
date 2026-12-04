@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 import type { ApiClient } from "@/api/client";
-import { tapTarget } from "@/approvals/model";
+import { tapRoute, type TapRoute } from "@/history/model";
 
 // Push is Android-only in v0.1. expo-notifications is loaded lazily so the web preview never touches it.
 // A missing Firebase config or a denied permission just means "no push": nothing here may break the app.
@@ -33,8 +33,8 @@ export async function forgetPush(api: ApiClient): Promise<void> {
   await Promise.race([api.unregisterPush(t).catch(() => undefined), new Promise((r) => setTimeout(r, 3000))]);
 }
 
-/** Calls `open` with a validated approval id when the user taps an approval notification (also when it launched the app). */
-export function listenForTaps(open: (approvalId: string) => void): () => void {
+/** Calls `open` with a validated route when the user taps one of our notifications (also when it launched the app). */
+export function listenForTaps(open: (route: TapRoute) => void): () => void {
   if (!supported()) return () => undefined;
   let stop = () => undefined as void;
   let cancelled = false;
@@ -43,8 +43,8 @@ export function listenForTaps(open: (approvalId: string) => void): () => void {
     if (cancelled) return;
     const handle = (r: { actionIdentifier: string; notification: { request: { content: { data?: unknown } } } }) => {
       if (r.actionIdentifier !== N.DEFAULT_ACTION_IDENTIFIER) return;
-      const target = tapTarget(r.notification.request.content.data);
-      if (target) open(target.approvalId);
+      const route = tapRoute(r.notification.request.content.data);
+      if (route) open(route);
     };
     const sub = N.addNotificationResponseReceivedListener(handle);
     stop = () => sub.remove();

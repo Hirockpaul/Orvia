@@ -1,4 +1,5 @@
 import { parseApprovals } from "../approvals/model";
+import { parseTasks } from "../history/model";
 import type { AiSettingsInput, AiStatus, Pc, PlanResponse, Preset, Task, Tokens } from "./types";
 
 /** Where the session lives between app launches (SecureStore on the phone, memory in tests). */
@@ -163,6 +164,7 @@ export class ApiClient {
     if (typeof p?.taskId !== "string" || !Array.isArray(p?.steps)) throw new ApiError("bad_response", 403);
     return p;
   };
+  listTasks = async () => parseTasks((await this.request<{ items: unknown }>("GET", "/tasks")).items);
   runTask = (id: string) => this.request<{ status: string }>("POST", `/tasks/${encodeURIComponent(id)}/run`);
   stopTask = (id: string) => this.request<{ status: string }>("POST", `/tasks/${encodeURIComponent(id)}/stop`);
   getTask = (id: string) => this.request<Task>("GET", `/tasks/${encodeURIComponent(id)}`);

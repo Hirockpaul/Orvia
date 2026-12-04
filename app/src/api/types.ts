@@ -37,3 +37,6 @@ export interface Task { id: string; pc_id: string; goal: string; status: TaskSta
 
 /** A pending approval as the server lists it. `card` is built by the server from validated action args. */
 export interface Approval { id: string; pcId: string; action: string; card: string; expiresAt: number }
+
+/** One row of the task history list. `goal` is the user's own words. */
+export interface TaskSummary { id: string; pcId: string; goal: string; status: TaskStatus; createdAt: number }
