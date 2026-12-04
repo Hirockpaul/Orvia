@@ -11,15 +11,35 @@ param(
   [Parameter(Mandatory)][string]$BackendUrl,
   [string[]]$ApprovedFolders,
   [string]$InstallDir = "$env:ProgramFiles\Orvia",
-  [string]$PublishDir = (Join-Path $PSScriptRoot "publish")
+  # Inside the release zip the programs sit next to this script; in a source checkout they are in .\publish.
+  [string]$PublishDir = $(if (Test-Path (Join-Path $PSScriptRoot 'service')) { $PSScriptRoot } else { Join-Path $PSScriptRoot 'publish' }),
+  [switch]$RequireSigned   # refuse unsigned programs (use for anything you did not build yourself)
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'lib.ps1')
+if (-not [Environment]::Is64BitOperatingSystem) { throw "Orvia needs 64-bit Windows." }
 
 # Rule: remote connections must be encrypted. Plain http is only for this very machine.
-if ($BackendUrl -notmatch '^https://' -and $BackendUrl -notmatch '^http://(127\.0\.0\.1|localhost)(:\d+)?(/|$)') {
+if (-not (Test-BackendUrl $BackendUrl)) {
   throw "BackendUrl must start with https:// (plain http is only allowed for localhost)."
 }
-foreach ($d in 'service','tray') { if (-not (Test-Path (Join-Path $PublishDir $d))) { throw "Missing $PublishDir\$d. Run publish.ps1 first." } }
+foreach ($d in 'service','tray') { if (-not (Test-Path (Join-Path $PublishDir $d))) { throw "Missing $PublishDir\$d. Run publish.ps1 (or unzip the release package) first." } }
+
+# 1. Are these the files that were released? (A release package carries SHA256SUMS; compare it to the zip's published hash too.)
+if (Test-Path (Join-Path $PublishDir 'SHA256SUMS')) {
+  $bad = Test-HashFile $PublishDir
+  if ($bad.Count -gt 0) { throw "These files do not match SHA256SUMS, nothing was installed:`n  $($bad -join "`n  ")" }
+  Write-Host "Checked every file against SHA256SUMS: OK."
+} else {
+  Write-Warning "No SHA256SUMS here: this is a development build, its contents are not verified."
+}
+# 2. Who signed them?
+foreach ($exe in 'service\Orvia.Service.exe', 'tray\Orvia.Tray.exe') {
+  $sig = Get-AuthenticodeSignature -LiteralPath (Join-Path $PublishDir $exe)
+  if ($sig.Status -eq 'Valid') { Write-Host "$exe signed by: $($sig.SignerCertificate.Subject)" }
+  elseif ($RequireSigned) { throw "$exe is not validly signed ($($sig.Status)); refusing because of -RequireSigned." }
+  else { Write-Warning "$exe is NOT signed (fine for your own test VM; do not hand this to other people)." }
+}
 
 # A service runs as SYSTEM, so "my Downloads" must be spelled out: the folders of the person who installed it.
 if (-not $ApprovedFolders) {
@@ -53,6 +73,8 @@ if (-not $svc) {
 }
 # Restart automatically if it ever crashes.
 sc.exe failure OrviaConnector reset= 86400 actions= restart/5000/restart/5000/restart/30000 | Out-Null
+
+if (Test-Path (Join-Path $PublishDir 'VERSION')) { Copy-Item (Join-Path $PublishDir 'VERSION') (Join-Path $InstallDir 'VERSION') -Force }
 
 # Tray icon at every login.
 Set-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'OrviaTray' -Value "`"$InstallDir\tray\Orvia.Tray.exe`""

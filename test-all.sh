@@ -21,4 +21,7 @@ cd "$root/app"
 npm run typecheck
 npm test
 
+echo "== Windows scripts (they must parse; hash/URL helpers tested; the installer itself needs Windows) =="
+"$root/deploy/windows/tests/run.sh"
+
 echo "== all tests passed =="

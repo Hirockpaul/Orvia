@@ -55,6 +55,7 @@ Phone ⇄ Backend ⇄ Connector ⇄ Windows. The AI model is **untrusted output*
 | QR pairing (phone side): a scanned QR is untrusted input: only `orvia://pair?code&server`, nothing extra, 8-char code from the server alphabet; link's server must equal the signed-in server; explicit "are you at your own PC?" confirmation before claiming; claim alone grants nothing (the owner still presses Allow on the PC); link built by the PC carries scheme+host+port only (credentials dropped) | `app/src/pairing/`, `Host/PairingLink.cs` | tests, mutation-checked |
 | Chat screen: step text is built only from validated action names/args (never AI or file text); server error text is never shown (only fixed reason words); received file names are sanitised before saving (no paths, no leading dot, unique name, private cache); downloads capped at 25 MB; denied plans explain why and have no Run button | `app/src/chat/`, `api/errors.ts` | app tests + contract test |
 | Remote plain `http`/`ws` refused by the connector | `Protocol.RequireSecure` | tests |
+| Installer refuses a package whose files differ from `SHA256SUMS` (changed, missing or extra files), refuses unsigned programs with `-RequireSigned`, and refuses plain-http backends other than localhost; the packaged programs are timestamp-signed in release builds | `deploy/windows/install.ps1`, `lib.ps1`, `sign.ps1` | helper tests (mutation-checked) in the PowerShell container; **the installer itself is untested until the Windows VM run** |
 | Rate limits on every route except `/health` (a test scans the source for routes, so new ones can't be forgotten); signed-in routes counted per user, others per address; X-Forwarded-For ignored unless `ORVIA_TRUST_PROXY=<hops>` is set | `limits.ts`, all routes | `security.test.ts`, mutation-checked |
 | Connector socket: attempts throttled before any database work; a used handshake signature cannot be reused; more than 100 messages per 10 s closes the socket (4429) | `routes/connector.ts` | `security.test.ts`, mutation-checked |
 | Cross-user access: another user's task/approval/PC/file id answers exactly like an id that doesn't exist | all `user_id`-scoped queries | `security.test.ts` |
@@ -77,7 +78,7 @@ Basic (status, send files) · Standard (+ move, print, apps) · Full (+ admin, t
 - [ ] Dependency audit (`npm audit`, `dotnet list package --vulnerable`)
 - [x] Rate limiting and auth on every endpoint (step 6.1; enforced by a test)
 - [ ] Security review against OWASP Top 10 and OWASP Top 10 for LLM Apps before v1.0
-- [ ] Signed installer before public distribution
+- [ ] Signed installer before public distribution (scripts + plan ready in step 6.3; needs a certificate and the Windows VM run)
 - [ ] Test connector only in a Windows VM with dummy files
 
 ## Privacy

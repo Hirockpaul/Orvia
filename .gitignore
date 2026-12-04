@@ -17,3 +17,7 @@ firebase-adminsdk*.json
 google-services.json
 !.env.example
 !backend/.env.example
+
+# Windows packaging output
+deploy/windows/publish/
+deploy/windows/dist/
