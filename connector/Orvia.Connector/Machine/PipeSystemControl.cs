@@ -4,11 +4,12 @@ using Orvia.Connector.Ipc;
 namespace Orvia.Connector.Machine;
 
 /// <summary>
-/// For the Windows Service: lock and close-app must run in the user's session, so they go to the tray.
+/// For the Windows Service: lock, close-app and recycle (the user's own Recycle Bin) must run in the user's session, so they go to the tray.
 /// Shutdown works from the service itself (it has the privilege).
 /// </summary>
 public sealed class PipeSystemControl(AgentServer tray, ISystemControl shutdownImpl) : ISystemControl
 {
+    public Task<CommandReply> RecycleAsync(string realPath, CancellationToken ct) => tray.RunUserActionAsync("recycle", realPath, ct);
     public Task<CommandReply> LockAsync(CancellationToken ct) => tray.RunUserActionAsync("lock", null, ct);
     public Task<CommandReply> ShutdownAsync(int delaySeconds, CancellationToken ct) => shutdownImpl.ShutdownAsync(delaySeconds, ct);
     public Task<CommandReply> CloseAppAsync(string processName, CancellationToken ct) =>

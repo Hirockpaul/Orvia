@@ -59,6 +59,14 @@ describe("planGoal: AI text -> validated plan", () => {
       expect(await planGoal(fake(plan([{ action: "files.search", args: { name: "a" } }, s])), "x")).toEqual({ ok: false, error: "invented_file_ref" });
   });
 
+  it("accepts a delete only as: search, then exactly one placeholder ref", async () => {
+    const search = { action: "files.search", args: { name: "a" } };
+    const del = (refs: string[]) => ({ action: "files.delete", args: { fileRefs: refs } });
+    expect((await planGoal(fake(plan([search, del(["f_FROMSEARCH"])])), "x")).ok).toBe(true);
+    for (const steps of [[del(["f_FROMSEARCH"])], [search, del(["f_FROMSEARCH", "f_FROMSEARCH"])], [search, { action: "system.lock", args: {} }, del(["f_FROMSEARCH"])]])
+      expect(await planGoal(fake(plan(steps)), "x")).toEqual({ ok: false, error: "invented_file_ref" });
+  });
+
   it("understands {unsupported:true} but nothing smuggled with it", async () => {
     expect(await planGoal(fake('{"unsupported":true}'), "make coffee")).toEqual({ ok: false, error: "unsupported_goal" });
     expect((await planGoal(fake('{"unsupported":true,"steps":[{"action":"system.lock","args":{}}]}'), "x")).ok).toBe(false);

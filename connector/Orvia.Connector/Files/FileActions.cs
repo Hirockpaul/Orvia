@@ -87,5 +87,30 @@ public sealed class FileActions(PathGuard guard, RefTable refs, Func<string, str
         return new CommandReply(true, new { transferId, name = info.Name, size = bytes.Length });
     }
 
+    public const int MaxDeleteFiles = 20;   // stricter than the backend's 200: the PC never trusts the backend's limits
+
+    /// <summary>
+    /// Everything that must be true before a file may be recycled, checked for ALL refs before ANY is touched.
+    /// Pure (no side effects), so it can run both before the approval is checked and again right before the delete.
+    /// </summary>
+    public (List<string>? Paths, string? Error) PrepareDelete(IReadOnlyList<string> fileRefs)
+    {
+        var paths = new List<string>();
+        foreach (var fileRef in fileRefs)
+        {
+            if (refs.TryGet(fileRef) is not { } path) return (null, "unknown_or_expired_ref");
+            var real = guard.ResolveInside(path);
+            if (real is null) return (null, "outside_approved_folders");
+            // The path must be exactly what the search saw: if a folder or file became a link since, refuse.
+            if (!real.Equals(Path.GetFullPath(path), OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) return (null, "changed_since_search");
+            var info = new FileInfo(real);
+            if (!info.Exists || info.LinkTarget is not null || info.Attributes.HasFlag(FileAttributes.ReparsePoint)) return (null, "not_found");   // files only, no links
+            if (SensitiveFiles.IsBlocked(info.Name)) return (null, "blocked_file");
+            if (paths.Contains(real)) return (null, "invalid_args");
+            paths.Add(real);
+        }
+        return (paths, null);
+    }
+
     public static readonly Regex RefPattern = new("^f_[A-Za-z0-9]{1,32}$", RegexOptions.Compiled);
 }

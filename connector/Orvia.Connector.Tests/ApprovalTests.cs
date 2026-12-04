@@ -32,6 +32,7 @@ public class ApprovalCanonicalTests
         Assert.Equal("delaySeconds=60", Canonical.Shutdown(60));
         Assert.Equal("delaySeconds=0", Canonical.Shutdown(0));
         Assert.Equal("processName=chrome.exe", Canonical.CloseApp("chrome.exe"));
+        Assert.Equal("fileRefs=f_a,f_b", Canonical.Delete(new[] { "f_a", "f_b" }));
         Assert.Equal("orvia-approval-v1|pc1|st1|system.shutdown|delaySeconds=60|n0nce|1700000000",
             Protocol.ApprovalMessage("pc1", "st1", "system.shutdown", "delaySeconds=60", "n0nce", 1700000000));
     }

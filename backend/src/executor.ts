@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { Step } from "./actions/schemas.js";
-import { describeStep } from "./approvals.js";
+import { describeStep, type FileLabel } from "./approvals.js";
 import { audit } from "./audit.js";
 import type { CommandResult, ConnectorRegistry } from "./connectors.js";
 import { evaluateStep } from "./policy.js";
@@ -81,12 +81,17 @@ export class Executor {
 
       const pc = (await this.pool.query("SELECT access_level, revoked_at FROM pcs WHERE id=$1", [task.pc_id])).rows[0];
       let args = next.args_json;
-      if (next.action === "files.send" && args.fileRef === FROM_SEARCH) {
+      let files: FileLabel[] | undefined;
+      const fromSearch = next.action === "files.send" ? args.fileRef === FROM_SEARCH
+        : next.action === "files.delete" ? Array.isArray(args.fileRefs) && args.fileRefs.length === 1 && args.fileRefs[0] === FROM_SEARCH : false;
+      if (fromSearch) {
         const prev = steps.find((s) => s.idx === next.idx - 1);
-        const items = (prev?.action === "files.search" && prev.status === "done" ? (prev.result_json as { items?: { ref?: unknown }[] } | null)?.items : undefined) ?? [];
-        const ref = items[0]?.ref;
-        if (typeof ref !== "string") return void (await this.failStep(task, next.idx, "no_matching_file"));
-        args = { fileRef: ref };                                                // newest match (the PC sorts by date)
+        const items = (prev?.action === "files.search" && prev.status === "done" ? (prev.result_json as { items?: { ref?: unknown; name?: unknown; folder?: unknown }[] } | null)?.items : undefined) ?? [];
+        const hit = items[0];                                                   // newest match (the PC sorts by date)
+        if (typeof hit?.ref !== "string") return void (await this.failStep(task, next.idx, "no_matching_file"));
+        // A delete is ONE file, the one named on the approval card. Never a list.
+        args = next.action === "files.send" ? { fileRef: hit.ref } : { fileRefs: [hit.ref] };
+        if (next.action === "files.delete") files = [{ name: typeof hit.name === "string" ? hit.name : "a file", folder: typeof hit.folder === "string" ? hit.folder : undefined }];
       }
       const step = Step.safeParse({ action: next.action, args });
       if (!step.success || !pc) return void (await this.failStep(task, next.idx, "invalid_step"));
@@ -96,7 +101,7 @@ export class Executor {
 
       if (verdict.decision === "ask") {
         if (!this.hasSigner) return void (await this.failStep(task, next.idx, "approval_unavailable"));
-        const card = describeStep(step.data);
+        const card = describeStep(step.data, files);
         const ins = await this.pool.query(
           `INSERT INTO command_approvals(user_id, pc_id, action, args_json, card_text, expires_at, task_id, step_idx)
            VALUES ($1,$2,$3,$4,$5, now() + interval '2 minutes', $6, $7) RETURNING id`,

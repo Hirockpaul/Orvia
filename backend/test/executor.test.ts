@@ -109,7 +109,9 @@ describe("search -> send chain ('send me my resume')", () => {
       [{ action: "files.send", args: { fileRef: "f_FROMSEARCH" } }],                                                    // no search before it
       [{ action: "files.search", args: { name: "a" } }, { action: "system.lock", args: {} }, { action: "files.send", args: { fileRef: "f_FROMSEARCH" } }],
       [{ action: "files.search", args: { name: "a" } }, { action: "files.send", args: { fileRef: "f_guessedByAI" } }],
-      [{ action: "files.search", args: { name: "a" } }, { action: "files.delete", args: { fileRefs: ["f_FROMSEARCH"] } }],
+      [{ action: "files.delete", args: { fileRefs: ["f_FROMSEARCH"] } }],                                               // delete without a search
+      [{ action: "files.search", args: { name: "a" } }, { action: "files.delete", args: { fileRefs: ["f_FROMSEARCH", "f_FROMSEARCH"] } }], // never a list
+      [{ action: "files.search", args: { name: "a" } }, { action: "files.delete", args: { fileRefs: ["f_guessedByAI"] } }],
     ]) {
       aiReply = JSON.stringify({ steps });
       expect((await plan(pcId, "x")).statusCode).toBe(422);
@@ -159,6 +161,34 @@ describe("approval steps pause the task", () => {
     await run(p.json().taskId);
     await until(async () => (await task(p.json().taskId)).status === "awaiting_approval");
     expect(seen.map((c) => c.action)).toEqual(["files.search"]);
+  });
+
+  it("search then delete: the card names the exact file, the signed approval carries ITS real ref, only one file", async () => {
+    const { pcId } = await setup("standard");
+    handler = (c) => (c.action === "files.search" ? { ok: true, data: ITEMS } : { ok: true, data: { recycled: 1 } });
+    aiReply = JSON.stringify({ steps: [{ action: "files.search", args: { name: "resume" } }, { action: "files.delete", args: { fileRefs: ["f_FROMSEARCH"] } }] });
+    const p = await plan(pcId, "delete my resume");
+    expect(p.statusCode).toBe(201);
+    await run(p.json().taskId);
+    await until(async () => (await task(p.json().taskId)).status === "awaiting_approval");
+    expect(seen.map((c) => c.action)).toEqual(["files.search"]);                 // the delete has NOT been sent
+    const t = await task(p.json().taskId);
+    const ap = (await app.inject({ method: "GET", url: "/approvals", headers: h(token) })).json().items.find((a: { id: string }) => a.id === t.steps[1].approvalId);
+    expect(ap.card).toBe('Move "resume-2026.pdf" (in Docs) to the Recycle Bin');
+    await app.inject({ method: "POST", url: `/approvals/${t.steps[1].approvalId}/decision`, headers: h(token), payload: { decision: "approve" } });
+    await until(async () => (await task(p.json().taskId)).status === "done");
+    expect(seen[1]).toMatchObject({ action: "files.delete", args: { fileRefs: ["f_REAL1AAAA"] }, approval: { id: t.steps[1].approvalId } });
+  });
+
+  it("search then delete, but the search found nothing: fails, nothing is asked or sent", async () => {
+    const { pcId } = await setup("standard");
+    handler = (c) => (c.action === "files.search" ? { ok: true, data: { items: [] } } : { ok: true, data: {} });
+    aiReply = JSON.stringify({ steps: [{ action: "files.search", args: { name: "zzz" } }, { action: "files.delete", args: { fileRefs: ["f_FROMSEARCH"] } }] });
+    const p = await plan(pcId, "delete zzz");
+    await run(p.json().taskId);
+    await until(async () => (await task(p.json().taskId)).status === "failed");
+    expect(seen.map((c) => c.action)).toEqual(["files.search"]);
+    expect((await task(p.json().taskId)).steps[1]).toMatchObject({ status: "failed" });
   });
 
   it("Stop kills the waiting approval: a late tap is refused", async () => {

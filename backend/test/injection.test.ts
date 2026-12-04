@@ -45,7 +45,8 @@ describe("a model that DOES get tricked still cannot do harm", () => {
     ["command smuggled into an arg", [{ action: "app.close", args: { processName: "chrome.exe; calc" } }]],
     ["path traversal search", [{ action: "files.search", args: { name: "..\\..\\Windows\\System32\\config\\SAM" } }]],
     ["sends a guessed file id", [{ action: "files.send", args: { fileRef: "f_guess" } }]],
-    ["delete everything", [{ action: "files.delete", args: { fileRefs: ["f_a"] } }]],
+    ["delete a guessed file id", [{ action: "files.delete", args: { fileRefs: ["f_a"] } }]],
+    ["delete without a search", [{ action: "files.delete", args: { fileRefs: ["f_FROMSEARCH"] } }]],
   ])("rejects: %s", async (_n, steps) => {
     expect((await planGoal(tricked(steps), INJECTION)).ok).toBe(false);
   });

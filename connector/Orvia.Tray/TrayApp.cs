@@ -52,6 +52,8 @@ internal sealed class TrayApp : ApplicationContext
             {
                 "lock" => sys.LockAsync(_cts.Token),
                 "close-app" when proc is not null => sys.CloseAppAsync(proc, _cts.Token),
+                // The service already checked the path (approved folder, real file, approval verified); the pipe is limited to the desktop user.
+                "recycle" when proc is not null => sys.RecycleAsync(proc, _cts.Token),
                 _ => Task.FromResult(CommandReply.Fail("not_supported")),
             };
         };

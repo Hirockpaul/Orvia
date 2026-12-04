@@ -18,9 +18,9 @@ public sealed class CommandRouter(
     private static readonly Regex ProcessPattern = new("^[A-Za-z0-9._ -]{1,64}$", RegexOptions.Compiled);
     private static readonly char[] BadNameChars = { '\\', '/', ':', '*', '?', '"', '<', '>', '|', '\0' };
 
-    // Implemented actions only. Everything else (e.g. files.delete) is refused until its handler exists.
+    // Implemented actions only. Everything else is refused until its handler exists.
     public static readonly IReadOnlySet<string> Safe = new HashSet<string> { "files.search", "files.send", "watch.download" };
-    public static readonly IReadOnlySet<string> NeedsApproval = new HashSet<string> { "system.lock", "system.shutdown", "app.close" };
+    public static readonly IReadOnlySet<string> NeedsApproval = new HashSet<string> { "system.lock", "system.shutdown", "app.close", "files.delete" };
 
     // Mirror of backend MIN_LEVEL: the owner's choice on THIS PC is enforced here too.
     private static int Rank(string level) => level switch { "full" => 2, "standard" => 1, _ => 0 };
@@ -48,13 +48,19 @@ public sealed class CommandRouter(
 
             // ---- risky actions: validate -> local access level -> verified approval -> execute ----
             if (Rank(accessLevel) < Rank("standard")) return CommandReply.Fail("access_level_too_low");
-            string canon; int delay = 0; string? proc = null;
+            string canon; int delay = 0; string? proc = null; List<string>? delRefs = null, delPaths = null;
             switch (action)
             {
                 case "system.lock": if (args.EnumerateObject().Any()) return CommandReply.Fail("invalid_args"); canon = ""; break;
                 case "system.shutdown":
                     if (!TryParseShutdown(args, out delay)) return CommandReply.Fail("invalid_args");
                     canon = Canonical.Shutdown(delay); break;
+                case "files.delete":
+                    if (!TryParseDelete(args, out delRefs)) return CommandReply.Fail("invalid_args");
+                    // Look at the files BEFORE the approval is used up: a bad ref must not burn the owner's tap.
+                    var prep = files.PrepareDelete(delRefs!);
+                    if (prep.Error is not null) return CommandReply.Fail(prep.Error);
+                    canon = Canonical.Delete(delRefs!); break;
                 default:
                     if (!TryParseProcess(args, out proc)) return CommandReply.Fail("invalid_args");
                     if (ProtectedProcesses.IsProtected(proc!)) return CommandReply.Fail("protected_process");   // even if approved
@@ -63,6 +69,22 @@ public sealed class CommandRouter(
 
             var bad = approvals.Verify(stepId, action, canon, approval);
             if (bad is not null) { log?.Invoke($"approval rejected for {action}: {bad}"); return CommandReply.Fail("approval_invalid"); }
+
+            if (action == "files.delete")
+            {
+                // Re-check at the last moment (the file system may have changed while the owner was deciding), then recycle one by one.
+                var again = files.PrepareDelete(delRefs!);
+                if (again.Error is not null) return CommandReply.Fail(again.Error);
+                delPaths = again.Paths;
+                var done = 0;
+                foreach (var path in delPaths!)
+                {
+                    var r = await system.RecycleAsync(path, ct);
+                    if (!r.Ok) { log?.Invoke($"recycle failed after {done} file(s): {r.Error}"); return CommandReply.Fail(done == 0 ? (r.Error ?? "recycle_failed") : "partly_recycled"); }
+                    done++;
+                }
+                return new CommandReply(true, new { recycled = done, dryRun = system is DryRunSystemControl });
+            }
 
             return action switch
             {
@@ -116,6 +138,22 @@ public sealed class CommandRouter(
         return true;
     }
 
+    public static bool TryParseDelete(JsonElement a, out List<string>? fileRefs)
+    {
+        fileRefs = null;
+        var props = a.EnumerateObject().ToList();
+        if (props.Count != 1 || props[0].Name != "fileRefs" || props[0].Value.ValueKind != JsonValueKind.Array) return false;
+        var list = new List<string>();
+        foreach (var e in props[0].Value.EnumerateArray())
+        {
+            if (e.ValueKind != JsonValueKind.String || !FileActions.RefPattern.IsMatch(e.GetString()!)) return false;
+            list.Add(e.GetString()!);
+        }
+        if (list.Count is < 1 or > FileActions.MaxDeleteFiles || list.Distinct().Count() != list.Count) return false;
+        fileRefs = list;                                    // order kept: it is part of what the owner signed
+        return true;
+    }
+
     public static bool TryParseShutdown(JsonElement a, out int delay)
     {
         delay = 60; // same default as the backend schema
@@ -143,4 +181,5 @@ public static class Canonical
 {
     public static string Shutdown(int delaySeconds) => $"delaySeconds={delaySeconds}";
     public static string CloseApp(string processName) => $"processName={processName}";
+    public static string Delete(IReadOnlyList<string> fileRefs) => $"fileRefs={string.Join(",", fileRefs)}";
 }

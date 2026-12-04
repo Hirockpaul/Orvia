@@ -13,7 +13,7 @@ export function describeAction(action: string, args: Record<string, unknown>): s
       return `Look for files named “${str(args.name)}”${args.ext ? ` (.${str(args.ext, 10)})` : ""}${days ? ` changed in the last ${days} days` : ""}`;
     }
     case "files.send": return "Send the newest matching file to your phone";
-    case "files.delete": return "Move files to the Recycle Bin";
+    case "files.delete": return "Move the newest matching file to the Recycle Bin";
     case "app.close": return `Close the app “${str(args.processName, 64)}”`;
     case "system.lock": return "Lock the PC";
     case "system.shutdown": { const d = num(args.delaySeconds); return d === 0 ? "Shut the PC down now" : `Shut the PC down in ${d ?? 60} seconds`; }

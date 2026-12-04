@@ -15,6 +15,9 @@ echo "== connector =="
 cd "$root/connector"
 dotnet build Orvia.sln -warnaserror --nologo -v q
 dotnet test Orvia.Connector.Tests --nologo
+dotnet build Orvia.Connector -c Release --nologo -v q
+echo "== end to end: real backend + real connector (send PDF, approve delete, download notice) =="
+(cd "$root/backend" && npx tsx scripts/e2e.ts)
 echo "== phone app (typecheck + logic tests; screens are not run without a phone) =="
 cd "$root/app"
 [ -d node_modules ] || npm ci --silent

@@ -53,8 +53,14 @@ describe("canonical encoding (golden vectors, mirrored in the C# tests)", () => 
     expect(enc({ action: "system.shutdown", args: {} })).toBe("delaySeconds=60");
     expect(enc({ action: "system.shutdown", args: { delaySeconds: 0 } })).toBe("delaySeconds=0");
     expect(enc({ action: "app.close", args: { processName: "chrome.exe" } })).toBe("processName=chrome.exe");
+    expect(enc({ action: "files.delete", args: { fileRefs: ["f_a", "f_b"] } })).toBe("fileRefs=f_a,f_b");
     expect(approvalMessage("pc1", "st1", "system.shutdown", "delaySeconds=60", "n0nce", 1700000000))
       .toBe("orvia-approval-v1|pc1|st1|system.shutdown|delaySeconds=60|n0nce|1700000000");
+  });
+  it("a delete card names the file from the PC's search result, never AI text", () => {
+    const del = Step.parse({ action: "files.delete", args: { fileRefs: ["f_a"] } });
+    expect(describeStep(del, [{ name: "resume.pdf", folder: "Docs" }])).toBe('Move "resume.pdf" (in Docs) to the Recycle Bin');
+    expect(describeStep(del)).toBe("Move 1 file(s) to the Recycle Bin");
   });
   it("cards come from validated args", () => {
     expect(describeStep(Step.parse({ action: "app.close", args: { processName: "notepad.exe" } }))).toBe('Close the app "notepad.exe"');

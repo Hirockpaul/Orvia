@@ -288,7 +288,7 @@ public class CommandRouterTests : IClassFixture<Fixture>
     private Task<CommandReply> Run(string action, string argsJson) => _r.HandleAsync(Guid.NewGuid().ToString(), action, JsonDocument.Parse(argsJson).RootElement, default, default);
 
     [Theory]
-    [InlineData("terminal.execute")] [InlineData("files.delete")] [InlineData("SYSTEM.LOCK")] [InlineData("FILES.SEARCH")] [InlineData("")] [InlineData("files.search; calc")]
+    [InlineData("terminal.execute")] [InlineData("files.deleteAll")] [InlineData("SYSTEM.LOCK")] [InlineData("FILES.SEARCH")] [InlineData("")] [InlineData("files.search; calc")]
     public async Task Unsupported_or_unknown_actions_are_refused_even_if_the_backend_asks(string action) =>
         Assert.Equal("not_supported", (await Run(action, "{}")).Error);
 

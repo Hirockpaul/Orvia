@@ -82,7 +82,7 @@ Codes: single-use, ~2 min expiry, hashed at rest.
 Phone → backend → planner → `[files.search, files.send]` → policy: safe → relay to connector → connector re-checks, searches approved folders, uploads → backend logs → phone receives file.
 
 ### 7.3 Risky request — "Delete old installers"
-Planner → `files.delete(14 files)` → policy: **ask** → approval created (nonce, expiry) → push → phone shows exact count/size/list → Approve → backend sends command with approval nonce → connector verifies nonce, moves to Recycle Bin → result → audit.
+Planner → `files.search` + `files.delete(f_FROMSEARCH)` (v0.1: exactly one file, the newest match; bulk delete later) → policy: **ask** → approval created (nonce, expiry) → push → phone shows the exact file name and folder → Approve → backend sends command with approval nonce → connector verifies nonce, moves to Recycle Bin → result → audit.
 
 ### 7.4 Watcher — "Tell me when the download finishes"
 Watch rule stored → connector runs `FileSystemWatcher` → event → backend → push notification (phone app can be closed). Follow-up action (e.g. shutdown) still requires approval.

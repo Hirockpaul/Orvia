@@ -11,6 +11,8 @@ public interface ISystemControl
     Task<CommandReply> LockAsync(CancellationToken ct);
     Task<CommandReply> ShutdownAsync(int delaySeconds, CancellationToken ct);
     Task<CommandReply> CloseAppAsync(string processName, CancellationToken ct);
+    /// <summary>Moves ONE already-validated file to the Recycle Bin. Never a permanent delete (AGENTS.md rule 6).</summary>
+    Task<CommandReply> RecycleAsync(string realPath, CancellationToken ct);
 }
 
 /// <summary>Processes the AI may never close, even with an approval: the OS itself and security software.</summary>
@@ -41,6 +43,7 @@ public sealed class DryRunSystemControl(Action<string>? log = null) : ISystemCon
     public Task<CommandReply> LockAsync(CancellationToken ct) => Do("lock");
     public Task<CommandReply> ShutdownAsync(int delaySeconds, CancellationToken ct) => Do($"shutdown in {delaySeconds}s");
     public Task<CommandReply> CloseAppAsync(string processName, CancellationToken ct) => Do($"close {processName}");
+    public Task<CommandReply> RecycleAsync(string realPath, CancellationToken ct) => Do($"recycle {Path.GetFileName(realPath)}");   // touches nothing
 }
 
 [SupportedOSPlatform("windows")]
@@ -60,6 +63,27 @@ public sealed class WindowsSystemControl : ISystemControl
         foreach (var a in new[] { "/s", "/t", delaySeconds.ToString(), "/c", "Orvia: shutdown approved on your phone. Cancel with: shutdown /a" }) psi.ArgumentList.Add(a);
         using var p = Process.Start(psi);
         return Task.FromResult(p is null ? CommandReply.Fail("shutdown_failed") : new CommandReply(true, new { scheduledInSeconds = delaySeconds }));
+    }
+
+    // SHFileOperation with FOF_ALLOWUNDO sends to the Recycle Bin of the user this code runs as, so it must run in the tray
+    // (the user's session), not in the service (SYSTEM's bin). FOF_NOCONFIRMATION is deliberately NOT set and FOF_WANTNUKEWARNING is:
+    // if Windows cannot recycle the file (too big for the bin, or a drive without one) it ASKS instead of deleting for good.
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct ShFileOpStruct
+    {
+        public IntPtr hwnd; public uint wFunc; [MarshalAs(UnmanagedType.LPWStr)] public string pFrom; [MarshalAs(UnmanagedType.LPWStr)] public string? pTo;
+        public ushort fFlags; [MarshalAs(UnmanagedType.Bool)] public bool fAnyOperationsAborted; public IntPtr hNameMappings; [MarshalAs(UnmanagedType.LPWStr)] public string? lpszProgressTitle;
+    }
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)] private static extern int SHFileOperationW(ref ShFileOpStruct op);
+    private const uint FoDelete = 0x3; private const ushort FofSilent = 0x4, FofAllowUndo = 0x40, FofNoConfirmMkdir = 0x200, FofNoErrorUi = 0x400, FofWantNukeWarning = 0x4000;
+
+    public Task<CommandReply> RecycleAsync(string realPath, CancellationToken ct)
+    {
+        if (!File.Exists(realPath)) return Task.FromResult(CommandReply.Fail("not_found"));                  // files only, never a folder
+        var op = new ShFileOpStruct { wFunc = FoDelete, pFrom = realPath + "\0\0", fFlags = (ushort)(FofAllowUndo | FofSilent | FofNoConfirmMkdir | FofNoErrorUi | FofWantNukeWarning) };
+        var rc = SHFileOperationW(ref op);
+        // Success only if Windows says so AND the file is really gone (it was moved, so it is no longer here).
+        return Task.FromResult(rc == 0 && !op.fAnyOperationsAborted && !File.Exists(realPath) ? new CommandReply(true, new { recycled = true }) : CommandReply.Fail("recycle_failed"));
     }
 
     public Task<CommandReply> CloseAppAsync(string processName, CancellationToken ct)
