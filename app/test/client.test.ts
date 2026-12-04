@@ -176,3 +176,17 @@ describe("task list", () => {
     expect(await api.listTasks()).toMatchObject([{ goal: "lock my pc", status: "running" }]);
   });
 });
+
+describe("default fetch (browser web build)", () => {
+  // Found while recording the demo: browsers throw "Illegal invocation" if fetch is called as a method of another object
+  // (`this.f(...)`), so the web build could never sign in. React Native does not care, which hid it.
+  it("calls the global fetch with its own `this`, not the client", async () => {
+    const real = globalThis.fetch;
+    let sawThis: unknown = "unset";
+    globalThis.fetch = function (this: unknown) { sawThis = this; return Promise.resolve(json({ token: "A1", refreshToken: "R1" })); } as typeof fetch;
+    try {
+      await new ApiClient({ baseUrl: "https://srv", store: new MemStore() }).login("a@b.co", "right-password");
+      expect(sawThis === undefined || sawThis === globalThis).toBe(true);
+    } finally { globalThis.fetch = real; }
+  });
+});

@@ -38,7 +38,7 @@ export class ApiClient {
   private refreshing: Promise<boolean> | null = null;
   private readonly f: typeof fetch;
 
-  constructor(private readonly o: ClientOptions) { this.f = o.fetchImpl ?? fetch; }
+  constructor(private readonly o: ClientOptions) { this.f = o.fetchImpl ?? ((...a) => fetch(...a)); }   // not a bare `fetch`: browsers throw "Illegal invocation" when it is called as a method
 
   private async raw(path: string, init: { method: string; body?: unknown; bearer?: string }): Promise<Response> {
     try {

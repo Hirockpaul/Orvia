@@ -19,6 +19,15 @@ Core features: **tell the goal**, **approve from phone**, **tell me when it's do
 ## Status
 Backend, PC connector (C#) and phone app are built and tested on Linux; see [WORKFLOW.md](WORKFLOW.md) for each step. **Not yet run:** the phone app on a real phone, and the Windows service/tray/installer on Windows. Target **v0.1**: QR pairing + owner "Allow", file search/send, lock/shutdown/close app, approvals, push, "tell me when" watcher, AI planner (bring your own key).
 
+## See it
+A 32-second run of the real flow: sign in → "find my resume" → plan → results → "lock my pc" needs **Approve** → "shut down in 10 minutes" → **Reject** → History. [Watch the video](docs/orvia-demo.mp4).
+
+| Plan + results | Approval asked | History |
+|---|---|---|
+| <img src="docs/screenshots/04-search-result.png" width="220"> | <img src="docs/screenshots/05-approval-asked.png" width="220"> | <img src="docs/screenshots/08-history.png" width="220"> |
+
+All eight screens are in [`docs/screenshots/`](docs/screenshots/). **Honest labels:** these are the app's *web build* in a phone-sized browser window, not a phone; the PC is the real connector in dry-run on Linux, not Windows; the AI is a scripted stand-in. Details and how to re-record: [demo/README.md](demo/README.md). Interview stories: [INTERVIEW.md](INTERVIEW.md).
+
 ## Measured numbers
 Real backend + real connector + real database, driven through the same HTTP calls the phone uses (`backend/scripts/measure.ts`, 10 trials each, system actions in dry-run). The server's production rate limits were left on.
 
