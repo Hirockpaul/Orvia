@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
+import { perMinute } from "../limits.js";
 
 const Query = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),
@@ -8,9 +9,9 @@ const Query = z.object({
   pcId: z.string().uuid().optional(),
 });
 
-export const auditRoutes: FastifyPluginAsync<{ pool: Pool }> = async (app, { pool }) => {
+export const auditRoutes: FastifyPluginAsync<{ pool: Pool; rateLimitMax: number }> = async (app, { pool, rateLimitMax }) => {
   // A user only ever sees their own events: ones they caused, or ones on their PCs.
-  app.get("/audit", { onRequest: [app.authenticate] }, async (req, reply) => {
+  app.get("/audit", { ...perMinute(rateLimitMax * 12), onRequest: [app.authenticate] }, async (req, reply) => {
     const q = Query.safeParse(req.query);
     if (!q.success) return reply.code(400).send({ error: "Bad query" });
     const { limit, before, pcId } = q.data;

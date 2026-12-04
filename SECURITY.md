@@ -55,8 +55,12 @@ Phone ⇄ Backend ⇄ Connector ⇄ Windows. The AI model is **untrusted output*
 | QR pairing (phone side): a scanned QR is untrusted input: only `orvia://pair?code&server`, nothing extra, 8-char code from the server alphabet; link's server must equal the signed-in server; explicit "are you at your own PC?" confirmation before claiming; claim alone grants nothing (the owner still presses Allow on the PC); link built by the PC carries scheme+host+port only (credentials dropped) | `app/src/pairing/`, `Host/PairingLink.cs` | tests, mutation-checked |
 | Chat screen: step text is built only from validated action names/args (never AI or file text); server error text is never shown (only fixed reason words); received file names are sanitised before saving (no paths, no leading dot, unique name, private cache); downloads capped at 25 MB; denied plans explain why and have no Run button | `app/src/chat/`, `api/errors.ts` | app tests + contract test |
 | Remote plain `http`/`ws` refused by the connector | `Protocol.RequireSecure` | tests |
+| Rate limits on every route except `/health` (a test scans the source for routes, so new ones can't be forgotten); signed-in routes counted per user, others per address; X-Forwarded-For ignored unless `ORVIA_TRUST_PROXY=<hops>` is set | `limits.ts`, all routes | `security.test.ts`, mutation-checked |
+| Connector socket: attempts throttled before any database work; a used handshake signature cannot be reused; more than 100 messages per 10 s closes the socket (4429) | `routes/connector.ts` | `security.test.ts`, mutation-checked |
+| Cross-user access: another user's task/approval/PC/file id answers exactly like an id that doesn't exist | all `user_id`-scoped queries | `security.test.ts` |
+| Forged tokens (alg none, wrong secret, expired, edited user, refresh token as access token) refused | `@fastify/jwt` config | `security.test.ts` |
 
-**Known gaps (be honest in interviews):** the phone app has never run on a real device; `npm audit` reports advisories in Expo's dependency tree (not triaged); no certificate pinning; no app lock/biometrics yet; the server can read users' AI keys (it makes the AI calls), so a fully compromised server could use them; a user's goal text goes to the AI provider they chose; approvals are signed by the *backend*, so a fully compromised backend could still mint them (phone-signed approvals would fix that); files sit in Postgres up to 1 h, not end-to-end encrypted; service runs as LocalSystem; any process running as the logged-in user can use the local pipe; Windows-only code paths are unverified until the VM checklist is done.
+**Known gaps (be honest in interviews):** the handshake-replay cache lives in one server process (several servers would need a shared store); behind a proxy you must set `ORVIA_TRUST_PROXY` or every user shares one rate-limit address; a hard link inside an approved folder pointing at a file elsewhere is not detected; the phone app has never run on a real device; `npm audit` reports advisories in Expo's dependency tree (not triaged); no certificate pinning; no app lock/biometrics yet; the server can read users' AI keys (it makes the AI calls), so a fully compromised server could use them; a user's goal text goes to the AI provider they chose; approvals are signed by the *backend*, so a fully compromised backend could still mint them (phone-signed approvals would fix that); files sit in Postgres up to 1 h, not end-to-end encrypted; service runs as LocalSystem; any process running as the logged-in user can use the local pipe; Windows-only code paths are unverified until the VM checklist is done.
 
 ## Access levels
 Basic (status, send files) · Standard (+ move, print, apps) · Full (+ admin, terminal-like scripts, screen control). Dangerous actions still need approval in Full mode. A visible "AI is controlling this PC" indicator is always shown.
@@ -69,9 +73,9 @@ Basic (status, send files) · Standard (+ move, print, apps) · Full (+ admin, t
 
 ## Secure development checklist
 - [ ] Validate all input (HTTP, WebSocket, AI output) with schemas
-- [ ] Tests: pairing replay, expired QR, path traversal, symlink escape, unknown action, over-limit args
+- [x] Tests: pairing replay, expired QR, path traversal, symlink escape, unknown action, over-limit args (step 6.1)
 - [ ] Dependency audit (`npm audit`, `dotnet list package --vulnerable`)
-- [ ] Rate limiting and auth on every endpoint
+- [x] Rate limiting and auth on every endpoint (step 6.1; enforced by a test)
 - [ ] Security review against OWASP Top 10 and OWASP Top 10 for LLM Apps before v1.0
 - [ ] Signed installer before public distribution
 - [ ] Test connector only in a Windows VM with dummy files

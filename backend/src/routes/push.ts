@@ -1,12 +1,13 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
+import { perMinute } from "../limits.js";
 
 const Body = z.object({ token: z.string().min(20).max(4096).regex(/^[\w:.\-]+$/), platform: z.literal("android").default("android") }).strict();
 const Del = z.object({ token: z.string().min(20).max(4096) }).strict();
 
 export const pushRoutes: FastifyPluginAsync<{ pool: Pool; rateLimitMax: number }> = async (app, { pool, rateLimitMax }) => {
-  const limit = { config: { rateLimit: { max: rateLimitMax * 3, timeWindow: "1 minute" } } };
+  const limit = perMinute(rateLimitMax * 3);
 
   // Phone registers its FCM token. A token belongs to one user: logging in as someone else on the same phone moves it.
   app.post("/push/devices", { ...limit, onRequest: [app.authenticate] }, async (req, reply) => {

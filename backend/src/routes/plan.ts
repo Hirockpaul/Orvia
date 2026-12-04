@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
+import { perMinute } from "../limits.js";
 import type { AiProvider } from "../ai/provider.js";
 import { planGoal, type PlanResult } from "../ai/planner.js";
 import { quickPlan } from "../ai/quick.js";
@@ -14,7 +15,7 @@ const Body = z.object({ goal: z.string().trim().min(1).max(500) }).strict();
 export const planRoutes: FastifyPluginAsync<{ pool: Pool; resolveAi: (userId: string) => Promise<AiProvider | null>; rateLimitMax: number }> = async (app, { pool, resolveAi, rateLimitMax }) => {
   app.post<{ Params: { id: string } }>(
     "/pcs/:id/plan",
-    { onRequest: [app.authenticate], config: { rateLimit: { max: Math.max(1, Math.floor(rateLimitMax / 2)), timeWindow: "1 minute" } } }, // AI calls cost money
+    { onRequest: [app.authenticate], ...perMinute(Math.max(1, Math.floor(rateLimitMax / 2))) }, // AI calls cost money
     async (req, reply) => {
       if (!z.string().uuid().safeParse(req.params.id).success) return reply.code(404).send({ error: "Not found" });
       const body = Body.safeParse(req.body);

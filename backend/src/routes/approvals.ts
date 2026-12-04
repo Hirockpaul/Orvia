@@ -8,16 +8,17 @@ import { audit } from "../audit.js";
 import type { ConnectorRegistry } from "../connectors.js";
 import type { Executor } from "../executor.js";
 import { evaluateStep } from "../policy.js";
+import { perMinute } from "../limits.js";
 
 const Decision = z.object({ decision: z.enum(["approve", "reject"]) }).strict();
 
 export const approvalRoutes: FastifyPluginAsync<{ pool: Pool; registry: ConnectorRegistry; signer: ApprovalSigner; rateLimitMax: number; executor?: Executor }> = async (
   app, { pool, registry, signer, rateLimitMax, executor },
 ) => {
-  const limit = { config: { rateLimit: { max: rateLimitMax * 6, timeWindow: "1 minute" } } };
+  const limit = perMinute(rateLimitMax * 6);
 
   // What is waiting for me? (The push notification in step 4.2 just points here.)
-  app.get("/approvals", { onRequest: [app.authenticate] }, async (req) => {
+  app.get("/approvals", { ...perMinute(rateLimitMax * 12), onRequest: [app.authenticate] }, async (req) => {
     const { rows } = await pool.query(
       `SELECT id, pc_id, action, card_text AS card, expires_at FROM command_approvals
         WHERE user_id=$1 AND state='pending' AND expires_at > now() ORDER BY created_at DESC LIMIT 50`, [req.user.sub]);

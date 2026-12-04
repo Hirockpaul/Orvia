@@ -46,11 +46,15 @@ export interface AppOptions {
   aiProvider?: AiProvider;     // fallback for tests/operators. Normal use: each user connects their own AI in the app (PUT /ai/settings)
   aiFetch?: typeof fetch;      // tests only: replaces the guarded fetch used for users' AI calls
   allowPrivateAiUrls?: boolean; // dev only: lets a user point at a LAN/localhost AI (e.g. Ollama). Off by default (SSRF protection)
+  trustProxy?: boolean | number; // how many reverse proxies sit in front (their X-Forwarded-For is believed). Default none; env ORVIA_TRUST_PROXY=<hops>
   approvalSigningKey?: string; // PKCS8 DER base64; without it, risky commands answer 409 approval_required
 }
 
 export function buildApp(opts: AppOptions = {}) {
-  const app = Fastify({ logger: process.env.NODE_ENV !== "test" });
+  // Believe X-Forwarded-For only from this many proxies in front of us (0 = none: a client can then never pick its own address).
+  const envHops = Number(process.env.ORVIA_TRUST_PROXY);
+  const hops = opts.trustProxy === true ? 1 : opts.trustProxy === false ? 0 : (opts.trustProxy ?? (Number.isInteger(envHops) && envHops > 0 ? envHops : 0));
+  const app = Fastify({ logger: process.env.NODE_ENV !== "test", trustProxy: hops > 0 ? (_addr: string, hop: number) => hop < hops : false });
 
   // CORS for the browser preview only. Exact-match allowlist (ORVIA_CORS_ORIGINS="http://localhost:8082,..."); anything else gets no headers.
   const cors = new Set((opts.corsOrigins ?? (process.env.ORVIA_CORS_ORIGINS ?? "").split(",")).map((o) => o.trim()).filter((o) => /^https?:\/\/[^*\s/]+$/.test(o)));
@@ -85,10 +89,10 @@ export function buildApp(opts: AppOptions = {}) {
       }
     });
     app.register(authRoutes, { pool: opts.pool, rateLimitMax: opts.rateLimitMax ?? 10 });
-    app.register(auditRoutes, { pool: opts.pool });
+    app.register(auditRoutes, { pool: opts.pool, rateLimitMax: opts.rateLimitMax ?? 10 });
 
     const registry = new ConnectorRegistry();
-    app.register(pcRoutes, { pool: opts.pool, registry });
+    app.register(pcRoutes, { pool: opts.pool, registry, rateLimitMax: opts.rateLimitMax ?? 10 });
     app.register(websocket, { options: { maxPayload: 64 * 1024 } });
     let sender = opts.pushSender;
     if (!sender) {
@@ -97,7 +101,7 @@ export function buildApp(opts: AppOptions = {}) {
     }
     const notifier = new Notifier(opts.pool, sender);
     app.register(pushRoutes, { pool: opts.pool, rateLimitMax: opts.rateLimitMax ?? 10 });
-    app.register(connectorRoutes, { pool: opts.pool, registry, notifier });
+    app.register(connectorRoutes, { pool: opts.pool, registry, notifier, rateLimitMax: opts.rateLimitMax ?? 10 });
     const signingKey = opts.approvalSigningKey ?? process.env.APPROVAL_SIGNING_KEY;
     const signer = signingKey ? new ApprovalSigner(signingKey) : undefined;
     app.register(commandRoutes, { pool: opts.pool, registry, rateLimitMax: opts.rateLimitMax ?? 10, signer, notifier });

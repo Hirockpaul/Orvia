@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from "fastify";
 import type { Pool } from "pg";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { perMinute } from "../limits.js";
 import { Step } from "../actions/schemas.js";
 import { FROM_SEARCH } from "../executor.js";
 import { audit } from "../audit.js";
@@ -17,7 +18,7 @@ export const commandRoutes: FastifyPluginAsync<{ pool: Pool; registry: Connector
 ) => {
   app.post<{ Params: { id: string } }>(
     "/pcs/:id/commands",
-    { onRequest: [app.authenticate], config: { rateLimit: { max: rateLimitMax * 6, timeWindow: "1 minute" } } },
+    { onRequest: [app.authenticate], ...perMinute(rateLimitMax * 6) },
     async (req, reply) => {
       if (!z.string().uuid().safeParse(req.params.id).success) return reply.code(404).send({ error: "Not found" });
       const step = Step.safeParse(req.body);

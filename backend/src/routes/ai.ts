@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
+import { perMinute } from "../limits.js";
 import type { KeyBox } from "../ai/keybox.js";
 import { AiError } from "../ai/provider.js";
 import { buildProvider, loadUserProvider, pingProvider, OPENAI_DEFAULT_URL, type AiFactoryOptions } from "../ai/user.js";
@@ -15,12 +16,13 @@ const Body = z.object({
 }).strict();
 
 export const aiRoutes: FastifyPluginAsync<{ pool: Pool; box: KeyBox; factory: AiFactoryOptions; rateLimitMax: number }> = async (app, { pool, box, factory, rateLimitMax }) => {
-  const limit = { config: { rateLimit: { max: Math.max(2, Math.floor(rateLimitMax / 2)), timeWindow: "1 minute" } } };
+  const limit = perMinute(Math.max(2, Math.floor(rateLimitMax / 2)));
+  const readLimit = perMinute(rateLimitMax * 12);
 
-  app.get("/ai/providers", { onRequest: [app.authenticate] }, async () => ({ items: PRESETS }));
+  app.get("/ai/providers", { ...readLimit, onRequest: [app.authenticate] }, async () => ({ items: PRESETS }));
 
   // The key is NEVER returned: only whether one is saved, and its last 4 characters.
-  app.get("/ai/settings", { onRequest: [app.authenticate] }, async (req) => {
+  app.get("/ai/settings", { ...readLimit, onRequest: [app.authenticate] }, async (req) => {
     const r = (await pool.query("SELECT provider, model, base_url, key_hint FROM ai_settings WHERE user_id=$1", [req.user.sub])).rows[0];
     return r ? { connected: true, provider: r.provider, model: r.model, baseUrl: r.base_url, keyHint: r.key_hint } : { connected: false };
   });

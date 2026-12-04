@@ -2,19 +2,21 @@ import type { FastifyPluginAsync } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
 import type { Executor } from "../executor.js";
+import { perMinute } from "../limits.js";
 
 const id = z.string().uuid();
 
 export const taskRoutes: FastifyPluginAsync<{ pool: Pool; executor: Executor; rateLimitMax: number }> = async (app, { pool, executor, rateLimitMax }) => {
-  const limit = { config: { rateLimit: { max: rateLimitMax * 6, timeWindow: "1 minute" } } };
+  const limit = perMinute(rateLimitMax * 6);
+  const readLimit = perMinute(rateLimitMax * 12);          // the phone polls these while a task runs
 
-  app.get("/tasks", { onRequest: [app.authenticate] }, async (req) => {
+  app.get("/tasks", { ...readLimit, onRequest: [app.authenticate] }, async (req) => {
     const { rows } = await pool.query(
       "SELECT id, pc_id, goal_text AS goal, status, created_at FROM tasks WHERE user_id=$1 ORDER BY created_at DESC LIMIT 20", [req.user.sub]);
     return { items: rows };
   });
 
-  app.get<{ Params: { id: string } }>("/tasks/:id", { onRequest: [app.authenticate] }, async (req, reply) => {
+  app.get<{ Params: { id: string } }>("/tasks/:id", { ...readLimit, onRequest: [app.authenticate] }, async (req, reply) => {
     if (!id.safeParse(req.params.id).success) return reply.code(404).send({ error: "Not found" });
     await executor.sweepExpired(req.params.id);   // an unanswered approval cancels the task
     const t = (await pool.query("SELECT id, pc_id, goal_text AS goal, status, created_at FROM tasks WHERE id=$1 AND user_id=$2", [req.params.id, req.user.sub])).rows[0];

@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from "fastify";
 import type { Pool } from "pg";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
+import { perMinute } from "../limits.js";
 import { audit } from "../audit.js";
 import { hashPassword, verifyPassword } from "../password.js";
 
@@ -88,7 +89,7 @@ export const authRoutes: FastifyPluginAsync<{ pool: Pool; rateLimitMax: number }
     return reply.code(204).send();                           // same answer whether or not the token was valid
   });
 
-  app.get("/me", { onRequest: [app.authenticate] }, async (req) => {
+  app.get("/me", { ...perMinute(rateLimitMax * 12), onRequest: [app.authenticate] }, async (req) => {
     const { rows } = await pool.query("SELECT id, email, created_at FROM users WHERE id=$1", [req.user.sub]);
     return rows[0];
   });

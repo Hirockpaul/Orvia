@@ -3,6 +3,7 @@ import type { Pool } from "pg";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { audit } from "../audit.js";
+import { perMinute } from "../limits.js";
 import type { ConnectorRegistry } from "../connectors.js";
 import { isFresh, parsePublicKey, uploadMessage, verifySignature } from "../deviceauth.js";
 
@@ -65,7 +66,7 @@ export const transferRoutes: FastifyPluginAsync<{ pool: Pool; registry: Connecto
   });
 
   // Phone → backend. Only the owner of the PC can download, and only until it expires.
-  app.get<{ Params: { id: string } }>("/transfers/:id", { onRequest: [app.authenticate] }, async (req, reply) => {
+  app.get<{ Params: { id: string } }>("/transfers/:id", { ...perMinute(rateLimitMax * 6), onRequest: [app.authenticate] }, async (req, reply) => {
     if (!z.string().uuid().safeParse(req.params.id).success) return reply.code(404).send({ error: "Not found" });
     const { rows } = await pool.query(
       "SELECT name, content, sha256, pc_id FROM transfers WHERE id=$1 AND user_id=$2 AND expires_at > now()", [req.params.id, req.user.sub]);

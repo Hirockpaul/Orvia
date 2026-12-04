@@ -4,7 +4,10 @@ import { z } from "zod";
 import { audit } from "../audit.js";
 import type { ConnectorRegistry } from "../connectors.js";
 import type { Notifier } from "../push/notifier.js";
-import { isFresh, parsePublicKey, verifySignature, wsMessage } from "../deviceauth.js";
+import { isFresh, parsePublicKey, SIGNATURE_WINDOW_SECONDS, verifySignature, wsMessage } from "../deviceauth.js";
+import { perMinute } from "../limits.js";
+
+const MAX_MESSAGES_PER_10S = 100;
 
 // Events the PC reports on its own (watchers). Strict: unknown kinds or extra fields close the socket.
 const WatchEventMsg = z.discriminatedUnion("kind", [
@@ -37,8 +40,21 @@ const Msg = z.union([WatchEventMsg, z.discriminatedUnion("type", [
 
 // The PC proves it holds its device private key: it signs "orvia-ws-v1|<pcId>|<unix seconds>" and sends the
 // signature in headers. Revoked PCs are refused even with a valid signature.
-export const connectorRoutes: FastifyPluginAsync<{ pool: Pool; registry: ConnectorRegistry; notifier?: Notifier }> = async (app, { pool, registry, notifier }) => {
-  app.get("/ws/connector", { websocket: true }, (socket, req) => {
+export const connectorRoutes: FastifyPluginAsync<{ pool: Pool; registry: ConnectorRegistry; notifier?: Notifier; rateLimitMax?: number }> = async (app, { pool, registry, notifier, rateLimitMax = 10 }) => {
+  // A handshake that was already used cannot be used again. The PC signs a fresh one for every connection (ECDSA is randomised,
+  // so even two connects in the same second differ); an identical signature can only be a copy. Only valid ones are remembered.
+  const usedHandshakes = new Map<string, number>();
+  const rememberHandshake = (sig: string): boolean => {
+    const nowMs = Date.now();
+    if (usedHandshakes.has(sig)) return false;
+    if (usedHandshakes.size >= 10_000) for (const [k, t] of usedHandshakes) if (t < nowMs) usedHandshakes.delete(k);
+    if (usedHandshakes.size >= 10_000) usedHandshakes.delete(usedHandshakes.keys().next().value!);   // still full: drop the oldest
+    usedHandshakes.set(sig, nowMs + 2 * SIGNATURE_WINDOW_SECONDS * 1000);
+    return true;
+  };
+
+  // Throttled at the connection attempt (per address), so a flood of fake PCs cannot make us run a database lookup each time.
+  app.get("/ws/connector", { websocket: true, ...perMinute(rateLimitMax * 6, { perUser: false }) }, (socket, req) => {
     const pcId = z.string().uuid().safeParse((req.query as Record<string, string>).pcId);
     const ts = Number(req.headers["x-orvia-ts"]);
     const sig = String(req.headers["x-orvia-sig"] ?? "");
@@ -47,7 +63,11 @@ export const connectorRoutes: FastifyPluginAsync<{ pool: Pool; registry: Connect
     let ready: Promise<boolean> = Promise.resolve(false);
     // Messages are handled strictly one at a time, in arrival order, so the audit log never records events out of order.
     let queue: Promise<void> = Promise.resolve();
+    // A connected PC sends a heartbeat every few seconds and an answer per command. Far more than that is a bug or an attack.
+    let windowStart = Date.now(), inWindow = 0;
     socket.on("message", (raw: Buffer) => {
+      if (Date.now() - windowStart > 10_000) { windowStart = Date.now(); inWindow = 0; }
+      if (++inWindow > MAX_MESSAGES_PER_10S) { socket.close(4429, "too many messages"); return; }
       queue = queue.then(() => handle(raw)).catch(() => { /* a failing message must not block the next one */ });
     });
     const handle = async (raw: Buffer): Promise<void> => {
@@ -95,6 +115,7 @@ export const connectorRoutes: FastifyPluginAsync<{ pool: Pool; registry: Connect
       // Unknown PC and bad signature look identical to the caller.
       if (!key || !verifySignature(key, wsMessage(pcId.data, ts), sig)) return fail(4401);
       if (rows[0].revoked_at) return fail(4403);
+      if (!rememberHandshake(sig)) return fail(4401);          // a copy of an earlier handshake
 
       registry.add(pcId.data, socket);
       await pool.query("UPDATE pcs SET last_seen=now() WHERE id=$1", [pcId.data]);
