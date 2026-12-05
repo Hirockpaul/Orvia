@@ -34,6 +34,13 @@ jobs:
         run: docker pull mcr.microsoft.com/powershell:lts-ubuntu-22.04
       - name: test-all.sh
         run: ./test-all.sh
+      - name: Production image builds, and refuses an unsafe configuration
+        run: |
+          docker build -t orvia-backend:ci backend
+          if docker run --rm -e NODE_ENV=production -e JWT_SECRET=short orvia-backend:ci; then echo "image started with an unsafe config"; exit 1; fi
+      - name: Production compose file is valid
+        working-directory: deploy/server
+        run: DB_PASSWORD=x JWT_SECRET=x APPROVAL_SIGNING_KEY=x AI_KEY_ENCRYPTION_KEY=x ORVIA_DOMAIN=example.com docker compose config -q
 
   windows-connector:
     name: connector tests on real Windows
