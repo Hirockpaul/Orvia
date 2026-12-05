@@ -11,12 +11,15 @@ param(
   [Parameter(Mandatory)][string]$BackendUrl,
   [string[]]$ApprovedFolders,
   [string]$InstallDir = "$env:ProgramFiles\Orvia",
-  # Inside the release zip the programs sit next to this script; in a source checkout they are in .\publish.
-  [string]$PublishDir = $(if (Test-Path (Join-Path $PSScriptRoot 'service')) { $PSScriptRoot } else { Join-Path $PSScriptRoot 'publish' }),
+  # Inside the release zip the programs sit next to this script; in a source checkout they are in .\publish. (Default set below the param
+  # block: in Windows PowerShell 5.1 $PSScriptRoot is EMPTY inside param defaults. Found by the first real Windows run.)
+  [string]$PublishDir,
   [switch]$RequireSigned   # refuse unsigned programs (use for anything you did not build yourself)
 )
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'lib.ps1')
+$root = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
+if (-not $PublishDir) { $PublishDir = if (Test-Path (Join-Path $root 'service')) { $root } else { Join-Path $root 'publish' } }
+. (Join-Path $root 'lib.ps1')
 if (-not [Environment]::Is64BitOperatingSystem) { throw "Orvia needs 64-bit Windows." }
 
 # Rule: remote connections must be encrypted. Plain http is only for this very machine.
