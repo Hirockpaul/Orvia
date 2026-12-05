@@ -1,5 +1,7 @@
 # Orvia
 
+[![CI](https://github.com/Hirockpaul/Orvia/actions/workflows/ci.yml/badge.svg)](https://github.com/Hirockpaul/Orvia/actions/workflows/ci.yml)
+
 > **Your phone is the remote. AI is the hands.**
 > Tell your phone what you want → the AI does it on your PC → it asks before anything risky → it tells you when it's done.
 
@@ -17,7 +19,7 @@ An Android app plus a Windows PC connector. Instead of mirroring your screen, yo
 Core features: **tell the goal**, **approve from phone**, **tell me when it's done**.
 
 ## Status
-Backend, PC connector (C#) and phone app are built and tested on Linux; see [WORKFLOW.md](WORKFLOW.md) for each step. **Not yet run:** the phone app on a real phone, and the Windows service/tray/installer on Windows. Target **v0.1**: QR pairing + owner "Allow", file search/send, lock/shutdown/close app, approvals, push, "tell me when" watcher, AI planner (bring your own key).
+Backend, PC connector (C#) and phone app are built and tested on Linux; see [WORKFLOW.md](WORKFLOW.md) for each step. **Not yet run:** the phone app on a real phone, and the Windows tray UI / real pairing on a real desktop (the installer and the Windows Service do run for real in CI on every push). Target **v0.1**: QR pairing + owner "Allow", file search/send, lock/shutdown/close app, approvals, push, "tell me when" watcher, AI planner (bring your own key).
 
 ## See it
 A 32-second run of the real flow: sign in → "find my resume" → plan → results → "lock my pc" needs **Approve** → "shut down in 10 minutes" → **Reject** → History. [Watch the video](docs/orvia-demo.mp4).
