@@ -174,7 +174,7 @@ describe("approval steps pause the task", () => {
     expect(seen.map((c) => c.action)).toEqual(["files.search"]);                 // the delete has NOT been sent
     const t = await task(p.json().taskId);
     const ap = (await app.inject({ method: "GET", url: "/approvals", headers: h(token) })).json().items.find((a: { id: string }) => a.id === t.steps[1].approvalId);
-    expect(ap.card).toBe('Move "resume-2026.pdf" (in Docs) to the Recycle Bin');
+    expect(ap.card).toBe('Move "resume-2026.pdf" (in Docs, 10 B, modified 2026-01-01) to the Recycle Bin');
     await app.inject({ method: "POST", url: `/approvals/${t.steps[1].approvalId}/decision`, headers: h(token), payload: { decision: "approve" } });
     await until(async () => (await task(p.json().taskId)).status === "done");
     expect(seen[1]).toMatchObject({ action: "files.delete", args: { fileRefs: ["f_REAL1AAAA"] }, approval: { id: t.steps[1].approvalId } });

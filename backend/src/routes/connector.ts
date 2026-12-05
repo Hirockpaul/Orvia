@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { FastifyPluginAsync } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
@@ -43,14 +44,14 @@ const Msg = z.union([WatchEventMsg, z.discriminatedUnion("type", [
 export const connectorRoutes: FastifyPluginAsync<{ pool: Pool; registry: ConnectorRegistry; notifier?: Notifier; rateLimitMax?: number }> = async (app, { pool, registry, notifier, rateLimitMax = 10 }) => {
   // A handshake that was already used cannot be used again. The PC signs a fresh one for every connection (ECDSA is randomised,
   // so even two connects in the same second differ); an identical signature can only be a copy. Only valid ones are remembered.
-  const usedHandshakes = new Map<string, number>();
-  const rememberHandshake = (sig: string): boolean => {
-    const nowMs = Date.now();
-    if (usedHandshakes.has(sig)) return false;
-    if (usedHandshakes.size >= 10_000) for (const [k, t] of usedHandshakes) if (t < nowMs) usedHandshakes.delete(k);
-    if (usedHandshakes.size >= 10_000) usedHandshakes.delete(usedHandshakes.keys().next().value!);   // still full: drop the oldest
-    usedHandshakes.set(sig, nowMs + 2 * SIGNATURE_WINDOW_SECONDS * 1000);
-    return true;
+  // Kept in the database, not in memory, so it also holds when several server processes run side by side.
+  const rememberHandshake = async (sig: string): Promise<boolean> => {
+    const hash = createHash("sha256").update(sig).digest("hex");
+    const r = await pool.query(
+      `INSERT INTO used_handshakes(sig_hash, expires_at) VALUES ($1, now() + make_interval(secs => $2))
+       ON CONFLICT (sig_hash) DO NOTHING RETURNING sig_hash`, [hash, 2 * SIGNATURE_WINDOW_SECONDS]);
+    if (Math.random() < 0.05) void pool.query("DELETE FROM used_handshakes WHERE expires_at < now()").catch(() => {});   // cheap sweep
+    return r.rows.length === 1;
   };
 
   // Throttled at the connection attempt (per address), so a flood of fake PCs cannot make us run a database lookup each time.
@@ -115,7 +116,7 @@ export const connectorRoutes: FastifyPluginAsync<{ pool: Pool; registry: Connect
       // Unknown PC and bad signature look identical to the caller.
       if (!key || !verifySignature(key, wsMessage(pcId.data, ts), sig)) return fail(4401);
       if (rows[0].revoked_at) return fail(4403);
-      if (!rememberHandshake(sig)) return fail(4401);          // a copy of an earlier handshake
+      if (!(await rememberHandshake(sig))) return fail(4401);          // a copy of an earlier handshake
 
       registry.add(pcId.data, socket);
       await pool.query("UPDATE pcs SET last_seen=now() WHERE id=$1", [pcId.data]);

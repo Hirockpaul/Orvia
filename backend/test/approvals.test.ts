@@ -60,6 +60,8 @@ describe("canonical encoding (golden vectors, mirrored in the C# tests)", () => 
   it("a delete card names the file from the PC's search result, never AI text", () => {
     const del = Step.parse({ action: "files.delete", args: { fileRefs: ["f_a"] } });
     expect(describeStep(del, [{ name: "resume.pdf", folder: "Docs" }])).toBe('Move "resume.pdf" (in Docs) to the Recycle Bin');
+    expect(describeStep(del, [{ name: "a.zip", folder: "Downloads", size: 5 * 1024 * 1024, modified: "2026-03-04T10:00:00Z" }])).toBe('Move "a.zip" (in Downloads, 5.0 MB, modified 2026-03-04) to the Recycle Bin');
+    expect(describeStep(del, [{ name: "a.zip", size: -5, modified: "<script>alert(1)</script>" }])).toBe('Move "a.zip" to the Recycle Bin');   // junk from the PC is dropped, not shown
     expect(describeStep(del)).toBe("Move 1 file(s) to the Recycle Bin");
   });
   it("cards come from validated args", () => {

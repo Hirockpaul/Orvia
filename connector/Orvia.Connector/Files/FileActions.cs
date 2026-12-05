@@ -74,6 +74,7 @@ public sealed class FileActions(PathGuard guard, RefTable refs, Func<string, str
         var info = new FileInfo(real);
         if (!info.Exists) return CommandReply.Fail("not_found");          // also false for directories
         if (SensitiveFiles.IsBlocked(info.Name)) return CommandReply.Fail("blocked_file");
+        if (HardLinks.MustRefuse(real)) return CommandReply.Fail("hard_linked");   // a second name could lead outside the approved folders
         if (info.Length > MaxBytes) return CommandReply.Fail("too_large");
 
         byte[] bytes;
@@ -106,6 +107,7 @@ public sealed class FileActions(PathGuard guard, RefTable refs, Func<string, str
             var info = new FileInfo(real);
             if (!info.Exists || info.LinkTarget is not null || info.Attributes.HasFlag(FileAttributes.ReparsePoint)) return (null, "not_found");   // files only, no links
             if (SensitiveFiles.IsBlocked(info.Name)) return (null, "blocked_file");
+            if (HardLinks.MustRefuse(real)) return (null, "hard_linked");
             if (paths.Contains(real)) return (null, "invalid_args");
             paths.Add(real);
         }

@@ -86,12 +86,12 @@ export class Executor {
         : next.action === "files.delete" ? Array.isArray(args.fileRefs) && args.fileRefs.length === 1 && args.fileRefs[0] === FROM_SEARCH : false;
       if (fromSearch) {
         const prev = steps.find((s) => s.idx === next.idx - 1);
-        const items = (prev?.action === "files.search" && prev.status === "done" ? (prev.result_json as { items?: { ref?: unknown; name?: unknown; folder?: unknown }[] } | null)?.items : undefined) ?? [];
+        const items = (prev?.action === "files.search" && prev.status === "done" ? (prev.result_json as { items?: { ref?: unknown; name?: unknown; folder?: unknown; size?: unknown; modified?: unknown }[] } | null)?.items : undefined) ?? [];
         const hit = items[0];                                                   // newest match (the PC sorts by date)
         if (typeof hit?.ref !== "string") return void (await this.failStep(task, next.idx, "no_matching_file"));
         // A delete is ONE file, the one named on the approval card. Never a list.
         args = next.action === "files.send" ? { fileRef: hit.ref } : { fileRefs: [hit.ref] };
-        if (next.action === "files.delete") files = [{ name: typeof hit.name === "string" ? hit.name : "a file", folder: typeof hit.folder === "string" ? hit.folder : undefined }];
+        if (next.action === "files.delete") files = [{ name: typeof hit.name === "string" ? hit.name : "a file", folder: typeof hit.folder === "string" ? hit.folder : undefined, size: typeof hit.size === "number" ? hit.size : undefined, modified: typeof hit.modified === "string" ? hit.modified : undefined }];
       }
       const step = Step.safeParse({ action: next.action, args });
       if (!step.success || !pc) return void (await this.failStep(task, next.idx, "invalid_step"));

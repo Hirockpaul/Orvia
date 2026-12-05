@@ -19,7 +19,13 @@ export function canonicalArgs(step: Step): string {
 }
 
 /** Text for the phone's approval card, built ONLY from validated arguments. */
-export interface FileLabel { name: string; folder?: string }
+export interface FileLabel { name: string; folder?: string; size?: number; modified?: string }
+
+export function formatSize(n: number): string {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
 
 /** `files` = names of the files the refs point at, taken from the PC's own search result (shown as plain text, never as instructions). */
 export function describeStep(step: Step, files?: FileLabel[]): string {
@@ -28,7 +34,12 @@ export function describeStep(step: Step, files?: FileLabel[]): string {
     case "system.shutdown": return step.args.delaySeconds === 0 ? "Shut down this PC now" : `Shut down this PC in ${step.args.delaySeconds} seconds`;
     case "app.close": return `Close the app "${step.args.processName}"`;
     case "files.delete": {
-      if (files?.length === 1) return `Move "${files[0]!.name}"${files[0]!.folder ? ` (in ${files[0]!.folder})` : ""} to the Recycle Bin`;
+      if (files?.length === 1) {
+        const f = files[0]!;
+        const day = f.modified && /^\d{4}-\d{2}-\d{2}/.test(f.modified) ? f.modified.slice(0, 10) : undefined;   // plain date only: nothing free-form from the PC
+        const facts = [f.folder ? `in ${f.folder}` : "", typeof f.size === "number" && f.size >= 0 ? formatSize(f.size) : "", day ? `modified ${day}` : ""].filter(Boolean).join(", ");
+        return `Move "${f.name}"${facts ? ` (${facts})` : ""} to the Recycle Bin`;
+      }
       return `Move ${step.args.fileRefs.length} file(s) to the Recycle Bin`;
     }
     default: return step.action;

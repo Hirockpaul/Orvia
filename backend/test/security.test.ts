@@ -231,6 +231,21 @@ describe("connector websocket abuse", () => {
     await open(fresh); fresh.close(); await closeCode(fresh);
   });
 
+  it("a captured handshake cannot be replayed against a SECOND server process either", async () => {
+    const second = buildApp({ pool, jwtSecret: SECRET });                                     // same database, separate process state
+    await second.listen({ port: 0, host: "127.0.0.1" });
+    const b2 = `127.0.0.1:${(second.server.address() as { port: number }).port}`;
+    try {
+      const before = Number((await pool.query("SELECT count(*) FROM used_handshakes")).rows[0].count);
+      const s = signWs(dev.privateKey, pcId);
+      const first = new WebSocket(url(), { headers: hdr(s) });
+      await open(first);                                                                      // "open" fires BEFORE the server finishes checking the handshake,
+      for (let i = 0; i < 100 && Number((await pool.query("SELECT count(*) FROM used_handshakes")).rows[0].count) === before; i++) await new Promise((r) => setTimeout(r, 30));   // so wait until it is recorded
+      first.close(); await closeCode(first);
+      expect(await closeCode(new WebSocket(`ws://${b2}/ws/connector?pcId=${pcId}`, { headers: hdr(s) }))).toBe(4401);
+    } finally { await second.close(); }
+  });
+
   it("a flood of messages gets the PC disconnected instead of hammering the database", async () => {
     const ws = new WebSocket(url(), { headers: hdr(signWs(dev.privateKey, pcId)) });
     await open(ws);

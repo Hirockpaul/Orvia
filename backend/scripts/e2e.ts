@@ -90,7 +90,7 @@ async function main() {
     await api("POST", `/tasks/${t2}/run`); await waitStatus(t2, "awaiting_approval");
     const pend = (await api("GET", "/approvals")).json.items[0];
     check("2. nothing was deleted while waiting for the phone", existsSync(old) && !(await audit()).some((a) => a.event === "step.succeeded" && a.detail_json.action === "files.delete"));
-    check("2. the approval card names the exact file", pend.card === 'Move "old-invoice.txt" (in ' + files.split("/").pop() + ') to the Recycle Bin', pend.card);
+    check("2. the approval card names the exact file, its size and date", new RegExp(`^Move "old-invoice.txt" \\(in ${files.split("/").pop()}, 13 B, modified \\d{4}-\\d{2}-\\d{2}\\) to the Recycle Bin$`).test(pend.card), pend.card);
     await until(() => pushes.some((m) => m.body === pend.card), "approval push");
     check("2. a push notification asked the owner", true);
     await api("POST", `/approvals/${pend.id}/decision`, { decision: "reject" }); await waitStatus(t2, "cancelled");
