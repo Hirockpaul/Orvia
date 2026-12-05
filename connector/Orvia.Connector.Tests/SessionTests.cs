@@ -43,7 +43,7 @@ public class SessionTests : IDisposable
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         int port = FreePort();
-        var server = Serve(port, ws => ws.CloseAsync((WebSocketCloseStatus)4403, "revoked", cts.Token), cts.Token);
+        var server = Serve(port, ws => ws.CloseOutputAsync((WebSocketCloseStatus)4403, "revoked", cts.Token)   /* not CloseAsync: on Windows it waits for the peer and throws if a message arrives first */, cts.Token);
         var (session, _) = Make(port, heartbeat: TimeSpan.FromSeconds(30));          // a long heartbeat: only a prompt reaction passes
         var sw = Stopwatch.StartNew();
         var result = await session.RunAsync(cts.Token);

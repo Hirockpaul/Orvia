@@ -38,7 +38,7 @@ jobs:
   windows-connector:
     name: connector tests on real Windows
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -46,4 +46,5 @@ jobs:
       # Builds service + tray too, and runs the file/path/approval tests on a real Windows filesystem
       # (8.3 names, junctions, alternate streams, the symlink rules). The installer and the tray UI are still not exercised.
       - run: dotnet build connector/Orvia.sln --nologo -v q
-      - run: dotnet test connector/Orvia.Connector.Tests --nologo --no-build
+      # --blame-hang-timeout names any test that hangs and ends the run, instead of waiting for the job timeout
+      - run: dotnet test connector/Orvia.Connector.Tests --nologo --no-build --blame-hang-timeout 3m --logger "console;verbosity=normal"

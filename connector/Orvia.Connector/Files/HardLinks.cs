@@ -14,7 +14,9 @@ public static class HardLinks
     /// <returns>number of names the file has; null = not checked on this OS; -1 = could not be determined (callers must refuse).</returns>
     public static int? Count(string path) => OperatingSystem.IsWindows() ? WindowsCount(path) : null;
 
-    [StructLayout(LayoutKind.Sequential)]
+    // Pack = 4: Windows declares the three times as FILETIME (two 32-bit halves), so nothing is 8-byte aligned. Found by the Windows CI run:
+    // with the default packing every later field was read from the wrong offset (link count came back as 65536).
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
     private struct ByHandleFileInformation
     {
         public uint FileAttributes; public long CreationTime, LastAccessTime, LastWriteTime;
