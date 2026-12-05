@@ -214,17 +214,22 @@ public class TrayLinkTests : IAsyncLifetime
 
     [Fact] public async Task Garbage_and_unknown_messages_are_ignored_and_oversized_ones_drop_the_link_but_not_the_server()
     {
-        await using (var raw = new NamedPipeClientStream(".", _pipe, PipeDirection.InOut, PipeOptions.Asynchronous))
+        var raw = new NamedPipeClientStream(".", _pipe, PipeDirection.InOut, PipeOptions.Asynchronous);
+        try
         {
             await raw.ConnectAsync(3000);
             await Until(() => _server.TrayConnected);
             foreach (var junk in new[] { "not json", "{}", "[]", "{\"type\":\"launch-missiles\"}", "{\"type\":\"user-action-result\"}", "{\"type\":\"allow\",\"level\":5}" })
-                await raw.WriteAsync(Encoding.UTF8.GetBytes(junk + "\n"));
-            await raw.WriteAsync(Encoding.UTF8.GetBytes("{\"type\":\"stop\"}\n"));
+                await raw.WriteAsync(Encoding.UTF8.GetBytes(junk + "\n")).AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+            await raw.WriteAsync(Encoding.UTF8.GetBytes("{\"type\":\"stop\"}\n")).AsTask().WaitAsync(TimeSpan.FromSeconds(5));
             await Until(() => _state.Stopped);                  // still alive, and a real message afterwards works
-            await raw.WriteAsync(Encoding.UTF8.GetBytes(new string('x', 40_000)));   // no newline, over the cap
-            await Until(() => !_server.TrayConnected);          // server cut us off
+            // No newline, over the cap. Every wait is bounded: on Windows this write blocks until the server reads or hangs up, and an
+            // unbounded wait here once hung the whole CI run. A broken pipe is the EXPECTED answer (the server cut us off).
+            try { await raw.WriteAsync(Encoding.UTF8.GetBytes(new string('x', 40_000))).AsTask().WaitAsync(TimeSpan.FromSeconds(8)); }
+            catch (IOException) { }
+            await Until(() => !_server.TrayConnected, 8000);    // server cut us off
         }
+        finally { raw.Dispose(); }
         _state.Resume();
         var c = await Connect();                                // and a legitimate tray can reconnect afterwards
         await c.StopAsync();
