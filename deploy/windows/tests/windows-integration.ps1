@@ -110,14 +110,22 @@ try {
   Check "no inbound firewall rule was added for Orvia" (-not (Get-NetFirewallRule -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like '*Orvia*' }))
 
   # Who may write where
-  function Users-CanWrite([string]$Path) {
-    $acl = Get-Acl $Path
-    @($acl.Access | Where-Object {
+  # Which rules let ordinary users CHANGE things? Only write-type bits count: "Modify" shares bits with plain read rights, so testing against it
+  # would flag a normal read rule.
+  $writeBits = [Security.AccessControl.FileSystemRights]::WriteData -bor [Security.AccessControl.FileSystemRights]::AppendData -bor
+    [Security.AccessControl.FileSystemRights]::WriteExtendedAttributes -bor [Security.AccessControl.FileSystemRights]::WriteAttributes -bor
+    [Security.AccessControl.FileSystemRights]::Delete -bor [Security.AccessControl.FileSystemRights]::DeleteSubdirectoriesAndFiles -bor
+    [Security.AccessControl.FileSystemRights]::ChangePermissions -bor [Security.AccessControl.FileSystemRights]::TakeOwnership
+  function Users-WriteRules([string]$Path) {
+    @((Get-Acl $Path).Access | Where-Object {
       $_.AccessControlType -eq 'Allow' -and $_.IdentityReference.Value -match '^(BUILTIN\\Users|Everyone|NT AUTHORITY\\Authenticated Users)$' -and
-      ($_.FileSystemRights -band ([Security.AccessControl.FileSystemRights]::WriteData -bor [Security.AccessControl.FileSystemRights]::Modify -bor [Security.AccessControl.FileSystemRights]::FullControl -bor [Security.AccessControl.FileSystemRights]::CreateFiles))
-    }).Count -gt 0
+      (($_.FileSystemRights -band $writeBits) -ne 0)
+    } | ForEach-Object { "$($_.IdentityReference.Value): $($_.FileSystemRights)" })
   }
-  Check "standard users cannot write into the install folder" (-not (Users-CanWrite $installDir))
+  $w = Users-WriteRules $installDir
+  Check "standard users cannot write into the install folder" ($w.Count -eq 0) ($w -join '; ')
+  $w = Users-WriteRules (Join-Path $installDir 'service\Orvia.Service.exe')
+  Check "standard users cannot replace the service program" ($w.Count -eq 0) ($w -join '; ')
   $dataUsers = @((Get-Acl $data).Access | Where-Object { $_.IdentityReference.Value -match '^(BUILTIN\\Users|Everyone|NT AUTHORITY\\Authenticated Users)$' })
   Check "standard users have NO access at all to the data folder (device key)" ($dataUsers.Count -eq 0) (($dataUsers | ForEach-Object { $_.IdentityReference.Value }) -join ',')
 
