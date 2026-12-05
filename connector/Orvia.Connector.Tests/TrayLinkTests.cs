@@ -219,6 +219,7 @@ public class TrayLinkTests : IAsyncLifetime
         try
         {
             await raw.ConnectAsync(3000);
+            _ = raw.CopyToAsync(Stream.Null);                   // like a real tray, keep reading what the server sends (state snapshots)
             await Until(() => _server.TrayConnected);
             foreach (var junk in new[] { "not json", "{}", "[]", "{\"type\":\"launch-missiles\"}", "{\"type\":\"user-action-result\"}", "{\"type\":\"allow\",\"level\":5}" })
                 await raw.WriteAsync(Encoding.UTF8.GetBytes(junk + "\n")).AsTask().WaitAsync(TimeSpan.FromSeconds(5));

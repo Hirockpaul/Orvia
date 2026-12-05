@@ -56,7 +56,9 @@ public sealed class AgentServer(ControlState state, string pipeName, Action<stri
             (WellKnownSidType.InteractiveSid, PipeAccessRights.ReadWrite),
         })
             sec.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(sid, null), rights, AccessControlType.Allow));
-        return NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, sec);
+        // 64 KB buffers, not 0: with zero-size buffers a Windows pipe write blocks until the other side reads, so a tray that is slow or
+        // not reading would stall the service before it reads anything (found by the Windows CI run; Linux sockets buffer and hid it).
+        return NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 64 * 1024, 64 * 1024, sec);
     }
 
     // ---------------- connection handling ----------------
