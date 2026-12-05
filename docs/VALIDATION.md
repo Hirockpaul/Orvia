@@ -31,6 +31,8 @@ All three, not just enthusiasm:
 
 A friendly "cool idea!" with no recent story is a **No**. Write it down as a No.
 
+> **Quick start:** keep `docs/VALIDATION_CHEATSHEET.md` open during calls (script, Yes rule, message templates). For the tally, copy `docs/validation-tally.csv` into a spreadsheet **outside this repo** (it will hold real people's details).
+
 ## Tally sheet (copy one row per person)
 | # | Who (role, no full name needed) | Windows + Android? | Last time it happened | Current fix | Annoyed? | Trust worry (their words) | Will try (contact given)? | **Yes / No** | Price expectation |
 |---|---|---|---|---|---|---|---|---|---|
