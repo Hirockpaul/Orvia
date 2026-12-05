@@ -138,8 +138,10 @@ public sealed class Session(Uri uri, string pcId, DeviceKey key, TimeSpan heartb
                 await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", CancellationToken.None);
             throw;
         }
-        catch (Exception e) when (e is WebSocketException or IOException)
+        catch (Exception e) when (e is WebSocketException or IOException or OperationCanceledException && !ct.IsCancellationRequested)
         {
+            // OperationCanceledException that the OWNER did not ask for: on Windows a send on a connection that just died surfaces this way
+            // (found by the Windows CI run). It is a lost connection to retry, not a shutdown request.
             return new SessionResult(true, DateTime.UtcNow - started, null, $"connection lost: {e.Message}");
         }
         finally { _sink = null; sessionCts.Cancel(); }

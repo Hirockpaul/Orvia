@@ -86,11 +86,12 @@ public class TrayLinkTests : IAsyncLifetime
     private AgentServer _server = null!;
     private readonly CancellationTokenSource _cts = new();
     private readonly List<StateSnapshot> _seen = new();
+    private readonly List<string> _log = new();   // what the server said: included in failures so a CI-only problem can be diagnosed
     private AgentClient _client = null!;
 
     public Task InitializeAsync()
     {
-        _server = new AgentServer(_state, _pipe, _ => { }) { UserActionTimeout = TimeSpan.FromMilliseconds(600) };
+        _server = new AgentServer(_state, _pipe, m => { lock (_log) _log.Add(m); }) { UserActionTimeout = TimeSpan.FromMilliseconds(600) };
         _server.Start();
         return Task.CompletedTask;
     }
@@ -227,6 +228,7 @@ public class TrayLinkTests : IAsyncLifetime
             // unbounded wait here once hung the whole CI run. A broken pipe is the EXPECTED answer (the server cut us off).
             try { await raw.WriteAsync(Encoding.UTF8.GetBytes(new string('x', 40_000))).AsTask().WaitAsync(TimeSpan.FromSeconds(8)); }
             catch (IOException) { }
+            catch (TimeoutException) { string log; lock (_log) log = string.Join(" | ", _log); throw new TimeoutException("the oversized write never finished; server log: " + log); }
             await Until(() => !_server.TrayConnected, 8000);    // server cut us off
         }
         finally { raw.Dispose(); }
