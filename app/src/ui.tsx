@@ -3,7 +3,7 @@ import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import Svg, { Circle } from "react-native-svg";
 import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 
-export const colors = { bg: "#000000", card: "#111317", border: "#23262d", text: "#e8eaf0", dim: "#9aa3b2", accent: "#b6c4aa", onAccent: "#161a12", sageDeep: "#3d4836", sageTrack: "#9fae93", orangeOnSage: "#a8430c", danger: "#ff5b6e", ok: "#b6c4aa", warn: "#e8702a", blue: "#4f8cff", orange: "#e8702a", gold: "#d6b25e", purple: "#a77bf0", dangerBg: "#3a1d22" };
+export const colors = { bg: "#1f1e1d", card: "#2a2927", border: "#3b3936", text: "#faf9f5", dim: "#b0aea5", accent: "#b6c4aa", onAccent: "#161a12", sageDeep: "#3d4836", sageTrack: "#9fae93", orangeOnSage: "#a8430c", danger: "#e5605f", ok: "#b6c4aa", warn: "#d97757", blue: "#6a9bcc", orange: "#d97757", gold: "#d6b25e", purple: "#a592cf", dangerBg: "#3b2420" };
 
 /** Type scale. System fonts only (SF Pro / Roboto): they are what quality native apps use and they follow the user's font-size setting. */
 export const type = { title: 26, body: 16, caption: 13, label: 12 } as const;

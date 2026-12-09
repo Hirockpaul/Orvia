@@ -18,8 +18,8 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
   if (bare) return <>{children}</>;
   const frameHeight = Math.max(560, Math.min(860, height - 24));
   return (
-    <View style={{ flex: 1, backgroundColor: "#15171c", alignItems: "center", justifyContent: "center" }}>
-      <View style={{ width: 392, height: frameHeight, borderRadius: 54, borderWidth: 9, borderColor: "#2b2e36", backgroundColor: colors.bg, overflow: "hidden" }}>
+    <View style={{ flex: 1, backgroundColor: "#141413", alignItems: "center", justifyContent: "center" }}>
+      <View style={{ width: 392, height: frameHeight, borderRadius: 54, borderWidth: 9, borderColor: "#3b3936", backgroundColor: colors.bg, overflow: "hidden" }}>
         <View style={{ height: 50, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", paddingHorizontal: 30, paddingBottom: 6 }}>
           <Text style={{ color: colors.text, fontWeight: "700", fontSize: 15, width: 60 }}>{time}</Text>
           <View style={{ flexDirection: "row", gap: 6, width: 60, justifyContent: "flex-end", alignItems: "center" }}>
@@ -27,7 +27,7 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
             <Ionicons name="wifi" size={15} color={colors.text} />
             <Ionicons name="battery-full" size={20} color={colors.text} />
           </View>
-          <View pointerEvents="none" style={{ position: "absolute", top: 10, alignSelf: "center", left: "50%", marginLeft: -55, width: 110, height: 31, borderRadius: 16, backgroundColor: "#000", borderWidth: 1, borderColor: "#1d1f24" }} />
+          <View pointerEvents="none" style={{ position: "absolute", top: 10, alignSelf: "center", left: "50%", marginLeft: -55, width: 110, height: 31, borderRadius: 16, backgroundColor: "#000", borderWidth: 1, borderColor: "#2a2927" }} />
         </View>
         <View style={{ flex: 1 }}>{children}</View>
         <View style={{ height: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg }}>

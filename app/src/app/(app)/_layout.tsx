@@ -15,7 +15,7 @@ export default function AppLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <ActiveTaskBar />
-      <Stack screenOptions={{ headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.text, headerTitleStyle: { color: colors.text }, contentStyle: { backgroundColor: colors.bg } }}>
+      <Stack screenOptions={{ headerShadowVisible: false, headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.text, headerTitleStyle: { color: colors.text }, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="pair" options={{ title: "Pair a PC", headerBackTitle: "My PCs" }} />
         <Stack.Screen name="ai" options={{ title: "Connect your AI", headerBackTitle: "My PCs" }} />
