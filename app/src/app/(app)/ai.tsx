@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { Linking, Pressable, ScrollView, Text } from "react-native";
+import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { confirmAction } from "@/confirm";
 import { describeError } from "@/api/errors";
 import type { AiStatus, Preset } from "@/api/types";
 import { useSession } from "@/state/session";
-import { Button, Card, colors, Dim, ErrorText, Field, Screen, Title } from "@/ui";
+import { Button, Card, colors, Dim, ErrorText, Field, Title } from "@/ui";
 
 const REASONS: Record<string, string> = {
   provider_error: "The AI company rejected the request. Check the key, the model name, and that your account has access.",
@@ -63,7 +63,7 @@ export default function AiScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled">
-      <Screen>
+      <View style={{ padding: 20, gap: 14 }}>
         <Title>Your AI</Title>
         <Dim>Orvia uses an AI that you connect with your own API key. Only you can use it, and it's stored encrypted. Without one, only simple commands work.</Dim>
         {status?.connected && (
@@ -94,7 +94,7 @@ export default function AiScreen() {
         )}
         <ErrorText>{msg && !msg.ok ? msg.text : null}</ErrorText>
         {msg?.ok ? <Text style={{ color: colors.ok }}>{msg.text}</Text> : null}
-      </Screen>
+      </View>
     </ScrollView>
   );
 }

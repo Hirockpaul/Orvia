@@ -6,7 +6,7 @@ import { describeError } from "@/api/errors";
 import { PARSE_MESSAGES, parsePairing } from "@/pairing/parse";
 import { waitForNewPc } from "@/pairing/wait";
 import { useSession } from "@/state/session";
-import { Button, Card, colors, Dim, ErrorText, Field, Screen, Title } from "@/ui";
+import { Button, Card, colors, Dim, ErrorText, Field, Title } from "@/ui";
 
 type Phase =
   | { kind: "choose" }
@@ -63,7 +63,7 @@ export default function Pair() {
 
   return (
     <ScrollView style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled">
-      <Screen>
+      <View style={{ padding: 20, gap: 14 }}>
         <Title>Pair a PC</Title>
 
         {phase.kind === "choose" && (<>
@@ -110,7 +110,7 @@ export default function Pair() {
         )}
 
         <ErrorText>{error}</ErrorText>
-      </Screen>
+      </View>
     </ScrollView>
   );
 }
