@@ -8,7 +8,7 @@ import { denyReason, describeAction, foundFiles, isTerminal, readyFile, riskLabe
 import { saveAndShare } from "@/chat/download";
 import { followTask } from "@/chat/poll";
 import { useSession } from "@/state/session";
-import { Button, Card, colors, Dim, ErrorText, Field } from "@/ui";
+import { Button, Card, colors, Dim, ErrorText, Field, StatusMark } from "@/ui";
 
 interface Turn { id: number; goal: string; phase: "planning" | "planned" | "running" | "ended" | "error"; plan?: PlanResponse; task?: Task; error?: string }
 let nextId = 1;
@@ -74,12 +74,20 @@ export default function Chat() {
   }
 
   const pc = pcs?.find((p) => p.id === pcId);
+  const doneCount = turns.filter((t) => t.task?.status === "done").length;
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
       <FlatList
         data={turns} keyExtractor={(t) => String(t.id)} contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled"
         ListHeaderComponent={<View style={{ gap: 14 }}>
         <ErrorText>{loadError}</ErrorText>
+        {pc && (
+          <View accessible accessibilityLabel={`${pc.name} is ${pc.online ? "online" : "offline"}. ${doneCount} of ${turns.length} requests done this session.`} style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12 }}>
+            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: pc.online ? colors.ok : colors.dim }} />
+            <Text style={{ color: colors.text, fontWeight: "600", flex: 1 }} numberOfLines={1}>{pc.name}</Text>
+            <Text style={{ color: colors.dim, fontSize: 13 }}>{pc.online ? "Online" : "Offline"}{turns.length ? ` · ${doneCount} of ${turns.length} done` : ""}</Text>
+          </View>
+        )}
         {pcs && pcs.length === 0 && <Card><Text style={{ color: colors.text, fontWeight: "600" }}>No PC yet</Text><Dim>Go to My PCs and press Pair a PC first.</Dim></Card>}
         {pcs && pcs.length > 1 && (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -103,7 +111,10 @@ export default function Chat() {
                   const hits = live ? foundFiles(live) : [];
                   return (
                     <View key={s.idx} style={{ gap: 3, paddingVertical: 4 }}>
-                      <Text style={{ color: colors.text }}>{s.idx + 1}. {describeAction(s.action, s.args)}</Text>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                        <Text style={{ color: colors.text, flex: 1 }}>{s.idx + 1}. {describeAction(s.action, s.args)}</Text>
+                        <StatusMark tone={live ? (live.status === "done" ? "ok" : live.status === "failed" || live.status === "blocked" ? "bad" : live.status === "pending" ? "dim" : "warn") : rl.tone} label={live ? STEP_LABEL[live.status] : rl.text} />
+                      </View>
                       <Text style={{ color: rl.tone === "ok" ? colors.ok : rl.tone === "bad" ? colors.danger : colors.warn, fontSize: 12 }}>
                         {live ? STEP_LABEL[live.status] : rl.text}{s.decision === "deny" ? ` · ${denyReason(s.reason)}` : ""}
                         {live?.status === "failed" || (live?.status === "blocked" && live.result) ? ` · ${stepError(live.result?.error)}` : ""}
