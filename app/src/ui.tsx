@@ -1,12 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import Svg, { Circle } from "react-native-svg";
-import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import { ActivityIndicator, Animated, KeyboardAvoidingView, Platform, ScrollView, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 
-export const colors = { bg: "#1f1e1d", card: "#2a2927", border: "#3b3936", text: "#faf9f5", dim: "#b0aea5", accent: "#b6c4aa", onAccent: "#161a12", sageDeep: "#3d4836", sageTrack: "#9fae93", orangeOnSage: "#a8430c", danger: "#e5605f", ok: "#b6c4aa", warn: "#d97757", blue: "#6a9bcc", orange: "#d97757", gold: "#d6b25e", purple: "#a592cf", dangerBg: "#3b2420" };
+export const colors = { bg: "#1f1e1d", card: "#2a2927", border: "#3b3936", text: "#faf9f5", dim: "#b0aea5", accent: "#b6c4aa", accentTint: "#363a32", onAccent: "#161a12", sageDeep: "#3d4836", sageTrack: "#9fae93", orangeOnSage: "#a8430c", danger: "#e5605f", ok: "#b6c4aa", warn: "#d97757", blue: "#6a9bcc", orange: "#d97757", gold: "#d6b25e", purple: "#a592cf", dangerBg: "#3b2420" };
 
 /** Type scale. System fonts only (SF Pro / Roboto): they are what quality native apps use and they follow the user's font-size setting. */
-export const type = { title: 26, body: 16, caption: 13, label: 12 } as const;
+export const type = { display: 34, title: 26, body: 16, caption: 13, label: 12 } as const;
 /** Chrome text (buttons, tab labels) grows with the user's font size but is capped so the layout holds; body text is never capped. */
 export const CHROME_SCALE = 1.3;
 
@@ -66,6 +66,39 @@ export function StatusMark({ tone, label }: { tone: keyof typeof MARKS; label: s
 /** Coloured icon that leads a row, so kinds of action are told apart at a glance. */
 export function LeadIcon({ name, color }: { name: ComponentProps<typeof Ionicons>["name"]; color: string }) {
   return <View style={{ width: 28, alignItems: "center" }}><Ionicons name={name} size={22} color={color} /></View>;
+}
+
+/**
+ * A setup page: one big headline, a short line of help, content that scrolls, and the main action pinned to the bottom
+ * (thumb zone). The navigation header owns only the back arrow; the headline is the page title for screen readers.
+ */
+export function SetupPage({ title, intro, children, footer }: { title: string; intro?: string; children?: ReactNode; footer?: ReactNode }) {
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 14, flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+        <Text accessibilityRole="header" style={{ color: colors.text, fontSize: type.display, lineHeight: 40, fontWeight: "800", includeFontPadding: false, marginTop: 4 }}>{title}</Text>
+        {intro ? <Text style={{ color: colors.dim, fontSize: 15, lineHeight: 22 }}>{intro}</Text> : null}
+        {children}
+      </ScrollView>
+      {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 18, gap: 10, backgroundColor: colors.bg }}>{footer}</View> : null}
+    </KeyboardAvoidingView>
+  );
+}
+
+/** A choice card: a radio dot, a title and an optional note. The chosen card is tinted and outlined in the accent. */
+export function ChoiceCard({ selected, title, note, onPress }: { selected: boolean; title: string; note?: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={note ? `${title}. ${note}` : title} onPress={onPress}
+      style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 64, padding: 14, borderRadius: 16, borderWidth: 1.5, borderColor: selected ? colors.accent : "transparent", backgroundColor: selected ? colors.accentTint : colors.card }, pressed && { opacity: 0.85 }]}>
+      <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: selected ? colors.accent : colors.dim, alignItems: "center", justifyContent: "center" }}>
+        {selected ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent }} /> : null}
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ color: colors.text, fontWeight: "600", fontSize: 16 }}>{title}</Text>
+        {note ? <Text style={{ color: colors.dim, fontSize: 13, lineHeight: 18 }}>{note}</Text> : null}
+      </View>
+    </Pressable>
+  );
 }
 
 /** Zero state: one icon, a plain fact, one line of help, and the action that fills it. Centred is correct here. */

@@ -1,12 +1,12 @@
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Linking, ScrollView, Text, View } from "react-native";
+import { Linking, Text, View } from "react-native";
 import { describeError } from "@/api/errors";
 import { PARSE_MESSAGES, parsePairing } from "@/pairing/parse";
 import { waitForNewPc } from "@/pairing/wait";
 import { useSession } from "@/state/session";
-import { Button, Card, colors, Dim, ErrorText, Field, Title } from "@/ui";
+import { Button, Card, colors, Dim, ErrorText, Field, SetupPage } from "@/ui";
 
 type Phase =
   | { kind: "choose" }
@@ -61,14 +61,20 @@ export default function Pair() {
 
   const cancel = () => { abort.current?.abort(); setPhase({ kind: "choose" }); setError(null); };
 
-  return (
-    <ScrollView style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled">
-      <View style={{ padding: 20, gap: 14 }}>
-        <Title>Pair a PC</Title>
+  const footer =
+    phase.kind === "choose" ? <Button label="Scan the QR code" onPress={async () => { setError(null); if (!perm?.granted && !(await askPerm()).granted) return setError("Camera permission is off. You can type the code instead, or allow the camera in your phone's settings."); setPhase({ kind: "scan" }); }} /> :
+    phase.kind === "scan" ? <Button kind="ghost" label="Cancel" onPress={cancel} /> :
+    phase.kind === "confirm" ? (<><Button label="Yes, pair" onPress={() => void claim(phase.code)} /><Button kind="ghost" label="Cancel" onPress={cancel} /></>) :
+    phase.kind === "waiting" ? <Button kind="ghost" label="Cancel" onPress={cancel} /> :
+    phase.kind === "done" ? <Button label="See my PCs" onPress={() => router.replace("/pcs")} /> : undefined;
 
+  return (
+    <SetupPage
+      title={phase.kind === "done" ? "All set" : phase.kind === "confirm" ? "Pair with this PC?" : phase.kind === "waiting" ? "Press Allow on your PC" : "Pair your PC"}
+      intro={phase.kind === "choose" ? "On your Windows PC, start the Orvia connector. It shows a QR code and an 8-character code. Pairing only completes when you press Allow on that PC." : undefined}
+      footer={footer}
+    >
         {phase.kind === "choose" && (<>
-          <Dim>On your Windows PC, start the Orvia connector. It shows a QR code and an 8-character code. Pairing only completes when you press Allow on that PC.</Dim>
-          <Button label="Scan the QR code" onPress={async () => { setError(null); if (!perm?.granted && !(await askPerm()).granted) return setError("Camera permission is off. You can type the code instead, or allow the camera in your phone's settings."); setPhase({ kind: "scan" }); }} />
           {perm && !perm.granted && !perm.canAskAgain && <Button kind="ghost" label="Open phone settings" onPress={() => void Linking.openSettings()} />}
           <Field label="Or type the code" value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} autoComplete="off" placeholder="ABCD-2345" maxLength={40} />
           <Button kind="ghost" label="Continue" disabled={!typed.trim()} onPress={() => handle(typed)} />
@@ -79,38 +85,23 @@ export default function Pair() {
             <CameraView style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ["qr"] }} onBarcodeScanned={(e) => onScanned(e.data)} />
           </View>
           <Dim>Point the camera at the QR code on your PC screen.</Dim>
-          <Button kind="ghost" label="Cancel" onPress={cancel} />
         </>)}
 
         {phase.kind === "confirm" && (
           <Card>
-            <Text style={{ color: colors.text, fontWeight: "700", fontSize: 17 }}>Pair with the PC showing this code?</Text>
+            <Text style={{ color: colors.dim, fontSize: 13 }}>The PC is showing this code</Text>
             <Text style={{ color: colors.accent, fontSize: 28, fontWeight: "800", letterSpacing: 4 }} accessibilityLabel={`Code ${phase.code.split("").join(" ")}`}>{phase.code.slice(0, 4)}-{phase.code.slice(4)}</Text>
             <Dim>Only continue if this is your own PC and you are sitting at it. Pairing gives this account control of that PC (with your approval for risky actions).</Dim>
-            <Button label="Yes, pair" onPress={() => void claim(phase.code)} />
-            <Button kind="ghost" label="Cancel" onPress={cancel} />
           </Card>
         )}
 
         {phase.kind === "claiming" && <Dim>Contacting the server…</Dim>}
 
-        {phase.kind === "waiting" && (
-          <Card>
-            <Text style={{ color: colors.text, fontWeight: "700", fontSize: 17 }}>Now press “Allow” on {phase.pcName}</Text>
-            <Dim>The PC asks you to confirm and choose an access level. Waiting for it…</Dim>
-            <Button kind="ghost" label="Cancel" onPress={cancel} />
-          </Card>
-        )}
+        {phase.kind === "waiting" && <Dim>{phase.pcName} asks you to confirm and choose an access level. Waiting for it…</Dim>}
 
-        {phase.kind === "done" && (
-          <Card>
-            <Text style={{ color: colors.ok, fontWeight: "700", fontSize: 17 }}>Paired with {phase.pcName}</Text>
-            <Button label="See my PCs" onPress={() => router.replace("/pcs")} />
-          </Card>
-        )}
+        {phase.kind === "done" && <Text style={{ color: colors.ok, fontWeight: "700", fontSize: 17 }}>Paired with {phase.pcName}</Text>}
 
         <ErrorText>{error}</ErrorText>
-      </View>
-    </ScrollView>
+    </SetupPage>
   );
 }

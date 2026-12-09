@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { Linking, Pressable, ScrollView, Text, View } from "react-native";
+import { Linking, Text } from "react-native";
 import { confirmAction } from "@/confirm";
 import { describeError } from "@/api/errors";
 import type { AiStatus, Preset } from "@/api/types";
 import { useSession } from "@/state/session";
-import { Button, Card, colors, Dim, ErrorText, Field, Title } from "@/ui";
+import { Button, Card, ChoiceCard, colors, Dim, ErrorText, Field, SetupPage } from "@/ui";
 
 const REASONS: Record<string, string> = {
   provider_error: "The AI company rejected the request. Check the key, the model name, and that your account has access.",
@@ -62,10 +62,11 @@ export default function AiScreen() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled">
-      <View style={{ padding: 20, gap: 14 }}>
-        <Title>Your AI</Title>
-        <Dim>Orvia uses an AI that you connect with your own API key. Only you can use it, and it's stored encrypted. Without one, only simple commands work.</Dim>
+    <SetupPage
+      title="Connect your AI"
+      intro="Orvia uses an AI that you connect with your own API key. Only you can use it, and it's stored encrypted. Without one, only simple commands work."
+      footer={preset ? <Button label="Connect" onPress={connect} busy={busy} disabled={!model.trim() || (!apiKey.trim() && !status?.connected)} /> : undefined}
+    >
         {status?.connected && (
           <Card>
             <Text style={{ color: colors.ok, fontWeight: "700" }}>Connected</Text>
@@ -76,12 +77,7 @@ export default function AiScreen() {
         )}
         <Text style={{ color: colors.text, fontWeight: "600", fontSize: 16 }}>{status?.connected ? "Switch to another AI" : "Choose an AI"}</Text>
         {presets.map((p) => (
-          <Pressable key={p.id} accessibilityRole="radio" accessibilityState={{ selected: preset?.id === p.id }} onPress={() => choose(p)}>
-            <Card>
-              <Text style={{ color: preset?.id === p.id ? colors.accent : colors.text, fontWeight: "600" }}>{p.label}{p.freeTier ? "  ·  free tier available" : ""}</Text>
-              {p.note ? <Dim>{p.note}</Dim> : null}
-            </Card>
-          </Pressable>
+          <ChoiceCard key={p.id} selected={preset?.id === p.id} title={p.label} note={[p.freeTier ? "Free tier available." : "", p.note ?? ""].filter(Boolean).join(" ") || undefined} onPress={() => choose(p)} />
         ))}
         {preset && (
           <Card>
@@ -89,12 +85,10 @@ export default function AiScreen() {
             {preset.id === "custom" || preset.provider === "openai" ? <Field label="API address" value={baseUrl} onChangeText={setBaseUrl} placeholder="https://api.example.com/v1" autoCapitalize="none" autoCorrect={false} keyboardType="url" /> : null}
             <Field label="Model" value={model} onChangeText={setModel} autoCapitalize="none" autoCorrect={false} />
             <Field label="API key (paste it here)" value={apiKey} onChangeText={setApiKey} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="off" textContentType="none" placeholder={status?.connected ? "Leave empty to keep the saved key" : ""} />
-            <Button label="Connect" onPress={connect} busy={busy} disabled={!model.trim() || (!apiKey.trim() && !status?.connected)} />
           </Card>
         )}
         <ErrorText>{msg && !msg.ok ? msg.text : null}</ErrorText>
         {msg?.ok ? <Text style={{ color: colors.ok }}>{msg.text}</Text> : null}
-      </View>
-    </ScrollView>
+    </SetupPage>
   );
 }

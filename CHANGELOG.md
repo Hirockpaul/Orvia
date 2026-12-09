@@ -4,7 +4,7 @@
 
 **Phone app look and feel**
 - New look: warm charcoal (#1f1e1d), one sage accent (#b6c4aa) with clay orange (#d97757) as a small highlight, a sage status card in Chat, floating pill tab bar with icons, grouped rows with hairlines, round status marks, a progress ring and PC status strip in Chat, a coloured icon for each kind of action (shown in Chat, Approvals and History), skeleton placeholders while lists load, press feedback.
-- Four tabs (Chat, Approvals, History, My PCs). Pair and AI are pages opened from My PCs, with a back arrow.
+- Four tabs (Chat, Approvals, History, My PCs). Pair and AI are pages opened from My PCs, with a back arrow, a big headline, and the main button pinned at the bottom; AI providers are selectable cards.
 - First-run help: a "Pair a PC" empty state and tap-to-use example requests in Chat. Plain empty states elsewhere.
 - Chat scrolls to the newest request so its Approve, Reject and Run buttons are in view. Disconnected PCs no longer clutter My PCs. The "saved but cannot share" notice is inline text, not an alert.
 - Type: system fonts, one type scale, button and tab text capped at 1.3x / 1.2x the user's font size.
