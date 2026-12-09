@@ -13,7 +13,8 @@ export function Button({ label, onPress, busy, kind = "primary", disabled }: { l
   const off = busy || disabled;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!off, busy: !!busy }} disabled={off} onPress={onPress}
-      style={[s.btn, kind === "ghost" && s.btnGhost, kind === "danger" && s.btnDanger, off && { opacity: 0.5 }]}>
+      android_ripple={{ color: "#ffffff22" }}
+      style={({ pressed }) => [s.btn, kind === "ghost" && s.btnGhost, kind === "danger" && s.btnDanger, off && { opacity: 0.5 }, pressed && !off && { transform: [{ scale: 0.97 }], opacity: 0.9 }]}>
       {busy ? <ActivityIndicator color="#fff" /> : <Text style={[s.btnText, kind === "ghost" && { color: colors.accent }]}>{label}</Text>}
     </Pressable>
   );

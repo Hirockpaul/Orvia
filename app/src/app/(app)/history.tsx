@@ -37,7 +37,7 @@ export default function History() {
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
         ListEmptyComponent={items === null && !error ? <Dim>Loading…</Dim> : <Card><Text style={{ color: colors.text, fontWeight: "600" }}>Nothing yet</Text><Dim>Things you ask Orvia to do show up here.</Dim></Card>}
         renderItem={({ item: t }) => (
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: open === t.id }} onPress={() => setOpen(open === t.id ? null : t.id)}>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: open === t.id }} onPress={() => setOpen(open === t.id ? null : t.id)} style={({ pressed }) => pressed && { opacity: 0.8 }}>
             <Card>
               <Text style={{ color: colors.text, fontWeight: "600" }} numberOfLines={open === t.id ? undefined : 2}>{t.goal}</Text>
               <Text style={{ color: tone[statusTone(t.status)], fontSize: 12 }}>{TASK_LABEL[t.status]} · {ago(t.createdAt)}</Text>
