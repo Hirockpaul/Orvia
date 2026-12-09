@@ -3,7 +3,7 @@ import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import Svg, { Circle } from "react-native-svg";
 import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 
-export const colors = { bg: "#000000", card: "#111317", border: "#23262d", text: "#e8eaf0", dim: "#9aa3b2", accent: "#2fb676", onAccent: "#04140c", danger: "#ff5b6e", ok: "#2fb676", warn: "#f5b04c", blue: "#4f8cff", orange: "#f0642f", purple: "#a77bf0", dangerBg: "#3a1d22" };
+export const colors = { bg: "#000000", card: "#111317", border: "#23262d", text: "#e8eaf0", dim: "#9aa3b2", accent: "#b6c4aa", onAccent: "#161a12", sageDeep: "#3d4836", sageTrack: "#9fae93", orangeOnSage: "#a8430c", danger: "#ff5b6e", ok: "#b6c4aa", warn: "#e8702a", blue: "#4f8cff", orange: "#e8702a", gold: "#d6b25e", purple: "#a77bf0", dangerBg: "#3a1d22" };
 
 /** Type scale. System fonts only (SF Pro / Roboto): they are what quality native apps use and they follow the user's font-size setting. */
 export const type = { title: 26, body: 16, caption: 13, label: 12 } as const;
@@ -28,16 +28,16 @@ export function Button({ label, onPress, busy, kind = "primary", disabled }: { l
 }
 
 /** Progress ring (done / total) with the percentage in the middle. */
-export function Ring({ done, total, size = 52 }: { done: number; total: number; size?: number }) {
+export function Ring({ done, total, size = 52, track = colors.border, color = colors.ok, textColor = colors.text }: { done: number; total: number; size?: number; track?: string; color?: string; textColor?: string }) {
   const stroke = 5, r = (size - stroke) / 2, c = 2 * Math.PI * r;
   const pct = total > 0 ? Math.min(1, done / total) : 0;
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel={`${done} of ${total} done`} style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
       <Svg width={size} height={size} style={{ position: "absolute", transform: [{ rotate: "-90deg" }] }}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.border} strokeWidth={stroke} fill="none" />
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.ok} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={`${c * pct} ${c}`} />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={track} strokeWidth={stroke} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={`${c * pct} ${c}`} />
       </Svg>
-      <Text style={{ color: colors.text, fontSize: 12, fontWeight: "700" }}>{Math.round(pct * 100)}%</Text>
+      <Text style={{ color: textColor, fontSize: 12, fontWeight: "700" }}>{Math.round(pct * 100)}%</Text>
     </View>
   );
 }

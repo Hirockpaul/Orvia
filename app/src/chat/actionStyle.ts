@@ -6,7 +6,7 @@ const STYLES: Record<string, { icon: ActionIcon; color: string }> = {
   "files.search": { icon: "search", color: colors.blue },
   "files.send": { icon: "document-text", color: colors.blue },
   "files.delete": { icon: "trash", color: colors.orange },
-  "app.close": { icon: "close-circle", color: colors.warn },
+  "app.close": { icon: "close-circle", color: colors.gold },
   "system.lock": { icon: "lock-closed", color: colors.purple },
   "system.shutdown": { icon: "power", color: colors.orange },
   "watch.download": { icon: "eye", color: colors.accent },
