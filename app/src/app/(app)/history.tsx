@@ -44,7 +44,7 @@ export default function History() {
               {open === t.id && (detail?.id === t.id
                 ? <View style={{ gap: 4, marginTop: 4 }}>{detail.steps.map((s) => (
                     <Text key={s.idx} style={{ color: colors.dim, fontSize: 13 }}>
-                      {s.idx + 1}. {describeAction(s.action, s.args)} — {STEP_LABEL[s.status]}{s.status === "failed" ? `: ${stepError(s.result?.error)}` : ""}
+                      {s.idx + 1}. {describeAction(s.action, s.args)} · {STEP_LABEL[s.status]}{s.status === "failed" ? `: ${stepError(s.result?.error)}` : ""}
                     </Text>))}</View>
                 : <Dim>Loading…</Dim>)}
             </Card>
