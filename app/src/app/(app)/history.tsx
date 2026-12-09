@@ -6,7 +6,7 @@ import type { Task, TaskSummary } from "@/api/types";
 import { describeAction, STEP_LABEL, stepError, TASK_LABEL } from "@/chat/describe";
 import { ago, statusTone } from "@/history/model";
 import { useSession } from "@/state/session";
-import { Card, colors, Dim, ErrorText, Screen, SkeletonList } from "@/ui";
+import { Card, colors, Dim, ErrorText, Row, Screen, SkeletonList, StatusMark } from "@/ui";
 
 const tone = { ok: colors.ok, warn: colors.warn, bad: colors.danger, dim: colors.dim } as const;
 
@@ -33,21 +33,26 @@ export default function History() {
     <Screen>
       <ErrorText>{error}</ErrorText>
       <FlatList
-        data={items ?? []} keyExtractor={(t) => t.id} contentContainerStyle={{ gap: 10 }}
+        data={items ?? []} keyExtractor={(t) => t.id}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
         ListEmptyComponent={items === null && !error ? <SkeletonList /> : <Card><Text style={{ color: colors.text, fontWeight: "600" }}>Nothing yet</Text><Dim>Things you ask Orvia to do show up here.</Dim></Card>}
-        renderItem={({ item: t }) => (
+        renderItem={({ item: t, index }) => (
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: open === t.id }} onPress={() => setOpen(open === t.id ? null : t.id)} style={({ pressed }) => pressed && { opacity: 0.8 }}>
-            <Card>
-              <Text style={{ color: colors.text, fontWeight: "600" }} numberOfLines={open === t.id ? undefined : 2}>{t.goal}</Text>
-              <Text style={{ color: tone[statusTone(t.status)], fontSize: 12 }}>{TASK_LABEL[t.status]} · {ago(t.createdAt)}</Text>
+            <Row first={index === 0} last={index === (items?.length ?? 0) - 1}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={{ color: colors.text, fontWeight: "600" }} numberOfLines={open === t.id ? undefined : 2}>{t.goal}</Text>
+                  <Text style={{ color: tone[statusTone(t.status)], fontSize: 12 }}>{TASK_LABEL[t.status]} · {ago(t.createdAt)}</Text>
+                </View>
+                <StatusMark tone={statusTone(t.status)} label={TASK_LABEL[t.status]} />
+              </View>
               {open === t.id && (detail?.id === t.id
                 ? <View style={{ gap: 4, marginTop: 4 }}>{detail.steps.map((s) => (
                     <Text key={s.idx} style={{ color: colors.dim, fontSize: 13 }}>
                       {s.idx + 1}. {describeAction(s.action, s.args)} · {STEP_LABEL[s.status]}{s.status === "failed" ? `: ${stepError(s.result?.error)}` : ""}
                     </Text>))}</View>
                 : <Dim>Loading…</Dim>)}
-            </Card>
+            </Row>
           </Pressable>
         )}
       />

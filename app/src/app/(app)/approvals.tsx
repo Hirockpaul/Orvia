@@ -6,7 +6,7 @@ import type { Approval } from "@/api/types";
 import { active, decideError, needsExtraConfirm, timeLeft } from "@/approvals/model";
 import { confirmAction } from "@/confirm";
 import { useSession } from "@/state/session";
-import { Button, Card, colors, Dim, ErrorText, Screen, SkeletonList } from "@/ui";
+import { Button, Card, colors, Dim, ErrorText, Row, Screen, SkeletonList } from "@/ui";
 
 export default function Approvals() {
   const { api } = useSession();
@@ -41,18 +41,18 @@ export default function Approvals() {
     <Screen>
       <ErrorText>{error}</ErrorText>
       <FlatList
-        data={list} keyExtractor={(a) => a.id} contentContainerStyle={{ gap: 10 }}
+        data={list} keyExtractor={(a) => a.id}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
         ListEmptyComponent={items === null && !error ? <SkeletonList /> : <Card><Text style={{ color: colors.text, fontWeight: "600" }}>Nothing waiting for you</Text><Dim>When a task needs your OK, it shows up here.</Dim></Card>}
-        renderItem={({ item: a }) => (
-          <Card>
+        renderItem={({ item: a, index }) => (
+          <Row first={index === 0} last={index === list.length - 1}>
             <Text style={{ color: a.id === focus ? colors.accent : colors.dim, fontSize: 12 }}>{a.id === focus ? "From your notification · " : ""}{timeLeft(a, now)}</Text>
             <Text style={{ color: colors.text, fontSize: 17, fontWeight: "600" }}>{a.card}</Text>
             <View style={{ flexDirection: "row", gap: 10 }}>
               <View style={{ flex: 1 }}><Button label="Allow" busy={busyId === a.id} disabled={busyId !== null} onPress={() => allow(a)} /></View>
               <View style={{ flex: 1 }}><Button kind="ghost" label="Deny" disabled={busyId !== null} onPress={() => void decide(a, "reject")} /></View>
             </View>
-          </Card>
+          </Row>
         )}
       />
     </Screen>

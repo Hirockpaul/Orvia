@@ -1,7 +1,8 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef, type ReactNode } from "react";
 import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 
-export const colors = { bg: "#0f1115", card: "#1a1d24", border: "#2a2f3a", text: "#e8eaf0", dim: "#9aa3b2", accent: "#5b8cff", danger: "#ff5b6e", ok: "#3ecf8e", warn: "#f5b04c", dangerBg: "#3a1d22" };
+export const colors = { bg: "#000000", card: "#111317", border: "#23262d", text: "#e8eaf0", dim: "#9aa3b2", accent: "#5b8cff", danger: "#ff5b6e", ok: "#3ecf8e", warn: "#f5b04c", dangerBg: "#3a1d22" };
 
 export function Screen({ children }: { children: ReactNode }) { return <View style={s.screen}>{children}</View>; }
 export function Title({ children }: { children: ReactNode }) { return <Text style={s.title} accessibilityRole="header">{children}</Text>; }
@@ -17,6 +18,26 @@ export function Button({ label, onPress, busy, kind = "primary", disabled }: { l
       style={({ pressed }) => [s.btn, kind === "ghost" && s.btnGhost, kind === "danger" && s.btnDanger, off && { opacity: 0.5 }, pressed && !off && { transform: [{ scale: 0.97 }], opacity: 0.9 }]}>
       {busy ? <ActivityIndicator color="#fff" /> : <Text style={[s.btnText, kind === "ghost" && { color: colors.accent }]}>{label}</Text>}
     </Pressable>
+  );
+}
+
+/** A row in a grouped list: the first and last rows round the panel's corners, hairlines separate the rest. */
+export function Row({ children, first, last }: { children: ReactNode; first?: boolean; last?: boolean }) {
+  return (
+    <View style={[s.row, first && s.rowFirst, last && s.rowLast, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+      {children}
+    </View>
+  );
+}
+
+const MARKS = { ok: ["checkmark", colors.ok], warn: ["ellipsis-horizontal", colors.warn], bad: ["close", colors.danger], dim: ["remove", colors.dim] } as const;
+/** Round status mark for a task or step: tick, dots, cross or dash. The label is for screen readers. */
+export function StatusMark({ tone, label }: { tone: keyof typeof MARKS; label: string }) {
+  const [name, color] = MARKS[tone];
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={label} style={[s.mark, { borderColor: color }]}>
+      <Ionicons name={name} size={16} color={color} />
+    </View>
   );
 }
 
@@ -58,6 +79,10 @@ const s = StyleSheet.create({
   dim: { color: colors.dim, fontSize: 14, lineHeight: 20 },
   error: { color: colors.danger, fontSize: 14 },
   card: { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 14, padding: 14, gap: 8 },
+  row: { backgroundColor: colors.card, paddingHorizontal: 14, paddingVertical: 12, gap: 4, minHeight: 44 },
+  rowFirst: { borderTopLeftRadius: 14, borderTopRightRadius: 14 },
+  rowLast: { borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
+  mark: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
   label: { color: colors.dim, fontSize: 13 },
   input: { color: colors.text, backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, fontSize: 16 },
   btn: { backgroundColor: colors.accent, borderRadius: 10, paddingVertical: 13, alignItems: "center", minHeight: 46, justifyContent: "center" },
