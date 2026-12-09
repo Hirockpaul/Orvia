@@ -265,7 +265,9 @@ describe("task routes", () => {
     expect((await run(id)).statusCode).toBe(409);
     expect((await app.inject({ method: "GET", url: `/tasks/${id}`, headers: h(other) })).statusCode).toBe(404);
     expect((await app.inject({ method: "POST", url: `/tasks/${id}/stop`, headers: h(other) })).statusCode).toBe(409);
-    expect((await app.inject({ method: "GET", url: "/tasks", headers: h(token) })).json().items.length).toBeGreaterThan(0);
+    const listed = (await app.inject({ method: "GET", url: "/tasks", headers: h(token) })).json().items;
+    expect(listed.length).toBeGreaterThan(0);
+    expect(listed.find((t: { id: string }) => t.id === id).first_action).toBe("files.search");   // the phone draws an icon from this
     expect((await app.inject({ method: "GET", url: "/tasks", headers: h(other) })).json().items).toEqual([]);
   });
 

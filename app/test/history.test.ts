@@ -11,6 +11,10 @@ describe("parseTasks", () => {
     for (const bad of [null, 3, row({ id: "x" }), row({ pc_id: null }), row({ goal: 5 }), row({ status: "hacked" }), row({ created_at: "never" })]) expect(parseTasks([bad])).toEqual([]);
     expect(parseTasks("nope")).toEqual([]);
   });
+  it("keeps only a plain action name as the first action", () => {
+    expect(parseTasks([row({ first_action: "files.search" })])[0]!.firstAction).toBe("files.search");
+    for (const bad of [undefined, null, 5, "rm -rf /", "<b>x</b>", "a".repeat(80)]) expect(parseTasks([row({ first_action: bad })])[0]!.firstAction).toBeNull();
+  });
   it("caps long goals", () => { expect(parseTasks([row({ goal: "g".repeat(900) })])[0]!.goal).toHaveLength(200); });
 });
 

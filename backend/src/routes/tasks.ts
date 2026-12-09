@@ -12,7 +12,7 @@ export const taskRoutes: FastifyPluginAsync<{ pool: Pool; executor: Executor; ra
 
   app.get("/tasks", { ...readLimit, onRequest: [app.authenticate] }, async (req) => {
     const { rows } = await pool.query(
-      "SELECT id, pc_id, goal_text AS goal, status, created_at FROM tasks WHERE user_id=$1 ORDER BY created_at DESC LIMIT 20", [req.user.sub]);
+      "SELECT id, pc_id, goal_text AS goal, status, created_at, (SELECT s.action FROM task_steps s WHERE s.task_id=tasks.id ORDER BY s.idx LIMIT 1) AS first_action FROM tasks WHERE user_id=$1 ORDER BY created_at DESC LIMIT 20", [req.user.sub]);
     return { items: rows };
   });
 

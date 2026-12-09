@@ -7,10 +7,11 @@ export function parseTasks(raw: unknown): TaskSummary[] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((r) => {
     if (!r || typeof r !== "object") return [];
-    const { id, pc_id, goal, status, created_at } = r as Record<string, unknown>;
+    const { id, pc_id, goal, status, created_at, first_action } = r as Record<string, unknown>;
     const at = typeof created_at === "string" ? Date.parse(created_at) : NaN;
     if (!isUuid(id) || !isUuid(pc_id) || typeof goal !== "string" || !STATUSES.includes(status as TaskStatus) || Number.isNaN(at)) return [];
-    return [{ id, pcId: pc_id, goal: goal.slice(0, 200), status: status as TaskStatus, createdAt: at }];
+    const firstAction = typeof first_action === "string" && /^[a-z]+\.[a-z]+$/.test(first_action) ? first_action : null;   // only a plain action name
+    return [{ id, pcId: pc_id, goal: goal.slice(0, 200), status: status as TaskStatus, createdAt: at, firstAction }];
   });
 }
 

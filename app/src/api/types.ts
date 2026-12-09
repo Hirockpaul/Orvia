@@ -39,4 +39,4 @@ export interface Task { id: string; pc_id: string; goal: string; status: TaskSta
 export interface Approval { id: string; pcId: string; action: string; card: string; expiresAt: number }
 
 /** One row of the task history list. `goal` is the user's own words. */
-export interface TaskSummary { id: string; pcId: string; goal: string; status: TaskStatus; createdAt: number }
+export interface TaskSummary { id: string; pcId: string; goal: string; status: TaskStatus; createdAt: number; firstAction: string | null }
