@@ -19,7 +19,21 @@ An Android app plus a Windows PC connector. Instead of mirroring your screen, yo
 Core features: **tell the goal**, **approve from phone**, **tell me when it's done**.
 
 ## Status
-Backend, PC connector (C#) and phone app are built and tested on Linux; see [WORKFLOW.md](WORKFLOW.md) for each step. **Not yet run:** the phone app on a real phone, and the Windows tray UI / real pairing on a real desktop (the installer and the Windows Service do run for real in CI on every push). Target **v0.1**: QR pairing + owner "Allow", file search/send, lock/shutdown/close app, approvals, push, "tell me when" watcher, AI planner (bring your own key).
+**v0.1.0 (pre-release).** Everything below is built and tested (379 backend, 257 connector and 120 app tests, an end-to-end run with the real backend and the real C# connector, and a real Windows CI runner for the installer, service and connector tests):
+
+- QR pairing with a single-use code and an owner "Allow" on the PC; device keys made on the PC
+- find and send files (approved folders only, path traversal and links refused), "tell me when a download finishes"
+- lock, shut down, close an app, move one file to the Recycle Bin, all behind approval on the phone
+- AI planner with your own key (Gemini, Groq, OpenRouter, OpenAI, Claude or any OpenAI-compatible API); the AI can only pick from a fixed list of actions
+- approvals, push, history, a Stop button, an audit log, account deletion
+
+**Verified for real:** a real AI call (Groq) planning "send me my resume", and your real file delivered byte-for-byte (SHA-256 checked) from an approved folder, through the real backend and connector on Linux.
+
+**Not yet verified (be honest with yourself before trusting it):** the app on a real phone and the camera QR scan; push (needs Firebase); the Windows tray UI, a real pairing and real lock/shutdown on a desktop; the installer is unsigned. System actions are dry-run on non-Windows. Details and the list of known gaps: [SECURITY.md](SECURITY.md), [WORKFLOW.md](WORKFLOW.md).
+
+**Try it:** `./test-all.sh` runs everything (needs Docker and the .NET 8 SDK). Dev server: `cd backend && npm run db:up && npm run migrate && npm run dev`. Android build: [app/BUILD.md](app/BUILD.md). Windows install: [deploy/windows/README.md](deploy/windows/README.md). Server deploy: [deploy/server/README.md](deploy/server/README.md).
+
+**Contributing:** fork, branch, open a pull request to `main`. Read [AGENTS.md](AGENTS.md) first: the hard safety rules (no free-form command execution, risk level on every action, permissions checked twice) are not negotiable.
 
 ## See it
 A 32-second run of the real flow: sign in → "find my resume" → plan → results → "lock my pc" needs **Approve** → "shut down in 10 minutes" → **Reject** → History. [Watch the video](docs/orvia-demo.mp4).
@@ -84,4 +98,4 @@ Open http://localhost:8099. Public link (dev): https://hirock.themidst.xyz via
 v0.1 core → v0.2 print/scan/copy, clipboard, app scripting → v0.3 screen control → v1.0 security review, signed installer, Play Store.
 
 ## License
-TBD.
+Not chosen yet. Until the owner adds a LICENSE file, all rights are reserved: you may read the code, but it is not licensed for reuse. Contributors: by opening a pull request you agree the owner may license your contribution under the license they choose.
