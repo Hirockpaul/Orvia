@@ -1,9 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import Svg, { Circle } from "react-native-svg";
 import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 
-export const colors = { bg: "#000000", card: "#111317", border: "#23262d", text: "#e8eaf0", dim: "#9aa3b2", accent: "#2fb676", onAccent: "#04140c", danger: "#ff5b6e", ok: "#2fb676", warn: "#f5b04c", dangerBg: "#3a1d22" };
+export const colors = { bg: "#000000", card: "#111317", border: "#23262d", text: "#e8eaf0", dim: "#9aa3b2", accent: "#2fb676", onAccent: "#04140c", danger: "#ff5b6e", ok: "#2fb676", warn: "#f5b04c", blue: "#4f8cff", orange: "#f0642f", purple: "#a77bf0", dangerBg: "#3a1d22" };
 
 export function Screen({ children }: { children: ReactNode }) { return <View style={s.screen}>{children}</View>; }
 export function Title({ children }: { children: ReactNode }) { return <Text style={s.title} accessibilityRole="header">{children}</Text>; }
@@ -46,15 +46,21 @@ export function Row({ children, first, last }: { children: ReactNode; first?: bo
   );
 }
 
-const MARKS = { ok: ["checkmark", colors.ok], warn: ["ellipsis-horizontal", colors.warn], bad: ["close", colors.danger], dim: ["remove", colors.dim] } as const;
-/** Round status mark for a task or step: tick, dots, cross or dash. The label is for screen readers. */
+const MARKS = { ok: ["checkmark", colors.ok], warn: ["ellipsis-horizontal", colors.warn], bad: ["close", colors.orange], dim: ["remove", colors.dim] } as const;
+/** Round status mark for a task or step: a filled circle with a tick, dots or cross, or an outline when nothing has happened yet. The label is for screen readers. */
 export function StatusMark({ tone, label }: { tone: keyof typeof MARKS; label: string }) {
   const [name, color] = MARKS[tone];
+  const filled = tone !== "dim";
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={label} style={[s.mark, { borderColor: color }]}>
-      <Ionicons name={name} size={16} color={color} />
+    <View accessible accessibilityRole="image" accessibilityLabel={label} style={[s.mark, { borderColor: color }, filled && { backgroundColor: color }]}>
+      <Ionicons name={name} size={17} color={filled ? colors.onAccent : color} />
     </View>
   );
+}
+
+/** Coloured icon that leads a row, so kinds of action are told apart at a glance. */
+export function LeadIcon({ name, color }: { name: ComponentProps<typeof Ionicons>["name"]; color: string }) {
+  return <View style={{ width: 28, alignItems: "center" }}><Ionicons name={name} size={22} color={color} /></View>;
 }
 
 /** Placeholder rows shaped like the cards that will replace them. Pulses on the native driver. */
@@ -98,7 +104,7 @@ const s = StyleSheet.create({
   row: { backgroundColor: colors.card, paddingHorizontal: 14, paddingVertical: 12, gap: 4, minHeight: 44 },
   rowFirst: { borderTopLeftRadius: 14, borderTopRightRadius: 14 },
   rowLast: { borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
-  mark: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
+  mark: { width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
   label: { color: colors.dim, fontSize: 13 },
   input: { color: colors.text, backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, fontSize: 16 },
   btn: { backgroundColor: colors.accent, borderRadius: 10, paddingVertical: 13, alignItems: "center", minHeight: 46, justifyContent: "center" },

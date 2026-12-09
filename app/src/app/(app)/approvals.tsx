@@ -4,9 +4,10 @@ import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { describeError } from "@/api/errors";
 import type { Approval } from "@/api/types";
 import { active, decideError, needsExtraConfirm, timeLeft } from "@/approvals/model";
+import { actionStyle } from "@/chat/actionStyle";
 import { confirmAction } from "@/confirm";
 import { useSession } from "@/state/session";
-import { Button, Card, colors, Dim, ErrorText, Row, Screen, SkeletonList } from "@/ui";
+import { Button, Card, colors, Dim, ErrorText, LeadIcon, Row, Screen, SkeletonList } from "@/ui";
 
 export default function Approvals() {
   const { api } = useSession();
@@ -47,7 +48,10 @@ export default function Approvals() {
         renderItem={({ item: a, index }) => (
           <Row first={index === 0} last={index === list.length - 1}>
             <Text style={{ color: a.id === focus ? colors.accent : colors.dim, fontSize: 12 }}>{a.id === focus ? "From your notification · " : ""}{timeLeft(a, now)}</Text>
-            <Text style={{ color: colors.text, fontSize: 17, fontWeight: "600" }}>{a.card}</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <LeadIcon name={actionStyle(a.action).icon} color={actionStyle(a.action).color} />
+              <Text style={{ color: colors.text, fontSize: 17, fontWeight: "600", flex: 1 }}>{a.card}</Text>
+            </View>
             <View style={{ flexDirection: "row", gap: 10 }}>
               <View style={{ flex: 1 }}><Button label="Allow" busy={busyId === a.id} disabled={busyId !== null} onPress={() => allow(a)} /></View>
               <View style={{ flex: 1 }}><Button kind="ghost" label="Deny" disabled={busyId !== null} onPress={() => void decide(a, "reject")} /></View>

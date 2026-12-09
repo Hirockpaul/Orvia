@@ -5,10 +5,11 @@ import { notice } from "@/confirm";
 import { describeError, describePlanError } from "@/api/errors";
 import type { Pc, PlanResponse, Task } from "@/api/types";
 import { denyReason, describeAction, foundFiles, isTerminal, readyFile, riskLabel, STEP_LABEL, stepError, TASK_LABEL } from "@/chat/describe";
+import { actionStyle } from "@/chat/actionStyle";
 import { saveAndShare } from "@/chat/download";
 import { followTask } from "@/chat/poll";
 import { useSession } from "@/state/session";
-import { Button, Card, colors, Dim, ErrorText, Field, Ring, StatusMark } from "@/ui";
+import { Button, Card, colors, Dim, ErrorText, Field, LeadIcon, Ring, StatusMark } from "@/ui";
 
 interface Turn { id: number; goal: string; phase: "planning" | "planned" | "running" | "ended" | "error"; plan?: PlanResponse; task?: Task; error?: string }
 let nextId = 1;
@@ -114,6 +115,7 @@ export default function Chat() {
                   return (
                     <View key={s.idx} style={{ gap: 3, paddingVertical: 4 }}>
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                        <LeadIcon name={actionStyle(s.action).icon} color={actionStyle(s.action).color} />
                         <Text style={{ color: colors.text, flex: 1 }}>{s.idx + 1}. {describeAction(s.action, s.args)}</Text>
                         <StatusMark tone={live ? (live.status === "done" ? "ok" : live.status === "failed" || live.status === "blocked" ? "bad" : live.status === "pending" ? "dim" : "warn") : rl.tone} label={live ? STEP_LABEL[live.status] : rl.text} />
                       </View>

@@ -15,7 +15,7 @@ export function FloatingTabBar({ state, descriptors, navigateToTab, insets }: Ba
           if ((options as { href?: unknown }).href === null) return null;       // Pair and AI are not tabs
           const focused = state.index === index;
           const label = typeof options.title === "string" ? options.title : route.name;
-          const tint = focused ? colors.text : colors.dim;
+          const tint = focused ? colors.accent : colors.dim;
           return (
             <Pressable
               key={route.key} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: focused }}
