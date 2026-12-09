@@ -3,7 +3,7 @@ import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import Svg, { Circle } from "react-native-svg";
 import { ActivityIndicator, Animated, KeyboardAvoidingView, Platform, ScrollView, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 
-export const colors = { bg: "#1f1e1d", card: "#2a2927", border: "#3b3936", text: "#faf9f5", dim: "#b0aea5", accent: "#b6c4aa", accentTint: "#363a32", onAccent: "#161a12", sageDeep: "#3d4836", sageTrack: "#9fae93", orangeOnSage: "#a8430c", danger: "#e5605f", ok: "#b6c4aa", warn: "#d97757", blue: "#6a9bcc", orange: "#d97757", gold: "#d6b25e", purple: "#a592cf", dangerBg: "#3b2420" };
+export const colors = { bg: "#f6f2e7", card: "#ffffff", border: "#e4dccb", text: "#272324", dim: "#6b6561", accent: "#272324", onAccent: "#ffffff", accentTint: "#f7e2cd", inkSoft: "#cfc8bf", inkTrack: "#4d4648", orangeOnInk: "#f0955f", danger: "#c0392b", ok: "#4e7d45", warn: "#a94a16", blue: "#3f6fb5", orange: "#a94a16", gold: "#9a7414", purple: "#7a5cb0", dangerBg: "#fbe4df" };
 
 /** Type scale. System fonts only (SF Pro / Roboto): they are what quality native apps use and they follow the user's font-size setting. */
 export const type = { display: 34, title: 26, body: 16, caption: 13, label: 12 } as const;
@@ -20,7 +20,7 @@ export function Button({ label, onPress, busy, kind = "primary", disabled }: { l
   const off = busy || disabled;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!off, busy: !!busy }} disabled={off} onPress={onPress}
-      android_ripple={{ color: "#ffffff22" }}
+      android_ripple={{ color: "#00000018" }}
       style={({ pressed }) => [s.btn, kind === "ghost" && s.btnGhost, kind === "danger" && s.btnDanger, off && { opacity: 0.5 }, pressed && !off && { transform: [{ scale: 0.97 }], opacity: 0.9 }]}>
       {busy ? <ActivityIndicator color={kind === "primary" ? colors.onAccent : "#fff"} /> : <Text maxFontSizeMultiplier={CHROME_SCALE} style={[s.btnText, kind === "primary" && { color: colors.onAccent }, kind === "ghost" && { color: colors.text }]}>{label}</Text>}
     </Pressable>
@@ -89,9 +89,9 @@ export function SetupPage({ title, intro, children, footer }: { title: string; i
 export function ChoiceCard({ selected, title, note, onPress }: { selected: boolean; title: string; note?: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={note ? `${title}. ${note}` : title} onPress={onPress}
-      style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 64, padding: 14, borderRadius: 16, borderWidth: 1.5, borderColor: selected ? colors.accent : "transparent", backgroundColor: selected ? colors.accentTint : colors.card }, pressed && { opacity: 0.85 }]}>
-      <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: selected ? colors.accent : colors.dim, alignItems: "center", justifyContent: "center" }}>
-        {selected ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent }} /> : null}
+      style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 64, padding: 14, borderRadius: 16, borderWidth: 1.5, borderColor: selected ? colors.orange : "transparent", backgroundColor: selected ? colors.accentTint : colors.card }, pressed && { opacity: 0.85 }]}>
+      <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: selected ? colors.orange : colors.dim, alignItems: "center", justifyContent: "center" }}>
+        {selected ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.orange }} /> : null}
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ color: colors.text, fontWeight: "600", fontSize: 16 }}>{title}</Text>
@@ -121,7 +121,7 @@ export function SectionHeader({ children }: { children: ReactNode }) {
 /** A tappable settings row. A chevron shows only when the row opens another screen (`pushes`). `destructive` makes it red. */
 export function ActionRow({ label, onPress, pushes, destructive, value, first, last, disabled }: { label: string; onPress: () => void; pushes?: boolean; destructive?: boolean; value?: string; first?: boolean; last?: boolean; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} android_ripple={{ color: "#ffffff14" }} style={({ pressed }) => [pressed && { opacity: 0.75 }, disabled && { opacity: 0.5 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} android_ripple={{ color: "#00000012" }} style={({ pressed }) => [pressed && { opacity: 0.75 }, disabled && { opacity: 0.5 }]}>
       <Row first={first} last={last}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 28 }}>
           <Text style={{ color: destructive ? colors.danger : colors.text, fontSize: 16, flex: 1 }}>{label}</Text>

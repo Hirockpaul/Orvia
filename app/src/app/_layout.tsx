@@ -17,7 +17,7 @@ function Root() {
 }
 
 export default function Layout() {
-  const app = <SessionProvider><StatusBar style="light" /><Root /></SessionProvider>;
+  const app = <SessionProvider><StatusBar style="dark" /><Root /></SessionProvider>;
   // Web preview only: show the app inside a phone frame (a phone UI stretched over a desktop window looks broken).
   if (Platform.OS !== "web") return app;
   return <PhoneFrame>{app}</PhoneFrame>;

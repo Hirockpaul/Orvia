@@ -31,7 +31,7 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
         </View>
         <View style={{ flex: 1 }}>{children}</View>
         <View style={{ height: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg }}>
-          <View style={{ width: 128, height: 5, borderRadius: 3, backgroundColor: "#d9dbe0", opacity: 0.85 }} />
+          <View style={{ width: 128, height: 5, borderRadius: 3, backgroundColor: "#272324", opacity: 0.85 }} />
         </View>
       </View>
     </View>

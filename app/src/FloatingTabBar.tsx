@@ -19,7 +19,7 @@ export function FloatingTabBar({ state, descriptors, navigateToTab, insets }: Ba
             <Pressable
               key={route.key} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: focused }}
               onPress={() => { if (!focused) navigateToTab(route.key); }}
-              style={({ pressed }) => [{ minHeight: 46, minWidth: 64, paddingHorizontal: 12, borderRadius: 25, alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: focused ? colors.border : "transparent" }, pressed && { opacity: 0.8 }]}
+              style={({ pressed }) => [{ minHeight: 46, minWidth: 64, paddingHorizontal: 12, borderRadius: 25, alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: focused ? colors.accentTint : "transparent" }, pressed && { opacity: 0.8 }]}
             >
               {options.tabBarIcon?.({ focused, color: tint, size: 21 })}
               <Text maxFontSizeMultiplier={1.2} style={{ color: tint, fontSize: 11, fontWeight: focused ? "600" : "400" }} numberOfLines={1}>{label}</Text>

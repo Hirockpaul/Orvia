@@ -47,7 +47,7 @@ export default function Approvals() {
         ListEmptyComponent={items === null && !error ? <SkeletonList /> : <EmptyState icon="shield-checkmark-outline" title="Nothing waiting for you" body="When a task needs your OK, it shows up here." />}
         renderItem={({ item: a, index }) => (
           <Row first={index === 0} last={index === list.length - 1}>
-            <Text style={{ color: a.id === focus ? colors.accent : colors.dim, fontSize: 12 }}>{a.id === focus ? "From your notification · " : ""}{timeLeft(a, now)}</Text>
+            <Text style={{ color: a.id === focus ? colors.orange : colors.dim, fontSize: 12 }}>{a.id === focus ? "From your notification · " : ""}{timeLeft(a, now)}</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <LeadIcon name={actionStyle(a.action).icon} color={actionStyle(a.action).color} />
               <Text style={{ color: colors.text, fontSize: 17, fontWeight: "600", flex: 1 }}>{a.card}</Text>

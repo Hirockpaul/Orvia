@@ -92,15 +92,15 @@ export default function Chat() {
           <View accessible accessibilityLabel={`${pc.name} is ${pc.online ? "online" : "offline"}. ${doneCount} of ${turns.length} requests done this session.`} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: pc.online ? colors.accent : colors.card, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 16 }}>
             <View style={{ flex: 1, gap: 4 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: pc.online ? colors.orangeOnSage : colors.dim }} />
-                <Text maxFontSizeMultiplier={1.3} style={{ color: pc.online ? colors.sageDeep : colors.dim, fontSize: 11, fontWeight: "700", letterSpacing: 1.4 }}>{pc.online ? "ONLINE" : "OFFLINE"}</Text>
+                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: pc.online ? colors.orangeOnInk : colors.dim }} />
+                <Text maxFontSizeMultiplier={1.3} style={{ color: pc.online ? colors.inkSoft : colors.dim, fontSize: 11, fontWeight: "700", letterSpacing: 1.4 }}>{pc.online ? "ONLINE" : "OFFLINE"}</Text>
               </View>
               <Text style={{ color: pc.online ? colors.onAccent : colors.text, fontSize: 22, fontWeight: "800" }} numberOfLines={1}>{pc.name}</Text>
-              <Text style={{ color: pc.online ? colors.sageDeep : colors.dim, fontSize: 13 }}>
-                {turns.length ? <>This session · <Text style={{ color: pc.online ? colors.orangeOnSage : colors.orange, fontWeight: "800" }}>{doneCount}</Text> / {turns.length} done</> : "Ready for your first request"}
+              <Text style={{ color: pc.online ? colors.inkSoft : colors.dim, fontSize: 13 }}>
+                {turns.length ? <>This session · <Text style={{ color: pc.online ? colors.orangeOnInk : colors.orange, fontWeight: "800" }}>{doneCount}</Text> / {turns.length} done</> : "Ready for your first request"}
               </Text>
             </View>
-            {turns.length > 0 ? <Ring done={doneCount} total={turns.length} track={pc.online ? colors.sageTrack : colors.border} color={pc.online ? colors.onAccent : colors.ok} textColor={pc.online ? colors.onAccent : colors.text} /> : null}
+            {turns.length > 0 ? <Ring done={doneCount} total={turns.length} track={pc.online ? colors.inkTrack : colors.border} color={pc.online ? colors.onAccent : colors.ok} textColor={pc.online ? colors.onAccent : colors.text} /> : null}
           </View>
         )}
         {pcs && pcs.length === 0 && <EmptyState icon="desktop-outline" title="No PC yet" body="Pair your Windows PC first, then ask Orvia to find a file, lock the PC or watch a download." action={{ label: "Pair a PC", onPress: () => router.navigate("/pair") }} />}
@@ -165,7 +165,7 @@ export default function Chat() {
           </View>
         )}
       />
-      <View style={{ padding: 12, gap: 8, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.card }}>
+      <View style={{ padding: 12, gap: 8, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.bg }}>
         <Field label="What should Orvia do?" value={goal} onChangeText={setGoal} placeholder="e.g. send me my latest resume" maxLength={500} multiline editable={!!pcId} />
         <Button label="Send" onPress={() => void send()} disabled={!goal.trim() || !pcId} />
       </View>
