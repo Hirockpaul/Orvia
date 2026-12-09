@@ -19,8 +19,8 @@ export default function AppTabs() {
       <Tabs.Screen name="approvals" options={{ title: "Approvals" }} />
       <Tabs.Screen name="history" options={{ title: "History" }} />
       <Tabs.Screen name="pcs" options={{ title: "My PCs" }} />
-      <Tabs.Screen name="pair" options={{ title: "Pair" }} />
-      <Tabs.Screen name="ai" options={{ title: "AI" }} />
+      <Tabs.Screen name="pair" options={{ title: "Pair a PC", href: null }} />
+      <Tabs.Screen name="ai" options={{ title: "Connect your AI", href: null }} />
     </Tabs>
     </View>
   );

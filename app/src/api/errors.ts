@@ -22,12 +22,12 @@ export function describeError(e: unknown): string {
 export function describePlanError(e: unknown): string {
   if (!(e instanceof ApiError) || e.code === "signed_out") return describeError(e);
   switch (e.reason) {
-    case "not_configured": return "To handle requests like this, connect your AI in the AI tab. Simple commands such as “lock my pc” work without one.";
+    case "not_configured": return "To handle requests like this, connect your AI (My PCs tab, Connect your AI). Simple commands such as “lock my pc” work without one.";
     case "unsupported_goal": return "I can't do that yet. I can find and send files, lock or shut down the PC, close an app, and tell you when a download finishes.";
     case "invalid_plan": case "invalid_json": case "invented_file_ref": return "I couldn't turn that into a safe list of actions. Try saying it a different way.";
     case "rate_limited": return "Your AI provider says you're out of requests for now. Try again later.";
-    case "provider_error": return "Your AI company refused the request. Open the AI tab and press “Test again” to see why (wrong key or a retired model are the usual causes).";
-    case "timeout": case "bad_response": case "blocked": return "Your AI didn't answer properly. Check it in the AI tab, or try again.";
+    case "provider_error": return "Your AI company refused the request. Open My PCs, then Connect your AI, and press “Test again” to see why (wrong key or a retired model are the usual causes).";
+    case "timeout": case "bad_response": case "blocked": return "Your AI didn't answer properly. Check it under My PCs, Connect your AI, or try again.";
     default: return describeError(e);
   }
 }
