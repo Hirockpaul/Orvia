@@ -1,0 +1,18 @@
+{
+  "tool": "mobile-design-review", "version": 1, "date": "2026-12-09",
+  "designScore": "B", "slopScore": "A",
+  "note": "Scores are from the initial static audit (before fixes). After fixes only FINDING-007 is open (medium), so the high-impact cap no longer applies; a re-run would score about A-.",
+  "categories": { "navigation": "A-", "anatomy": "A-", "typography": "A", "color": "B+", "surfaces": "A", "states": "A-", "interaction": "A-", "forms": "A", "performance": "B+", "copy": "A" },
+  "findings": [
+    { "id": "FINDING-001", "impact": "high", "category": "performance", "summary": "Chat turns rendered by ScrollView-of-map (tell 13)", "status": "fixed" },
+    { "id": "FINDING-002", "impact": "medium", "category": "color", "summary": "Inline hex colours in screens (tell 6)", "status": "fixed" },
+    { "id": "FINDING-003", "impact": "medium", "category": "color", "summary": "userInterfaceStyle light on a dark app", "status": "fixed" },
+    { "id": "FINDING-004", "impact": "medium", "category": "states", "summary": "Plain Loading text instead of skeletons (tell 37)", "status": "fixed" },
+    { "id": "FINDING-005", "impact": "medium", "category": "interaction", "summary": "No press feedback on buttons (tell 35)", "status": "fixed" },
+    { "id": "FINDING-006", "impact": "medium", "category": "anatomy", "summary": "PC selector chips under 44pt (tell 19)", "status": "fixed" },
+    { "id": "FINDING-007", "impact": "medium", "category": "navigation", "summary": "Six tabs; Pair and AI are one-time setup screens. Needs approval-gated restructure (mobile-redesign-app)", "status": "open" },
+    { "id": "FINDING-008", "impact": "polish", "category": "copy", "summary": "Em dashes in visible step text", "status": "fixed" },
+    { "id": "FINDING-009", "impact": "polish", "category": "states", "summary": "notice() uses Alert.alert for information (tell 32)", "status": "open" }
+  ],
+  "unverified": ["keyboard on device", "splash flash", "scroll performance", "1.3x font scale", "Android edge-to-edge insets", "dark status bar on Android", "skeleton animation on device"]
+}
