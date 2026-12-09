@@ -102,7 +102,7 @@ export default function Chat() {
                   return (
                     <View key={s.idx} style={{ gap: 3, paddingVertical: 4 }}>
                       <Text style={{ color: colors.text }}>{s.idx + 1}. {describeAction(s.action, s.args)}</Text>
-                      <Text style={{ color: rl.tone === "ok" ? colors.ok : rl.tone === "bad" ? colors.danger : "#f5b04c", fontSize: 12 }}>
+                      <Text style={{ color: rl.tone === "ok" ? colors.ok : rl.tone === "bad" ? colors.danger : colors.warn, fontSize: 12 }}>
                         {live ? STEP_LABEL[live.status] : rl.text}{s.decision === "deny" ? ` — ${denyReason(s.reason)}` : ""}
                         {live?.status === "failed" || (live?.status === "blocked" && live.result) ? ` — ${stepError(live.result?.error)}` : ""}
                       </Text>

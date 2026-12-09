@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 
-export const colors = { bg: "#0f1115", card: "#1a1d24", border: "#2a2f3a", text: "#e8eaf0", dim: "#9aa3b2", accent: "#5b8cff", danger: "#ff5b6e", ok: "#3ecf8e" };
+export const colors = { bg: "#0f1115", card: "#1a1d24", border: "#2a2f3a", text: "#e8eaf0", dim: "#9aa3b2", accent: "#5b8cff", danger: "#ff5b6e", ok: "#3ecf8e", warn: "#f5b04c", dangerBg: "#3a1d22" };
 
 export function Screen({ children }: { children: ReactNode }) { return <View style={s.screen}>{children}</View>; }
 export function Title({ children }: { children: ReactNode }) { return <Text style={s.title} accessibilityRole="header">{children}</Text>; }

@@ -28,7 +28,7 @@ export function ActiveTaskBar() {
     setStopping(false); await load();
   }
   return (
-    <View accessibilityLiveRegion="polite" style={{ backgroundColor: "#3a1d22", borderBottomWidth: 1, borderBottomColor: colors.danger, paddingHorizontal: 14, paddingVertical: 8, gap: 6 }}>
+    <View accessibilityLiveRegion="polite" style={{ backgroundColor: colors.dangerBg, borderBottomWidth: 1, borderBottomColor: colors.danger, paddingHorizontal: 14, paddingVertical: 8, gap: 6 }}>
       <Text style={{ color: colors.text }} numberOfLines={1}>
         {tasks.length === 1 ? `Running: ${tasks[0]!.goal}` : `${tasks.length} tasks running`}
       </Text>

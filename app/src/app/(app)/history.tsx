@@ -8,7 +8,7 @@ import { ago, statusTone } from "@/history/model";
 import { useSession } from "@/state/session";
 import { Card, colors, Dim, ErrorText, Screen } from "@/ui";
 
-const tone = { ok: colors.ok, warn: "#f5b04c", bad: colors.danger, dim: colors.dim } as const;
+const tone = { ok: colors.ok, warn: colors.warn, bad: colors.danger, dim: colors.dim } as const;
 
 export default function History() {
   const { api } = useSession();
