@@ -1,7 +1,6 @@
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, View } from "react-native";
-import { notice } from "@/confirm";
 import { describeError, describePlanError } from "@/api/errors";
 import type { Pc, PlanResponse, Task } from "@/api/types";
 import { denyReason, describeAction, foundFiles, isTerminal, readyFile, riskLabel, STEP_LABEL, stepError, TASK_LABEL } from "@/chat/describe";
@@ -9,21 +8,28 @@ import { actionStyle } from "@/chat/actionStyle";
 import { saveAndShare } from "@/chat/download";
 import { followTask } from "@/chat/poll";
 import { useSession } from "@/state/session";
-import { Button, Card, colors, Dim, ErrorText, Field, LeadIcon, Ring, StatusMark } from "@/ui";
+import { Button, Card, colors, Dim, ErrorText, EmptyState, Field, LeadIcon, Ring, StatusMark } from "@/ui";
 
-interface Turn { id: number; goal: string; phase: "planning" | "planned" | "running" | "ended" | "error"; plan?: PlanResponse; task?: Task; error?: string }
+interface Turn { id: number; goal: string; phase: "planning" | "planned" | "running" | "ended" | "error"; plan?: PlanResponse; task?: Task; error?: string; note?: string }
 let nextId = 1;
 
 export default function Chat() {
   const { api } = useSession();
+  const router = useRouter();
   const [pcs, setPcs] = useState<Pc[] | null>(null);
   const [pcId, setPcId] = useState<string | null>(null);
   const [goal, setGoal] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const aborts = useRef(new Map<number, AbortController>());
+  const listRef = useRef<FlatList<Turn>>(null);
 
   useEffect(() => () => aborts.current.forEach((a) => a.abort()), []);
+
+  // Keep the newest request in view (its Approve / Reject / Run buttons are at the bottom of its card).
+  const last = turns[turns.length - 1];
+  const lastKey = `${turns.length}:${last?.phase}:${last?.task?.status}:${last?.task?.steps.map((s) => s.status).join(",")}`;
+  useEffect(() => { if (turns.length) { const t = setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 80); return () => clearTimeout(t); } }, [lastKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useFocusEffect(useCallback(() => {
     api.listPcs().then((l) => {
@@ -70,7 +76,7 @@ export default function Chat() {
   }
 
   async function download(t: Turn, transferId: string, name: string) {
-    try { if ((await saveAndShare(api as never, transferId, name)) === "saved_only") notice("Saved", "The file is saved in the app, but this phone has no share option."); }
+    try { if ((await saveAndShare(api as never, transferId, name)) === "saved_only") patch(t.id, { note: "The file is saved in the app, but this phone has no share option." }); }
     catch (e) { patch(t.id, { error: describeError(e) }); }
   }
 
@@ -79,7 +85,7 @@ export default function Chat() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
       <FlatList
-        data={turns} keyExtractor={(t) => String(t.id)} contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled"
+        ref={listRef} data={turns} keyExtractor={(t) => String(t.id)} contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled"
         ListHeaderComponent={<View style={{ gap: 14 }}>
         <ErrorText>{loadError}</ErrorText>
         {pc && (
@@ -91,14 +97,23 @@ export default function Chat() {
             </View>
           </View>
         )}
-        {pcs && pcs.length === 0 && <Card><Text style={{ color: colors.text, fontWeight: "600" }}>No PC yet</Text><Dim>Go to My PCs and press Pair a PC first.</Dim></Card>}
+        {pcs && pcs.length === 0 && <EmptyState icon="desktop-outline" title="No PC yet" body="Pair your Windows PC first, then ask Orvia to find a file, lock the PC or watch a download." action={{ label: "Pair a PC", onPress: () => router.navigate("/pair") }} />}
         {pcs && pcs.length > 1 && (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {pcs.map((p) => <Pressable key={p.id} accessibilityRole="radio" accessibilityState={{ selected: p.id === pcId }} onPress={() => setPcId(p.id)} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: p.id === pcId ? colors.accent : colors.border }}><Text style={{ color: p.id === pcId ? colors.accent : colors.dim }}>{p.name}{p.online ? "" : " (offline)"}</Text></Pressable>)}
           </View>
         )}
         {pc && !pc.online && <Dim>{pc.name} is offline. You can plan now, but nothing runs until it's back.</Dim>}
-        {turns.length === 0 && pcId && <Dim>Tell Orvia what to do on {pc?.name ?? "your PC"}. For example: “send me my latest resume”, “lock my pc”, or “tell me when the download finishes”.</Dim>}
+        {turns.length === 0 && pcId && (
+          <View style={{ gap: 8 }}>
+            <Dim>Tell Orvia what to do on {pc?.name ?? "your PC"}, or tap an example:</Dim>
+            {["Send me my latest resume", "Lock my PC", "Tell me when the download finishes"].map((ex) => (
+              <Pressable key={ex} accessibilityRole="button" accessibilityLabel={`Use example: ${ex}`} onPress={() => setGoal(ex)} style={({ pressed }) => [{ minHeight: 44, justifyContent: "center", paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.card }, pressed && { opacity: 0.8 }]}>
+                <Text style={{ color: colors.text }}>{ex}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
         </View>}
         renderItem={({ item: t }) => (
           <View style={{ gap: 8 }}>
@@ -140,6 +155,7 @@ export default function Chat() {
               </Card>
             )}
             <ErrorText>{t.error}</ErrorText>
+            {t.note ? <Dim>{t.note}</Dim> : null}
           </View>
         )}
       />

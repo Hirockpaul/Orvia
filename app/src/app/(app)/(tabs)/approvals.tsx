@@ -7,7 +7,7 @@ import { active, decideError, needsExtraConfirm, timeLeft } from "@/approvals/mo
 import { actionStyle } from "@/chat/actionStyle";
 import { confirmAction } from "@/confirm";
 import { useSession } from "@/state/session";
-import { Button, Card, colors, Dim, ErrorText, LeadIcon, Row, Screen, SkeletonList } from "@/ui";
+import { Button, Card, colors, Dim, ErrorText, LeadIcon, Row, Screen, SkeletonList, EmptyState } from "@/ui";
 
 export default function Approvals() {
   const { api } = useSession();
@@ -44,7 +44,7 @@ export default function Approvals() {
       <FlatList
         data={list} keyExtractor={(a) => a.id}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
-        ListEmptyComponent={items === null && !error ? <SkeletonList /> : <Card><Text style={{ color: colors.text, fontWeight: "600" }}>Nothing waiting for you</Text><Dim>When a task needs your OK, it shows up here.</Dim></Card>}
+        ListEmptyComponent={items === null && !error ? <SkeletonList /> : <EmptyState icon="shield-checkmark-outline" title="Nothing waiting for you" body="When a task needs your OK, it shows up here." />}
         renderItem={({ item: a, index }) => (
           <Row first={index === 0} last={index === list.length - 1}>
             <Text style={{ color: a.id === focus ? colors.accent : colors.dim, fontSize: 12 }}>{a.id === focus ? "From your notification · " : ""}{timeLeft(a, now)}</Text>

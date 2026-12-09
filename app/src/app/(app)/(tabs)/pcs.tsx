@@ -5,7 +5,7 @@ import { confirmAction } from "@/confirm";
 import { describeError } from "@/api/errors";
 import type { Pc } from "@/api/types";
 import { useSession } from "@/state/session";
-import { ActionRow, Button, Card, colors, Dim, ErrorText, Field, Row, Screen, SectionHeader, SkeletonList } from "@/ui";
+import { ActionRow, Button, Card, colors, Dim, ErrorText, Field, Row, Screen, SectionHeader, SkeletonList, EmptyState } from "@/ui";
 
 export default function Pcs() {
   const { api, signOut, deleteAccount } = useSession();
@@ -36,11 +36,12 @@ export default function Pcs() {
     });
   }
 
+  const visiblePcs = (pcs ?? []).filter((p) => !p.revoked_at);        // a disconnected PC is gone from the list; its history stays
   return (
     <Screen>
       <ErrorText>{error}</ErrorText>
       <FlatList
-        data={pcs ?? []} keyExtractor={(p) => p.id}
+        data={visiblePcs} keyExtractor={(p) => p.id}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
         ListHeaderComponent={<View>
           <SectionHeader>Set up</SectionHeader>
@@ -51,16 +52,16 @@ export default function Pcs() {
           <SectionHeader>Your PCs</SectionHeader>
           <View style={{ height: 6 }} />
         </View>}
-        ListEmptyComponent={pcs === null && !error ? <SkeletonList /> : <Card><Text style={{ color: colors.text, fontWeight: "600" }}>No PC paired yet</Text><Dim>Install the Orvia connector on your Windows PC, then press Pair a PC above and scan the QR code it shows.</Dim></Card>}
+        ListEmptyComponent={pcs === null && !error ? <SkeletonList /> : <EmptyState icon="desktop-outline" title="No PC paired yet" body="Install the Orvia connector on your Windows PC, then press Pair a PC above and scan the QR code it shows." />}
         renderItem={({ item: pc, index }) => (
-          <Row first={index === 0} last={index === (pcs?.length ?? 0) - 1}>
+          <Row first={index === 0} last={index === visiblePcs.length - 1}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <View accessibilityLabel={pc.revoked_at ? "revoked" : pc.online ? "online" : "offline"} style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: pc.revoked_at ? colors.danger : pc.online ? colors.ok : colors.dim }} />
               <View style={{ flex: 1 }}>
                 <Text style={{ color: colors.text, fontSize: 16, fontWeight: "600" }} numberOfLines={1}>{pc.name}</Text>
                 <Dim>{pc.revoked_at ? "Disconnected" : pc.online ? "Online" : "Offline"} · access: {pc.access_level}</Dim>
               </View>
-              {!pc.revoked_at && <Text accessibilityRole="button" accessibilityLabel={`Disconnect ${pc.name}`} onPress={() => revoke(pc)} style={{ color: colors.danger, fontSize: 15, paddingVertical: 12, paddingLeft: 12 }}>Disconnect</Text>}
+              {!pc.revoked_at && <Text accessibilityRole="button" accessibilityLabel={`Disconnect ${pc.name}`} onPress={() => revoke(pc)} style={{ color: colors.danger, fontSize: 15, minHeight: 44, textAlignVertical: "center", paddingVertical: 13, paddingLeft: 12 }}>Disconnect</Text>}
             </View>
           </Row>
         )}

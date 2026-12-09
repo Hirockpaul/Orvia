@@ -3,10 +3,11 @@ import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { describeError } from "@/api/errors";
 import type { Task, TaskSummary } from "@/api/types";
+import { actionStyle } from "@/chat/actionStyle";
 import { describeAction, STEP_LABEL, stepError, TASK_LABEL } from "@/chat/describe";
 import { ago, statusTone } from "@/history/model";
 import { useSession } from "@/state/session";
-import { Card, colors, Dim, ErrorText, Row, Screen, SkeletonList, StatusMark } from "@/ui";
+import { Card, colors, Dim, ErrorText, LeadIcon, Row, Screen, SkeletonList, StatusMark, EmptyState } from "@/ui";
 
 const tone = { ok: colors.ok, warn: colors.warn, bad: colors.danger, dim: colors.dim } as const;
 
@@ -35,11 +36,12 @@ export default function History() {
       <FlatList
         data={items ?? []} keyExtractor={(t) => t.id}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
-        ListEmptyComponent={items === null && !error ? <SkeletonList /> : <Card><Text style={{ color: colors.text, fontWeight: "600" }}>Nothing yet</Text><Dim>Things you ask Orvia to do show up here.</Dim></Card>}
+        ListEmptyComponent={items === null && !error ? <SkeletonList /> : <EmptyState icon="time-outline" title="Nothing yet" body="Things you ask Orvia to do show up here." />}
         renderItem={({ item: t, index }) => (
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: open === t.id }} onPress={() => setOpen(open === t.id ? null : t.id)} style={({ pressed }) => pressed && { opacity: 0.8 }}>
             <Row first={index === 0} last={index === (items?.length ?? 0) - 1}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                <LeadIcon name={t.firstAction ? actionStyle(t.firstAction).icon : "chatbubble-outline"} color={t.firstAction ? actionStyle(t.firstAction).color : colors.dim} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={{ color: colors.text, fontWeight: "600" }} numberOfLines={open === t.id ? undefined : 2}>{t.goal}</Text>
                   <Text style={{ color: tone[statusTone(t.status)], fontSize: 12 }}>{TASK_LABEL[t.status]} · {ago(t.createdAt)}</Text>

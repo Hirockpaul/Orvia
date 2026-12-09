@@ -10,9 +10,12 @@ const clock = () => new Date().toLocaleTimeString([], { hour: "numeric", minute:
  * shows roughly what a phone shows. On a real phone the system draws all of this, so this component is never used there.
  */
 export function PhoneFrame({ children }: { children: ReactNode }) {
+  // ?bare turns the frame off (used when recording phone-sized screenshots, which already are the size of a phone).
+  const [bare] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("bare"));
   const { height } = useWindowDimensions();
   const [time, setTime] = useState(clock());
   useEffect(() => { const t = setInterval(() => setTime(clock()), 15000); return () => clearInterval(t); }, []);
+  if (bare) return <>{children}</>;
   const frameHeight = Math.max(560, Math.min(860, height - 24));
   return (
     <View style={{ flex: 1, backgroundColor: "#15171c", alignItems: "center", justifyContent: "center" }}>

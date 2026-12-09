@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased (heading for v0.1.1)
+
+**Phone app look and feel**
+- New look: true black, one green accent, floating pill tab bar with icons, grouped rows with hairlines, round status marks, a progress ring and PC status strip in Chat, a coloured icon for each kind of action (shown in Chat, Approvals and History), skeleton placeholders while lists load, press feedback.
+- Four tabs (Chat, Approvals, History, My PCs). Pair and AI are pages opened from My PCs, with a back arrow.
+- First-run help: a "Pair a PC" empty state and tap-to-use example requests in Chat. Plain empty states elsewhere.
+- Chat scrolls to the newest request so its Approve, Reject and Run buttons are in view. Disconnected PCs no longer clutter My PCs. The "saved but cannot share" notice is inline text, not an alert.
+- Type: system fonts, one type scale, button and tab text capped at 1.3x / 1.2x the user's font size.
+- Web preview shows a phone frame (never used on a device).
+
+**Backend**: the task list returns each task's first action (for the History icons); security headers on every response; `ORVIA_REGISTRATION=closed` to refuse new accounts.
+
+**Fixed**: "Connect your AI" opened Chat (hidden tabs redirect); the AI and Pair screens could not scroll in a short window.
+
 ## v0.1.0 (pre-release), 2026-12-09
 First complete version of the v0.1 scope.
 

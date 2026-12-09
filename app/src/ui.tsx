@@ -5,6 +5,11 @@ import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, Vi
 
 export const colors = { bg: "#000000", card: "#111317", border: "#23262d", text: "#e8eaf0", dim: "#9aa3b2", accent: "#2fb676", onAccent: "#04140c", danger: "#ff5b6e", ok: "#2fb676", warn: "#f5b04c", blue: "#4f8cff", orange: "#f0642f", purple: "#a77bf0", dangerBg: "#3a1d22" };
 
+/** Type scale. System fonts only (SF Pro / Roboto): they are what quality native apps use and they follow the user's font-size setting. */
+export const type = { title: 26, body: 16, caption: 13, label: 12 } as const;
+/** Chrome text (buttons, tab labels) grows with the user's font size but is capped so the layout holds; body text is never capped. */
+export const CHROME_SCALE = 1.3;
+
 export function Screen({ children }: { children: ReactNode }) { return <View style={s.screen}>{children}</View>; }
 export function Title({ children }: { children: ReactNode }) { return <Text style={s.title} accessibilityRole="header">{children}</Text>; }
 export function Dim({ children }: { children: ReactNode }) { return <Text style={s.dim}>{children}</Text>; }
@@ -17,7 +22,7 @@ export function Button({ label, onPress, busy, kind = "primary", disabled }: { l
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!off, busy: !!busy }} disabled={off} onPress={onPress}
       android_ripple={{ color: "#ffffff22" }}
       style={({ pressed }) => [s.btn, kind === "ghost" && s.btnGhost, kind === "danger" && s.btnDanger, off && { opacity: 0.5 }, pressed && !off && { transform: [{ scale: 0.97 }], opacity: 0.9 }]}>
-      {busy ? <ActivityIndicator color={kind === "primary" ? colors.onAccent : "#fff"} /> : <Text style={[s.btnText, kind === "primary" && { color: colors.onAccent }, kind === "ghost" && { color: colors.text }]}>{label}</Text>}
+      {busy ? <ActivityIndicator color={kind === "primary" ? colors.onAccent : "#fff"} /> : <Text maxFontSizeMultiplier={CHROME_SCALE} style={[s.btnText, kind === "primary" && { color: colors.onAccent }, kind === "ghost" && { color: colors.text }]}>{label}</Text>}
     </Pressable>
   );
 }
@@ -46,7 +51,7 @@ export function Row({ children, first, last }: { children: ReactNode; first?: bo
   );
 }
 
-const MARKS = { ok: ["checkmark", colors.ok], warn: ["ellipsis-horizontal", colors.warn], bad: ["close", colors.orange], dim: ["remove", colors.dim] } as const;
+const MARKS = { ok: ["checkmark", colors.ok], warn: ["ellipsis-horizontal", colors.warn], bad: ["close", colors.danger], dim: ["remove", colors.dim] } as const;
 /** Round status mark for a task or step: a filled circle with a tick, dots or cross, or an outline when nothing has happened yet. The label is for screen readers. */
 export function StatusMark({ tone, label }: { tone: keyof typeof MARKS; label: string }) {
   const [name, color] = MARKS[tone];
@@ -61,6 +66,18 @@ export function StatusMark({ tone, label }: { tone: keyof typeof MARKS; label: s
 /** Coloured icon that leads a row, so kinds of action are told apart at a glance. */
 export function LeadIcon({ name, color }: { name: ComponentProps<typeof Ionicons>["name"]; color: string }) {
   return <View style={{ width: 28, alignItems: "center" }}><Ionicons name={name} size={22} color={color} /></View>;
+}
+
+/** Zero state: one icon, a plain fact, one line of help, and the action that fills it. Centred is correct here. */
+export function EmptyState({ icon, title, body, action }: { icon: ComponentProps<typeof Ionicons>["name"]; title: string; body: string; action?: { label: string; onPress: () => void } }) {
+  return (
+    <View style={{ alignItems: "center", gap: 8, paddingVertical: 28, paddingHorizontal: 12 }}>
+      <Ionicons name={icon} size={48} color={colors.dim} />
+      <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 18, fontWeight: "600", textAlign: "center" }}>{title}</Text>
+      <Text style={{ color: colors.dim, fontSize: 14, lineHeight: 20, textAlign: "center", maxWidth: 320 }}>{body}</Text>
+      {action ? <View style={{ alignSelf: "stretch", marginTop: 8 }}><Button label={action.label} onPress={action.onPress} /></View> : null}
+    </View>
+  );
 }
 
 /** Small muted heading above a group of rows. */
@@ -117,7 +134,7 @@ export function Field({ label, ...p }: TextInputProps & { label: string }) {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg, padding: 20, gap: 14 },
-  title: { color: colors.text, fontSize: 26, fontWeight: "700" },
+  title: { color: colors.text, fontSize: type.title, lineHeight: 32, fontWeight: "700", includeFontPadding: false },
   dim: { color: colors.dim, fontSize: 14, lineHeight: 20 },
   error: { color: colors.danger, fontSize: 14 },
   card: { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 14, padding: 14, gap: 8 },
@@ -125,10 +142,10 @@ const s = StyleSheet.create({
   rowFirst: { borderTopLeftRadius: 14, borderTopRightRadius: 14 },
   rowLast: { borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
   mark: { width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
-  label: { color: colors.dim, fontSize: 13 },
+  label: { color: colors.dim, fontSize: type.caption },
   input: { color: colors.text, backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, fontSize: 16 },
   btn: { backgroundColor: colors.accent, borderRadius: 10, paddingVertical: 13, alignItems: "center", minHeight: 46, justifyContent: "center" },
   btnGhost: { backgroundColor: colors.border },
   btnDanger: { backgroundColor: colors.danger },
-  btnText: { color: "#fff", fontSize: 16, fontWeight: "600" },
+  btnText: { color: "#fff", fontSize: type.body, fontWeight: "600" },
 });
