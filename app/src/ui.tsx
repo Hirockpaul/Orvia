@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import { useEffect, useRef, type ReactNode } from "react";
+import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 
 export const colors = { bg: "#0f1115", card: "#1a1d24", border: "#2a2f3a", text: "#e8eaf0", dim: "#9aa3b2", accent: "#5b8cff", danger: "#ff5b6e", ok: "#3ecf8e", warn: "#f5b04c", dangerBg: "#3a1d22" };
 
@@ -17,6 +17,29 @@ export function Button({ label, onPress, busy, kind = "primary", disabled }: { l
       style={({ pressed }) => [s.btn, kind === "ghost" && s.btnGhost, kind === "danger" && s.btnDanger, off && { opacity: 0.5 }, pressed && !off && { transform: [{ scale: 0.97 }], opacity: 0.9 }]}>
       {busy ? <ActivityIndicator color="#fff" /> : <Text style={[s.btnText, kind === "ghost" && { color: colors.accent }]}>{label}</Text>}
     </Pressable>
+  );
+}
+
+/** Placeholder rows shaped like the cards that will replace them. Pulses on the native driver. */
+export function SkeletonList({ rows = 3 }: { rows?: number }) {
+  const o = useRef(new Animated.Value(0.45)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(o, { toValue: 0.9, duration: 700, useNativeDriver: true }),
+      Animated.timing(o, { toValue: 0.45, duration: 700, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [o]);
+  return (
+    <View accessibilityRole="progressbar" accessibilityLabel="Loading" style={{ gap: 10 }}>
+      {Array.from({ length: rows }, (_, i) => (
+        <Animated.View key={i} style={[s.card, { opacity: o }]}>
+          <View style={{ height: 14, width: "55%", borderRadius: 6, backgroundColor: colors.border }} />
+          <View style={{ height: 12, width: "85%", borderRadius: 6, backgroundColor: colors.border }} />
+        </Animated.View>
+      ))}
+    </View>
   );
 }
 

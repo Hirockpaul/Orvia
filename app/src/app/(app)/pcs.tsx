@@ -4,7 +4,7 @@ import { confirmAction } from "@/confirm";
 import { describeError } from "@/api/errors";
 import type { Pc } from "@/api/types";
 import { useSession } from "@/state/session";
-import { Button, Card, colors, Dim, ErrorText, Field, Screen } from "@/ui";
+import { Button, Card, colors, Dim, ErrorText, Field, Screen, SkeletonList } from "@/ui";
 
 export default function Pcs() {
   const { api, signOut, deleteAccount } = useSession();
@@ -40,7 +40,7 @@ export default function Pcs() {
       <FlatList
         data={pcs ?? []} keyExtractor={(p) => p.id} contentContainerStyle={{ gap: 10 }}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
-        ListEmptyComponent={pcs === null && !error ? <Dim>Loading…</Dim> : <Card><Text style={{ color: colors.text, fontWeight: "600" }}>No PC paired yet</Text><Dim>Install the Orvia connector on your Windows PC, then open the Pair tab and scan the QR code it shows.</Dim></Card>}
+        ListEmptyComponent={pcs === null && !error ? <SkeletonList /> : <Card><Text style={{ color: colors.text, fontWeight: "600" }}>No PC paired yet</Text><Dim>Install the Orvia connector on your Windows PC, then open the Pair tab and scan the QR code it shows.</Dim></Card>}
         renderItem={({ item: pc }) => (
           <Card>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>

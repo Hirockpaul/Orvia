@@ -6,7 +6,7 @@ import type { Task, TaskSummary } from "@/api/types";
 import { describeAction, STEP_LABEL, stepError, TASK_LABEL } from "@/chat/describe";
 import { ago, statusTone } from "@/history/model";
 import { useSession } from "@/state/session";
-import { Card, colors, Dim, ErrorText, Screen } from "@/ui";
+import { Card, colors, Dim, ErrorText, Screen, SkeletonList } from "@/ui";
 
 const tone = { ok: colors.ok, warn: colors.warn, bad: colors.danger, dim: colors.dim } as const;
 
@@ -35,7 +35,7 @@ export default function History() {
       <FlatList
         data={items ?? []} keyExtractor={(t) => t.id} contentContainerStyle={{ gap: 10 }}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
-        ListEmptyComponent={items === null && !error ? <Dim>Loading…</Dim> : <Card><Text style={{ color: colors.text, fontWeight: "600" }}>Nothing yet</Text><Dim>Things you ask Orvia to do show up here.</Dim></Card>}
+        ListEmptyComponent={items === null && !error ? <SkeletonList /> : <Card><Text style={{ color: colors.text, fontWeight: "600" }}>Nothing yet</Text><Dim>Things you ask Orvia to do show up here.</Dim></Card>}
         renderItem={({ item: t }) => (
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: open === t.id }} onPress={() => setOpen(open === t.id ? null : t.id)} style={({ pressed }) => pressed && { opacity: 0.8 }}>
             <Card>
