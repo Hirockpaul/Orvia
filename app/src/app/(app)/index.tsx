@@ -1,6 +1,6 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, View } from "react-native";
 import { notice } from "@/confirm";
 import { describeError, describePlanError } from "@/api/errors";
 import type { Pc, PlanResponse, Task } from "@/api/types";
@@ -76,7 +76,9 @@ export default function Chat() {
   const pc = pcs?.find((p) => p.id === pcId);
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
+      <FlatList
+        data={turns} keyExtractor={(t) => String(t.id)} contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled"
+        ListHeaderComponent={<View style={{ gap: 14 }}>
         <ErrorText>{loadError}</ErrorText>
         {pcs && pcs.length === 0 && <Card><Text style={{ color: colors.text, fontWeight: "600" }}>No PC yet</Text><Dim>Open the Pair tab to connect your Windows PC first.</Dim></Card>}
         {pcs && pcs.length > 1 && (
@@ -86,9 +88,9 @@ export default function Chat() {
         )}
         {pc && !pc.online && <Dim>{pc.name} is offline. You can plan now, but nothing runs until it's back.</Dim>}
         {turns.length === 0 && pcId && <Dim>Tell Orvia what to do on {pc?.name ?? "your PC"}. For example: “send me my latest resume”, “lock my pc”, or “tell me when the download finishes”.</Dim>}
-
-        {turns.map((t) => (
-          <View key={t.id} style={{ gap: 8 }}>
+        </View>}
+        renderItem={({ item: t }) => (
+          <View style={{ gap: 8 }}>
             <View style={{ alignSelf: "flex-end", maxWidth: "85%", backgroundColor: colors.accent, borderRadius: 14, padding: 10 }}><Text style={{ color: "#fff" }}>{t.goal}</Text></View>
             {t.phase === "planning" && <Dim>Thinking…</Dim>}
             {t.plan && (
@@ -124,8 +126,8 @@ export default function Chat() {
             )}
             <ErrorText>{t.error}</ErrorText>
           </View>
-        ))}
-      </ScrollView>
+        )}
+      />
       <View style={{ padding: 12, gap: 8, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.card }}>
         <Field label="What should Orvia do?" value={goal} onChangeText={setGoal} placeholder="e.g. send me my latest resume" maxLength={500} multiline editable={!!pcId} />
         <Button label="Send" onPress={() => void send()} disabled={!goal.trim() || !pcId} />
