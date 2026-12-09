@@ -90,7 +90,7 @@ async function main() {
   const files = mkdtempSync(join(tmpdir(), "orvia-demo-files-")); const state = mkdtempSync(join(tmpdir(), "orvia-demo-state-"));
   for (const n of ["Resume_2026.pdf", "Resume_old.pdf", "holiday-photos.zip", "notes.txt"]) writeFileSync(join(files, n), `dummy ${n}`);
   lines = [];
-  const conn = spawnLogged("dotnet", [dll, "pair"], { env: { ...process.env, PATH: `${dotnetDir}:${process.env.PATH}`, ORVIA_URL: base, ORVIA_STATE_DIR: state, ORVIA_APPROVED_FOLDERS: files, ORVIA_DRY_RUN: "1", DOTNET_NOLOGO: "1" } });
+  const conn = spawnLogged("dotnet", [dll, "pair"], { env: { ...process.env, PATH: `${dotnetDir}:${process.env.PATH}`, ORVIA_URL: base, ORVIA_PC_NAME: "Home PC", ORVIA_STATE_DIR: state, ORVIA_APPROVED_FOLDERS: files, ORVIA_DRY_RUN: "1", DOTNET_NOLOGO: "1" } });
   const code = (await waitLine(/Pairing code:\s+([A-Z0-9]{8})/))[1]!;
   if ((await api("POST", "/pairing/claim", { code })).status !== 200) throw new Error("claim failed");
   await waitLine(/wants to control THIS PC/); conn.stdin!.write("standard\n");
@@ -106,7 +106,7 @@ async function main() {
   page.on("requestfailed", (r) => console.log("REQFAIL", r.url(), r.failure()?.errorText));
   page.on("console", (m) => { if (m.type() === "error") console.log("CONSOLE", m.text().slice(0, 200)); });
   const shot = (name: string) => page.screenshot({ path: join(out, `${name}.png`) });
-  await page.goto(webBase); await page.waitForSelector("text=Your phone is the remote"); await sleep(800);
+  await page.goto(webBase + "/?bare=1"); await page.waitForSelector("text=Your phone is the remote"); await sleep(800);
 
   await page.getByLabel("Server").fill(base); await page.getByLabel("Email").fill(creds.email); await page.getByLabel("Password").fill(creds.password);
   await sleep(500); await shot("01-sign-in");
