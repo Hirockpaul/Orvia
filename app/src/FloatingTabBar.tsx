@@ -12,7 +12,6 @@ export function FloatingTabBar({ state, descriptors, navigateToTab, insets }: Ba
       <View accessibilityRole="tablist" style={{ flexDirection: "row", backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 30, padding: 5, gap: 2 }}>
         {state.routes.map((route, index) => {
           const { options } = descriptors[route.key]!;
-          if ((options as { href?: unknown }).href === null) return null;       // Pair and AI are not tabs
           const focused = state.index === index;
           const label = typeof options.title === "string" ? options.title : route.name;
           const tint = focused ? colors.accent : colors.dim;
