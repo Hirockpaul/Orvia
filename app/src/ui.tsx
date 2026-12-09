@@ -17,7 +17,7 @@ export function Button({ label, onPress, busy, kind = "primary", disabled }: { l
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!off, busy: !!busy }} disabled={off} onPress={onPress}
       android_ripple={{ color: "#ffffff22" }}
       style={({ pressed }) => [s.btn, kind === "ghost" && s.btnGhost, kind === "danger" && s.btnDanger, off && { opacity: 0.5 }, pressed && !off && { transform: [{ scale: 0.97 }], opacity: 0.9 }]}>
-      {busy ? <ActivityIndicator color={kind === "primary" ? colors.onAccent : "#fff"} /> : <Text style={[s.btnText, kind === "primary" && { color: colors.onAccent }, kind === "ghost" && { color: colors.accent }]}>{label}</Text>}
+      {busy ? <ActivityIndicator color={kind === "primary" ? colors.onAccent : "#fff"} /> : <Text style={[s.btnText, kind === "primary" && { color: colors.onAccent }, kind === "ghost" && { color: colors.text }]}>{label}</Text>}
     </Pressable>
   );
 }
@@ -61,6 +61,26 @@ export function StatusMark({ tone, label }: { tone: keyof typeof MARKS; label: s
 /** Coloured icon that leads a row, so kinds of action are told apart at a glance. */
 export function LeadIcon({ name, color }: { name: ComponentProps<typeof Ionicons>["name"]; color: string }) {
   return <View style={{ width: 28, alignItems: "center" }}><Ionicons name={name} size={22} color={color} /></View>;
+}
+
+/** Small muted heading above a group of rows. */
+export function SectionHeader({ children }: { children: ReactNode }) {
+  return <Text accessibilityRole="header" style={{ color: colors.dim, fontSize: 12, letterSpacing: 0.6, textTransform: "uppercase", marginTop: 8, marginLeft: 4 }}>{children}</Text>;
+}
+
+/** A tappable settings row. A chevron shows only when the row opens another screen (`pushes`). `destructive` makes it red. */
+export function ActionRow({ label, onPress, pushes, destructive, value, first, last, disabled }: { label: string; onPress: () => void; pushes?: boolean; destructive?: boolean; value?: string; first?: boolean; last?: boolean; disabled?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} android_ripple={{ color: "#ffffff14" }} style={({ pressed }) => [pressed && { opacity: 0.75 }, disabled && { opacity: 0.5 }]}>
+      <Row first={first} last={last}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 28 }}>
+          <Text style={{ color: destructive ? colors.danger : colors.text, fontSize: 16, flex: 1 }}>{label}</Text>
+          {value ? <Text style={{ color: colors.dim, fontSize: 14 }}>{value}</Text> : null}
+          {pushes ? <Ionicons name="chevron-forward" size={18} color={colors.dim} /> : null}
+        </View>
+      </Row>
+    </Pressable>
+  );
 }
 
 /** Placeholder rows shaped like the cards that will replace them. Pulses on the native driver. */
@@ -108,7 +128,7 @@ const s = StyleSheet.create({
   label: { color: colors.dim, fontSize: 13 },
   input: { color: colors.text, backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, fontSize: 16 },
   btn: { backgroundColor: colors.accent, borderRadius: 10, paddingVertical: 13, alignItems: "center", minHeight: 46, justifyContent: "center" },
-  btnGhost: { backgroundColor: "transparent", borderColor: colors.accent, borderWidth: 1 },
+  btnGhost: { backgroundColor: colors.border },
   btnDanger: { backgroundColor: colors.danger },
   btnText: { color: "#fff", fontSize: 16, fontWeight: "600" },
 });
