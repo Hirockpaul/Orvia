@@ -3,7 +3,7 @@ import type { Plan } from "./actions/schemas.js";
 import type { PlanVerdict } from "./policy.js";
 
 export const AUDIT_EVENTS = [
-  "user.registered", "login.ok", "login.failed",
+  "user.registered", "user.deleted", "login.ok", "login.failed",
   "pc.pairing_started", "pairing.claimed", "pairing.claim_failed", "pc.paired", "pc.pairing_denied", "pc.revoked",
   "plan.created", "plan.denied",
   "approval.requested", "approval.approved", "approval.rejected", "approval.expired",

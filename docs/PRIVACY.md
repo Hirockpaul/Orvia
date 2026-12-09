@@ -24,7 +24,7 @@ We do not sell data, show ads, or use your data to train models. The app does no
 ## Your control
 - Every risky action needs your approval on your phone. The **Stop** button cancels what is waiting or running.
 - You can revoke a PC at any time; it disconnects immediately.
-- **Delete your data:** [describe the real process, e.g. "email [address] and we delete your account and history within 30 days"]. *(The app has no in-app account deletion yet: build it or describe the manual process honestly before publishing.)*
+- **Delete your data:** in the app, open **My PCs → Delete my account** and type your password. Your account, PCs, history, approvals, waiting files, push token and AI key are deleted at once and your PCs are disconnected. The security log keeps only the time and type of past events, with your identity and details removed. [Also give an email for people who can no longer sign in.]
 
 ## Security
 Connections use HTTPS. Your PC connects outward to the server (no open ports). Approvals are signed and checked again on your PC. No system is perfectly secure; tell us if you find a problem at [security email].

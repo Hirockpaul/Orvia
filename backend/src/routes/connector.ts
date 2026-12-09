@@ -106,7 +106,10 @@ export const connectorRoutes: FastifyPluginAsync<{ pool: Pool; registry: Connect
       if (!pcId.success) return;
       const wasOurs = registry.get(pcId.data) === socket;
       registry.remove(pcId.data, socket);
-      if (wasOurs) void audit(pool, { actor: `connector:${pcId.data}`, pcId: pcId.data, event: "connector.offline" }).catch(() => {});
+      // A PC whose account was just deleted is gone from the database: logging "offline" for it would put its id back in the log.
+      if (wasOurs) void pool.query("SELECT 1 FROM pcs WHERE id=$1", [pcId.data])
+        .then((r) => (r.rowCount ? audit(pool, { actor: `connector:${pcId.data}`, pcId: pcId.data, event: "connector.offline" }) : undefined))
+        .catch(() => {});
     });
 
     ready = (async () => {

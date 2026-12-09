@@ -4,10 +4,13 @@ import { confirmAction } from "@/confirm";
 import { describeError } from "@/api/errors";
 import type { Pc } from "@/api/types";
 import { useSession } from "@/state/session";
-import { Button, Card, colors, Dim, ErrorText, Screen } from "@/ui";
+import { Button, Card, colors, Dim, ErrorText, Field, Screen } from "@/ui";
 
 export default function Pcs() {
-  const { api, signOut } = useSession();
+  const { api, signOut, deleteAccount } = useSession();
+  const [deleting, setDeleting] = useState(false);
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
   const [pcs, setPcs] = useState<Pc[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -20,6 +23,15 @@ export default function Pcs() {
 
   function revoke(pc: Pc) {
     confirmAction(`Disconnect ${pc.name}?`, "This PC will stop accepting commands immediately. To use it again you must pair it again.", "Disconnect", async () => { try { await api.revokePc(pc.id); await load(); } catch (e) { setError(describeError(e)); } });
+  }
+
+  function confirmDelete() {
+    confirmAction("Delete your account?", "This removes your account, your PCs, history, approvals, files waiting for you and your AI key. Your PCs are disconnected at once. This cannot be undone.", "Delete forever", async () => {
+      setBusy(true);
+      try { await deleteAccount(password); }
+      catch (e) { setError(describeError(e)); }
+      finally { setBusy(false); setPassword(""); }
+    });
   }
 
   return (
@@ -41,6 +53,15 @@ export default function Pcs() {
         )}
       />
       <Button kind="ghost" label="Sign out" onPress={() => void signOut()} />
+      {!deleting ? <Button kind="ghost" label="Delete my account" onPress={() => { setDeleting(true); setError(null); }} /> : (
+        <Card>
+          <Text style={{ color: colors.danger, fontWeight: "600" }}>Delete my account</Text>
+          <Dim>Everything is removed and your PCs are disconnected. Type your password to confirm it's you.</Dim>
+          <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="off" />
+          <Button kind="danger" label="Delete forever" busy={busy} disabled={!password} onPress={confirmDelete} />
+          <Button kind="ghost" label="Cancel" onPress={() => { setDeleting(false); setPassword(""); }} />
+        </Card>
+      )}
     </Screen>
   );
 }

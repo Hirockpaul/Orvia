@@ -38,7 +38,7 @@ Download the keystore once (`eas credentials`) and keep a copy in your password 
 ### Play Console checklist (the parts only you can do)
 - [ ] Developer account and the app entry (name, default language, free/paid).
 - [ ] **Privacy policy URL**: required (the app handles login and device data). A draft is in `docs/PRIVACY.md`; get it reviewed and host it on a public page.
-- [ ] **Data safety form**: email + password (account), the files you choose to send (in transit only), push token, approval/audit history. State encryption in transit: yes. Data deletion: describe how a user deletes the account.
+- [ ] **Data safety form**: email + password (account), the files you choose to send (in transit only), push token, approval/audit history. State encryption in transit: yes. Data deletion: in the app, My PCs → Delete my account (password required; removes everything at once).
 - [ ] **Permissions declarations**: Camera (scan the pairing QR) and Notifications (approvals). The app requests nothing else; the build checks this in CI.
 - [ ] Content rating questionnaire, target audience (not for children), ads: none.
 - [ ] Store listing: short + full description, 2+ phone screenshots (`docs/screenshots/` are from the web build: take real ones on a phone), icon, feature graphic.

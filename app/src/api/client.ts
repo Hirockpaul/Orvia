@@ -158,6 +158,13 @@ export class ApiClient {
     if (t) await this.raw("/auth/logout", { method: "POST", body: { refreshToken: t.refreshToken } }).catch(() => undefined);
   }
 
+  /** Deletes the account on the server (needs the password again), then forgets the session here. */
+  async deleteAccount(password: string): Promise<void> {
+    await this.request<void>("DELETE", "/me", { password });
+    this.tokens = null; this.loaded = true;
+    await this.o.store.clear();
+  }
+
   async hasSession(): Promise<boolean> { return (await this.current()) !== null; }
 
   // ---- typed calls -----------------------------------------------------------------------------------------

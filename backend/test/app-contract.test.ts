@@ -189,3 +189,20 @@ describe("the phone app's client against the real backend", () => {
     await expect(again.listPcs()).rejects.toMatchObject({ code: "signed_out" });
   });
 });
+
+describe("account deletion through the app's client", () => {
+  it("wrong password: a plain message and the session stays; right password: gone, session cleared, email free again", async () => {
+    const mine = new Mem();
+    const c = new ApiClient({ baseUrl: `http://${base}`, store: mine });
+    await c.register("leaving@x.io", "a-long-password-1");
+    await c.login("leaving@x.io", "a-long-password-1");
+    const { describeError } = await import("../../app/src/api/errors");
+    const err = await c.deleteAccount("not-my-password").catch((e) => e);
+    expect(describeError(err)).toBe("That password isn't right.");
+    expect(mine.t).not.toBeNull();
+    await c.deleteAccount("a-long-password-1");
+    expect(mine.t).toBeNull();
+    await expect(c.login("leaving@x.io", "a-long-password-1")).rejects.toMatchObject({ code: "unauthorized" });
+    await c.register("leaving@x.io", "a-long-password-2");   // the email can be used for a new account
+  });
+});

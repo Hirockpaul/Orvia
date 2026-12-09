@@ -3,6 +3,7 @@ import jwt from "@fastify/jwt";
 import rateLimit from "@fastify/rate-limit";
 import type { Pool } from "pg";
 import { authRoutes } from "./routes/auth.js";
+import { accountRoutes } from "./routes/account.js";
 import { auditRoutes } from "./routes/audit.js";
 import websocket from "@fastify/websocket";
 import { ConnectorRegistry } from "./connectors.js";
@@ -94,6 +95,7 @@ export function buildApp(opts: AppOptions = {}) {
 
     const registry = new ConnectorRegistry();
     app.register(pcRoutes, { pool: opts.pool, registry, rateLimitMax: opts.rateLimitMax ?? 10 });
+    app.register(accountRoutes, { pool: opts.pool, registry, rateLimitMax: opts.rateLimitMax ?? 10 });
     app.register(websocket, { options: { maxPayload: 64 * 1024 } });
     let sender = opts.pushSender;
     if (!sender) {

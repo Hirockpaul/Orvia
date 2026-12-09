@@ -13,6 +13,7 @@ interface Session {
   signIn(serverUrl: string, email: string, password: string): Promise<void>;
   register(serverUrl: string, email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
+  deleteAccount(password: string): Promise<void>;
   api: ApiClient;
 }
 
@@ -61,6 +62,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await serverStore.save(url); setServerUrl(url); setStatus("in");
       },
       async signOut() { if (apiRef.current) await forgetPush(apiRef.current); await apiRef.current?.logout(); setStatus("out"); },
+      // The server removes the push token with the account, so there is nothing to unregister first.
+      async deleteAccount(password) { await apiRef.current?.deleteAccount(password); setStatus("out"); },
     };
   }, [status, serverUrl, makeClient]);
 
