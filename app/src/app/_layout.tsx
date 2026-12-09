@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ActivityIndicator, Platform, View } from "react-native";
+import { PhoneFrame } from "@/PhoneFrame";
 import { SessionProvider, useSession } from "@/state/session";
 import { colors } from "@/ui";
 
@@ -17,11 +18,7 @@ function Root() {
 
 export default function Layout() {
   const app = <SessionProvider><StatusBar style="light" /><Root /></SessionProvider>;
-  // Web preview only: keep the phone layout in a phone-width column (a phone UI stretched to a desktop window looks broken).
+  // Web preview only: show the app inside a phone frame (a phone UI stretched over a desktop window looks broken).
   if (Platform.OS !== "web") return app;
-  return (
-    <View style={{ flex: 1, backgroundColor: "#0a0a0a", alignItems: "center" }}>
-      <View style={{ flex: 1, width: "100%", maxWidth: 430, borderLeftWidth: 1, borderRightWidth: 1, borderColor: colors.border, overflow: "hidden" }}>{app}</View>
-    </View>
-  );
+  return <PhoneFrame>{app}</PhoneFrame>;
 }
