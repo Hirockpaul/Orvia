@@ -101,7 +101,7 @@ export default function Chat() {
         </View>}
         renderItem={({ item: t }) => (
           <View style={{ gap: 8 }}>
-            <View style={{ alignSelf: "flex-end", maxWidth: "85%", backgroundColor: colors.accent, borderRadius: 14, padding: 10 }}><Text style={{ color: "#fff" }}>{t.goal}</Text></View>
+            <View style={{ alignSelf: "flex-end", maxWidth: "85%", backgroundColor: colors.accent, borderRadius: 14, padding: 10 }}><Text style={{ color: colors.onAccent }}>{t.goal}</Text></View>
             {t.phase === "planning" && <Dim>Thinking…</Dim>}
             {t.plan && (
               <Card>

@@ -3,7 +3,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import Svg, { Circle } from "react-native-svg";
 import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 
-export const colors = { bg: "#000000", card: "#111317", border: "#23262d", text: "#e8eaf0", dim: "#9aa3b2", accent: "#5b8cff", danger: "#ff5b6e", ok: "#3ecf8e", warn: "#f5b04c", dangerBg: "#3a1d22" };
+export const colors = { bg: "#000000", card: "#111317", border: "#23262d", text: "#e8eaf0", dim: "#9aa3b2", accent: "#2fb676", onAccent: "#04140c", danger: "#ff5b6e", ok: "#2fb676", warn: "#f5b04c", dangerBg: "#3a1d22" };
 
 export function Screen({ children }: { children: ReactNode }) { return <View style={s.screen}>{children}</View>; }
 export function Title({ children }: { children: ReactNode }) { return <Text style={s.title} accessibilityRole="header">{children}</Text>; }
@@ -17,7 +17,7 @@ export function Button({ label, onPress, busy, kind = "primary", disabled }: { l
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!off, busy: !!busy }} disabled={off} onPress={onPress}
       android_ripple={{ color: "#ffffff22" }}
       style={({ pressed }) => [s.btn, kind === "ghost" && s.btnGhost, kind === "danger" && s.btnDanger, off && { opacity: 0.5 }, pressed && !off && { transform: [{ scale: 0.97 }], opacity: 0.9 }]}>
-      {busy ? <ActivityIndicator color="#fff" /> : <Text style={[s.btnText, kind === "ghost" && { color: colors.accent }]}>{label}</Text>}
+      {busy ? <ActivityIndicator color={kind === "primary" ? colors.onAccent : "#fff"} /> : <Text style={[s.btnText, kind === "primary" && { color: colors.onAccent }, kind === "ghost" && { color: colors.accent }]}>{label}</Text>}
     </Pressable>
   );
 }
