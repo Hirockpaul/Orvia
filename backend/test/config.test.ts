@@ -9,6 +9,7 @@ const good = () => ({
   AI_KEY_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
   DATABASE_URL: "postgres://orvia:a-real-password@db:5432/orvia",
   ORVIA_TRUST_PROXY: "1",
+  ORVIA_REGISTRATION: "closed",
   FCM_SERVICE_ACCOUNT_FILE: "/run/secrets/fcm.json",
 });
 
@@ -52,5 +53,14 @@ describe("production config check", () => {
     const r = checkProductionConfig({ ...good(), FCM_SERVICE_ACCOUNT_FILE: undefined, ORVIA_CORS_ORIGINS: "http://localhost:8082" });
     expect(r.errors).toEqual([]);
     expect(r.warnings).toHaveLength(2);
+  });
+});
+
+describe("open sign-up", () => {
+  it("is only a warning, and closing it removes the warning", () => {
+    const open = checkProductionConfig({ ...good(), ORVIA_REGISTRATION: undefined });
+    expect(open.errors).toEqual([]);
+    expect(open.warnings.join(" ")).toMatch(/Sign-up is open/);
+    expect(checkProductionConfig(good()).warnings.join(" ")).not.toMatch(/Sign-up is open/);
   });
 });

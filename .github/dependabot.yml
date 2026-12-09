@@ -1,0 +1,24 @@
+# Weekly dependency update pull requests (security fixes also arrive on their own). Few at a time, so review stays manageable.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /backend
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 3
+  - package-ecosystem: npm
+    directory: /app
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 3
+    # Expo pins its own versions: do not bump them one by one. Use `npx expo install --fix` for SDK upgrades.
+    ignore:
+      - dependency-name: "expo*"
+      - dependency-name: "react"
+      - dependency-name: "react-native*"
+  - package-ecosystem: nuget
+    directory: /connector
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 3
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 3

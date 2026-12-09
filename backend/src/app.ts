@@ -57,6 +57,19 @@ export function buildApp(opts: AppOptions = {}) {
   const hops = opts.trustProxy === true ? 1 : opts.trustProxy === false ? 0 : (opts.trustProxy ?? (Number.isInteger(envHops) && envHops > 0 ? envHops : 0));
   const app = Fastify({ logger: process.env.NODE_ENV !== "test", trustProxy: hops > 0 ? (_addr: string, hop: number) => hop < hops : false });
 
+  // Defense in depth: the reverse proxy adds these in production, but the server must not rely on that (direct access,
+  // dev, a misconfigured proxy). This is a JSON API, so nothing here may ever be framed, sniffed, cached or scripted.
+  // A route that sets its own value (file downloads) keeps it.
+  app.addHook("onSend", async (_req, reply, payload) => {
+    const set = (k: string, v: string) => { if (!reply.hasHeader(k)) reply.header(k, v); };
+    set("x-content-type-options", "nosniff");
+    set("referrer-policy", "no-referrer");
+    set("cache-control", "no-store");
+    set("content-security-policy", "default-src 'none'; frame-ancestors 'none'");
+    set("cross-origin-resource-policy", "same-origin");
+    return payload;
+  });
+
   // CORS for the browser preview only. Exact-match allowlist (ORVIA_CORS_ORIGINS="http://localhost:8082,..."); anything else gets no headers.
   const cors = new Set((opts.corsOrigins ?? (process.env.ORVIA_CORS_ORIGINS ?? "").split(",")).map((o) => o.trim()).filter((o) => /^https?:\/\/[^*\s/]+$/.test(o)));
   if (cors.size > 0) {

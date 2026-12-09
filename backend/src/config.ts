@@ -31,6 +31,7 @@ export function checkProductionConfig(env: Record<string, string | undefined>): 
 
   if (env.ORVIA_ALLOW_PRIVATE_AI_URLS === "1") errors.push("ORVIA_ALLOW_PRIVATE_AI_URLS=1 lets users make the SERVER call internal addresses (SSRF); it is for local development only");
 
+  if (env.ORVIA_REGISTRATION !== "closed") warnings.push("Sign-up is open to anyone who finds this server. For a private server, create your accounts and then set ORVIA_REGISTRATION=closed");
   if (!env.FCM_SERVICE_ACCOUNT_FILE) warnings.push("FCM_SERVICE_ACCOUNT_FILE is not set: no push notifications (approvals still work if the app is open)");
   if (env.ORVIA_CORS_ORIGINS) warnings.push("ORVIA_CORS_ORIGINS is set: only needed for the browser preview, phones do not need it");
   return { errors, warnings };

@@ -4,6 +4,7 @@ import pg from "pg";
 import { buildApp } from "../src/app.js";
 import { migrate } from "../src/migrate.js";
 import { hashPassword, verifyPassword } from "../src/password.js";
+import { makeSchema } from "./helpers.js";
 
 const url = process.env.DATABASE_URL!;
 const schema = `test_${Date.now()}_auth`;
@@ -100,5 +101,22 @@ describe("rate limit", () => {
       codes.push((await limited.inject({ method: "POST", url: "/auth/login", payload: { email: "a@b.cd", password: "wrongwrong12" } })).statusCode);
     await limited.close();
     expect(codes).toContain(429);
+  });
+});
+
+describe("closed registration (private server)", () => {
+  it("ORVIA_REGISTRATION=closed refuses sign-up with a plain reason, and sign-in still works", async () => {
+    const { pool, drop } = await makeSchema("closedreg");
+    const app = buildApp({ pool, jwtSecret: "r".repeat(40), rateLimitMax: 1000 });
+    try {
+      const creds = { email: "owner@x.io", password: "a-long-password-1" };
+      expect((await app.inject({ method: "POST", url: "/auth/register", payload: creds })).statusCode).toBe(201);
+      process.env.ORVIA_REGISTRATION = "closed";
+      const r = await app.inject({ method: "POST", url: "/auth/register", payload: { email: "new@x.io", password: "a-long-password-1" } });
+      expect(r.statusCode).toBe(403);
+      expect(r.json().reason).toBe("registration_closed");
+      expect((await pool.query("SELECT 1 FROM users WHERE email='new@x.io'")).rowCount).toBe(0);
+      expect((await app.inject({ method: "POST", url: "/auth/login", payload: creds })).statusCode).toBe(200);
+    } finally { delete process.env.ORVIA_REGISTRATION; await app.close(); await drop(); }
   });
 });

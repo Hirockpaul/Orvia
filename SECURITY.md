@@ -3,7 +3,9 @@
 Orvia lets a phone ask an AI to act on a PC. Security is the core of the product, not an add-on.
 
 ## Reporting a vulnerability
-Do not open a public issue. Contact the maintainer privately (add a contact email here before any public release). Include steps to reproduce and impact. Target: acknowledge in 7 days.
+Please **do not open a public issue** for a security problem. Use GitHub's private reporting: the **Security** tab of the repo, then **Report a vulnerability**. Include what you found, how to reproduce it, and what it affects. This is a one-person project; I aim to acknowledge a report within 7 days. Good-faith research on your own installation is welcome; do not test against other people's servers or PCs.
+
+**Repo protections on:** secret scanning with push protection (a push that contains a recognised key is blocked), Dependabot alerts and security updates, CodeQL code scanning (JavaScript/TypeScript and C#), private vulnerability reporting. CI uses a read-only token, runs on `pull_request` (never `pull_request_target`) and uses no secrets, so a pull request from a fork cannot reach anything sensitive.
 
 ## Assets to protect
 - The user's files and PC (what the connector can touch)
@@ -60,9 +62,13 @@ Phone ⇄ Backend ⇄ Connector ⇄ Windows. The AI model is **untrusted output*
 | Connector socket: attempts throttled before any database work; a used handshake signature cannot be reused; more than 100 messages per 10 s closes the socket (4429) | `routes/connector.ts` | `security.test.ts`, mutation-checked |
 | Cross-user access: another user's task/approval/PC/file id answers exactly like an id that doesn't exist | all `user_id`-scoped queries | `security.test.ts` |
 | Account deletion: password required again; every row the account owns is removed; its audit entries keep only time + event (the trigger allows only that change, only for that account) | `routes/account.ts`, migration 010 | `account.test.ts`, `app-contract.test.ts`, mutation-checked |
+| Every response carries nosniff, no-referrer, no-store, a deny-all CSP and same-origin resource policy (the proxy adds HSTS); a route that sets its own value keeps it | `app.ts` onSend hook | `headers.test.ts`, mutation-checked |
+| Sign-up can be closed (`ORVIA_REGISTRATION=closed`) so a private server accepts no new accounts; production start warns while it is open | `routes/auth.ts`, `config.ts` | `auth.test.ts`, `config.test.ts`, mutation-checked |
 | Forged tokens (alg none, wrong secret, expired, edited user, refresh token as access token) refused | `@fastify/jwt` config | `security.test.ts` |
 
 **Known gaps (be honest in interviews):** behind a proxy you must set `ORVIA_TRUST_PROXY` or every user shares one rate-limit address; hard links are refused on Windows only (Linux/macOS dev connectors do not check); the phone app has never run on a real device; no certificate pinning; no app lock/biometrics yet; the server can read users' AI keys (it makes the AI calls), so a fully compromised server could use them; a user's goal text goes to the AI provider they chose; approvals are signed by the *backend*, so a fully compromised backend could still mint them (phone-signed approvals would fix that); files sit in Postgres up to 1 h, not end-to-end encrypted (the app now re-checks each download's SHA-256, which catches a changed file but not a server that also changes the hash); a task that was mid-step when the server restarted is marked failed, never resumed (resuming could repeat a send or delete), and with several servers this sweep must be turned off (`ORVIA_MULTI_INSTANCE=1`); `npm audit` reports one moderate advisory (minimatch, inside Expo's build-time fingerprint tool, not in the phone app; Expo itself pins that version, so it is accepted and anything high or worse fails `test-all.sh`); service runs as LocalSystem; any process running as the logged-in user can use the local pipe; the tray UI, a real pairing and real lock/shutdown on a desktop are still unverified (the installer, service, pipe and Recycle Bin are tested on a Windows CI runner).
+
+**Open sign-up (default):** anyone can register and the register route answers 409 for a known email, so emails can be probed (rate-limited per address). A private server should set `ORVIA_REGISTRATION=closed` after creating its accounts. No email verification and no per-account lockout (the login limit is per address, so a spread-out guessing attack is slowed by the 32 MB scrypt cost, not stopped); both are worth adding before a public launch. GitHub Actions are pinned by version tag, not by commit hash.
 
 **Fixed since the first list:** the handshake-replay cache is in Postgres (holds across servers); hard links inside an approved folder are refused on Windows; dependency advisories are checked on every `test-all.sh` run.
 
