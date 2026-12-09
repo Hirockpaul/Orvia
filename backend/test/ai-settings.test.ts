@@ -234,7 +234,7 @@ describe("in-app AI settings (no key in the server environment)", () => {
     expect((await app.inject({ method: "POST", url: "/ai/settings/test", headers: h(t1) })).json()).toEqual({ ok: true });
     upstream = () => new Response("bad key " + KEY, { status: 401 });
     const bad = await app.inject({ method: "POST", url: "/ai/settings/test", headers: h(t1) });
-    expect(bad.json()).toEqual({ ok: false, reason: "provider_error" });
+    expect(bad.json()).toEqual({ ok: false, reason: "provider_error", httpStatus: 401 });   // the status number only, never the body
     expect(bad.body).not.toContain("SECRET");
     upstream = () => oai(plan);
   });

@@ -9,7 +9,8 @@ export type AiErrorCode = "not_configured" | "timeout" | "rate_limited" | "provi
 
 /** Carries only a code. Never the provider's body, URL or key, so nothing sensitive can leak through logs. */
 export class AiError extends Error {
-  constructor(public readonly code: AiErrorCode) {
+  /** Only the provider's HTTP status number (401, 404 ...), never its body: safe to show the owner. */
+  constructor(public readonly code: AiErrorCode, public readonly httpStatus?: number) {
     super(code);
     this.name = "AiError";
   }

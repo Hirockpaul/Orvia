@@ -12,6 +12,19 @@ const REASONS: Record<string, string> = {
   timeout: "The AI took too long to answer.", bad_response: "The AI answered in a way we couldn't use. Try another model.", blocked: "The AI refused the test request.",
 };
 
+// The AI company's HTTP status (a number only) says which part is wrong, in plain words.
+function failText(t: { reason?: string; httpStatus?: number }, fallback: string): string {
+  const base = REASONS[t.reason ?? ""] ?? fallback;
+  if (t.reason !== "provider_error") return base;
+  switch (t.httpStatus) {
+    case 401: case 403: return "The AI company says this key is not accepted (HTTP " + t.httpStatus + "). Make a new key and paste it again.";
+    case 404: return "The AI company does not know this model name (HTTP 404). Pick another model.";
+    case 400: case 422: return "The AI company refused the request (HTTP " + t.httpStatus + "): the model may not support what we ask. Try another model.";
+    case undefined: return "We could not reach the AI company. Check the server's internet connection.";
+    default: return base + " (HTTP " + t.httpStatus + ")";
+  }
+}
+
 export default function AiScreen() {
   const { api } = useSession();
   const [status, setStatus] = useState<AiStatus | null>(null);
@@ -38,7 +51,7 @@ export default function AiScreen() {
       await api.aiSave({ provider: preset.provider, model: model.trim(), baseUrl: preset.provider === "openai" ? baseUrl.trim() || undefined : undefined, apiKey: apiKey.trim() || undefined });
       setApiKey("");                                   // the key is gone from the app the moment it is sent
       const t = await api.aiTest();
-      setMsg(t.ok ? { text: "Connected. The AI answered our test.", ok: true } : { text: REASONS[t.reason ?? ""] ?? "Saved, but the test call failed.", ok: false });
+      setMsg(t.ok ? { text: "Connected. The AI answered our test.", ok: true } : { text: failText(t, "Saved, but the test call failed."), ok: false });
       setPreset(null); await load();
     } catch (e) { setMsg({ text: describeError(e), ok: false }); }
     finally { setBusy(false); }
@@ -57,7 +70,7 @@ export default function AiScreen() {
           <Card>
             <Text style={{ color: colors.ok, fontWeight: "700" }}>Connected</Text>
             <Dim>{status.provider} · {status.model} · key ending {status.keyHint}</Dim>
-            <Button kind="ghost" label="Test again" busy={busy} onPress={async () => { setBusy(true); try { const t = await api.aiTest(); setMsg(t.ok ? { text: "Works.", ok: true } : { text: REASONS[t.reason ?? ""] ?? "The test call failed.", ok: false }); } catch (e) { setMsg({ text: describeError(e), ok: false }); } finally { setBusy(false); } }} />
+            <Button kind="ghost" label="Test again" busy={busy} onPress={async () => { setBusy(true); try { const t = await api.aiTest(); setMsg(t.ok ? { text: "Works.", ok: true } : { text: failText(t, "The test call failed."), ok: false }); } catch (e) { setMsg({ text: describeError(e), ok: false }); } finally { setBusy(false); } }} />
             <Button kind="danger" label="Disconnect" onPress={disconnect} />
           </Card>
         )}

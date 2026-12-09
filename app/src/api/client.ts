@@ -180,5 +180,5 @@ export class ApiClient {
   aiPresets = async () => (await this.request<{ items: Preset[] }>("GET", "/ai/providers")).items;
   aiSave = (s: AiSettingsInput) => this.request<void>("PUT", "/ai/settings", s);
   aiDisconnect = () => this.request<void>("DELETE", "/ai/settings");
-  aiTest = () => this.request<{ ok: boolean; reason?: string }>("POST", "/ai/settings/test");
+  aiTest = () => this.request<{ ok: boolean; reason?: string; httpStatus?: number }>("POST", "/ai/settings/test");
 }

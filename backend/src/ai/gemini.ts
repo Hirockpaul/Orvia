@@ -59,7 +59,7 @@ export class GeminiProvider implements AiProvider {
       throw new AiError(e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError") ? "timeout" : "provider_error");
     }
     if (res.status === 429) throw new AiError("rate_limited");
-    if (!res.ok) throw new AiError("provider_error"); // body deliberately ignored
+    if (!res.ok) throw new AiError("provider_error", res.status); // body deliberately ignored
 
     let json: unknown;
     try { json = await res.json(); } catch { throw new AiError("bad_response"); }

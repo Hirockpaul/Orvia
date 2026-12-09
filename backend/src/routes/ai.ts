@@ -62,7 +62,7 @@ export const aiRoutes: FastifyPluginAsync<{ pool: Pool; box: KeyBox; factory: Ai
       await pingProvider(p);
       return { ok: true };
     } catch (e) {
-      return reply.code(200).send({ ok: false, reason: e instanceof AiError ? e.code : "provider_error" });
+      return reply.code(200).send({ ok: false, reason: e instanceof AiError ? e.code : "provider_error", ...(e instanceof AiError && e.httpStatus ? { httpStatus: e.httpStatus } : {}) });
     }
   });
 };
