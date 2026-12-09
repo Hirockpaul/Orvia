@@ -8,7 +8,7 @@ import { denyReason, describeAction, foundFiles, isTerminal, readyFile, riskLabe
 import { saveAndShare } from "@/chat/download";
 import { followTask } from "@/chat/poll";
 import { useSession } from "@/state/session";
-import { Button, Card, colors, Dim, ErrorText, Field, StatusMark } from "@/ui";
+import { Button, Card, colors, Dim, ErrorText, Field, Ring, StatusMark } from "@/ui";
 
 interface Turn { id: number; goal: string; phase: "planning" | "planned" | "running" | "ended" | "error"; plan?: PlanResponse; task?: Task; error?: string }
 let nextId = 1;
@@ -83,9 +83,11 @@ export default function Chat() {
         <ErrorText>{loadError}</ErrorText>
         {pc && (
           <View accessible accessibilityLabel={`${pc.name} is ${pc.online ? "online" : "offline"}. ${doneCount} of ${turns.length} requests done this session.`} style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12 }}>
-            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: pc.online ? colors.ok : colors.dim }} />
-            <Text style={{ color: colors.text, fontWeight: "600", flex: 1 }} numberOfLines={1}>{pc.name}</Text>
-            <Text style={{ color: colors.dim, fontSize: 13 }}>{pc.online ? "Online" : "Offline"}{turns.length ? ` · ${doneCount} of ${turns.length} done` : ""}</Text>
+            {turns.length > 0 ? <Ring done={doneCount} total={turns.length} /> : <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: pc.online ? colors.ok : colors.dim }} />}
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.text, fontWeight: "600" }} numberOfLines={1}>{pc.name}</Text>
+              <Text style={{ color: colors.dim, fontSize: 13 }}>{pc.online ? "Online" : "Offline"}{turns.length ? ` · ${doneCount} of ${turns.length} done` : ""}</Text>
+            </View>
           </View>
         )}
         {pcs && pcs.length === 0 && <Card><Text style={{ color: colors.text, fontWeight: "600" }}>No PC yet</Text><Dim>Go to My PCs and press Pair a PC first.</Dim></Card>}

@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef, type ReactNode } from "react";
+import Svg, { Circle } from "react-native-svg";
 import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 
 export const colors = { bg: "#000000", card: "#111317", border: "#23262d", text: "#e8eaf0", dim: "#9aa3b2", accent: "#5b8cff", danger: "#ff5b6e", ok: "#3ecf8e", warn: "#f5b04c", dangerBg: "#3a1d22" };
@@ -18,6 +19,21 @@ export function Button({ label, onPress, busy, kind = "primary", disabled }: { l
       style={({ pressed }) => [s.btn, kind === "ghost" && s.btnGhost, kind === "danger" && s.btnDanger, off && { opacity: 0.5 }, pressed && !off && { transform: [{ scale: 0.97 }], opacity: 0.9 }]}>
       {busy ? <ActivityIndicator color="#fff" /> : <Text style={[s.btnText, kind === "ghost" && { color: colors.accent }]}>{label}</Text>}
     </Pressable>
+  );
+}
+
+/** Progress ring (done / total) with the percentage in the middle. */
+export function Ring({ done, total, size = 52 }: { done: number; total: number; size?: number }) {
+  const stroke = 5, r = (size - stroke) / 2, c = 2 * Math.PI * r;
+  const pct = total > 0 ? Math.min(1, done / total) : 0;
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={`${done} of ${total} done`} style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+      <Svg width={size} height={size} style={{ position: "absolute", transform: [{ rotate: "-90deg" }] }}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.border} strokeWidth={stroke} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.ok} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={`${c * pct} ${c}`} />
+      </Svg>
+      <Text style={{ color: colors.text, fontSize: 12, fontWeight: "700" }}>{Math.round(pct * 100)}%</Text>
+    </View>
   );
 }
 
