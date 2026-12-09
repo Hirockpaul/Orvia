@@ -67,6 +67,7 @@ export function buildApp(opts: AppOptions = {}) {
       reply.header("access-control-allow-headers", "authorization, content-type");
       reply.header("access-control-allow-methods", "GET, POST, PUT, DELETE, OPTIONS");
       reply.header("access-control-max-age", "600");
+      reply.header("access-control-expose-headers", "x-orvia-sha256");   // the app checks a downloaded file against it
       if (req.method === "OPTIONS") return reply.code(204).send();
     });
   }

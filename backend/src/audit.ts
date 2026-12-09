@@ -8,7 +8,7 @@ export const AUDIT_EVENTS = [
   "plan.created", "plan.denied",
   "approval.requested", "approval.approved", "approval.rejected", "approval.expired",
   "step.started", "step.succeeded", "step.failed",
-  "task.stopped",
+  "task.stopped", "task.interrupted",
   "connector.online", "connector.offline", "watch.download_finished", "watch.timed_out", "push.sent", "push.failed", "ai.connected", "ai.disconnected", "auth.refresh_reuse", "logout",
   "command.denied", "command.approval_required", "command.approval_requested", "transfer.uploaded", "transfer.downloaded",
 ] as const;

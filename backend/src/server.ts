@@ -3,6 +3,7 @@ import { buildApp } from "./app.js";
 import { checkProductionConfig } from "./config.js";
 import { createPool } from "./db.js";
 import { migrate } from "./migrate.js";
+import { recoverInterrupted } from "./executor.js";
 
 if (process.env.NODE_ENV === "production") {
   const { errors, warnings } = checkProductionConfig(process.env);
@@ -22,6 +23,12 @@ const pool = createPool();
 if (process.env.ORVIA_AUTO_MIGRATE === "1") {
   const applied = await migrate(pool);
   if (applied.length) console.log(`applied migrations: ${applied.join(", ")}`);
+}
+
+// A task that was mid-step when the server stopped can never finish: mark it failed so the phone stops showing it as running.
+if (process.env.ORVIA_MULTI_INSTANCE !== "1") {
+  const n = await recoverInterrupted(pool);
+  if (n) console.log(`marked ${n} interrupted task(s) as failed (server restarted mid-step)`);
 }
 
 const app = buildApp({ pool });

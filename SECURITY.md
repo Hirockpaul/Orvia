@@ -61,10 +61,18 @@ Phone ⇄ Backend ⇄ Connector ⇄ Windows. The AI model is **untrusted output*
 | Cross-user access: another user's task/approval/PC/file id answers exactly like an id that doesn't exist | all `user_id`-scoped queries | `security.test.ts` |
 | Forged tokens (alg none, wrong secret, expired, edited user, refresh token as access token) refused | `@fastify/jwt` config | `security.test.ts` |
 
-**Known gaps (be honest in interviews):** the handshake-replay cache lives in one server process (several servers would need a shared store); behind a proxy you must set `ORVIA_TRUST_PROXY` or every user shares one rate-limit address; a hard link inside an approved folder pointing at a file elsewhere is not detected; the phone app has never run on a real device; `npm audit` reports advisories in Expo's dependency tree (not triaged); no certificate pinning; no app lock/biometrics yet; the server can read users' AI keys (it makes the AI calls), so a fully compromised server could use them; a user's goal text goes to the AI provider they chose; approvals are signed by the *backend*, so a fully compromised backend could still mint them (phone-signed approvals would fix that); files sit in Postgres up to 1 h, not end-to-end encrypted; service runs as LocalSystem; any process running as the logged-in user can use the local pipe; Windows-only code paths are unverified until the VM checklist is done.
+**Known gaps (be honest in interviews):** behind a proxy you must set `ORVIA_TRUST_PROXY` or every user shares one rate-limit address; hard links are refused on Windows only (Linux/macOS dev connectors do not check); the phone app has never run on a real device; no certificate pinning; no app lock/biometrics yet; the server can read users' AI keys (it makes the AI calls), so a fully compromised server could use them; a user's goal text goes to the AI provider they chose; approvals are signed by the *backend*, so a fully compromised backend could still mint them (phone-signed approvals would fix that); files sit in Postgres up to 1 h, not end-to-end encrypted (the app now re-checks each download's SHA-256, which catches a changed file but not a server that also changes the hash); a task that was mid-step when the server restarted is marked failed, never resumed (resuming could repeat a send or delete), and with several servers this sweep must be turned off (`ORVIA_MULTI_INSTANCE=1`); `npm audit` reports one moderate advisory (minimatch, inside Expo's build-time fingerprint tool, not in the phone app; Expo itself pins that version, so it is accepted and anything high or worse fails `test-all.sh`); service runs as LocalSystem; any process running as the logged-in user can use the local pipe; the tray UI, a real pairing and real lock/shutdown on a desktop are still unverified (the installer, service, pipe and Recycle Bin are tested on a Windows CI runner).
 
-## Access levels
-Basic (status, send files) · Standard (+ move, print, apps) · Full (+ admin, terminal-like scripts, screen control). Dangerous actions still need approval in Full mode. A visible "AI is controlling this PC" indicator is always shown.
+**Fixed since the first list:** the handshake-replay cache is in Postgres (holds across servers); hard links inside an approved folder are refused on Windows; dependency advisories are checked on every `test-all.sh` run.
+
+## Access levels (v0.1, as enforced in `backend/src/policy.ts` and again on the PC)
+| Level | Can use | Needs phone approval |
+|---|---|---|
+| Basic | find files, send a file, "tell me when a download finishes" | no (safe, read-only) |
+| Standard | Basic + move one file to the Recycle Bin, close an app, lock, shut down | yes, every time |
+| Full | same as Standard in v0.1 (reserved for v0.2 print/scan/clipboard) | yes, every time |
+
+There is no terminal, script, screen-control or browser action at any level, and the AI can only pick from this fixed list. Approval is never skipped for a risky action, even at Full. A visible "AI is controlling this PC" banner is shown on the PC while a task runs.
 
 ## Secrets rules
 - Never commit tokens, `.env`, API keys, or the vorp token.
@@ -73,9 +81,9 @@ Basic (status, send files) · Standard (+ move, print, apps) · Full (+ admin, t
 - Don't send file contents to AI providers unless an approved action requires it. Free AI tiers may retain prompts.
 
 ## Secure development checklist
-- [ ] Validate all input (HTTP, WebSocket, AI output) with schemas
+- [x] Validate all input (HTTP, WebSocket, AI output) with schemas (zod on the backend, typed checks in the connector; unknown fields are refused)
 - [x] Tests: pairing replay, expired QR, path traversal, symlink escape, unknown action, over-limit args (step 6.1)
-- [ ] Dependency audit (`npm audit`, `dotnet list package --vulnerable`)
+- [x] Dependency audit (`npm audit`, `dotnet list package --vulnerable`): in `test-all.sh`, fails on high or worse
 - [x] Rate limiting and auth on every endpoint (step 6.1; enforced by a test)
 - [ ] Security review against OWASP Top 10 and OWASP Top 10 for LLM Apps before v1.0
 - [ ] Signed installer before public distribution (scripts + plan ready in step 6.3; needs a certificate and the Windows VM run)

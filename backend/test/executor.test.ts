@@ -7,6 +7,7 @@ import { generateSigningKey } from "../src/approvals.js";
 import type { AiProvider } from "../src/ai/provider.js";
 import type { PushMessage } from "../src/push/sender.js";
 import { newDevice, signWs, makeSchema } from "./helpers.js";
+import { recoverInterrupted } from "../src/executor.js";
 
 interface Cmd { stepId: string; action: string; args: Record<string, unknown>; approval?: { id: string; nonce: string; exp: number; sig: string } }
 type Handler = (c: Cmd) => { ok: boolean; data?: Record<string, unknown>; error?: string } | null; // null = never answer
@@ -273,5 +274,30 @@ describe("task routes", () => {
     const p = await plan(pcId, "lock my pc");        // basic PC may not lock
     expect(p.statusCode).toBe(403);
     expect((await run(p.json().taskId)).statusCode).toBe(409);
+  });
+});
+
+describe("server restart mid-task (recoverInterrupted)", () => {
+  it("fails a task stuck in 'running', marks its live step failed and the rest blocked; leaves approval waits alone", async () => {
+    const { pcId } = await setup("standard");
+    const ins = async (status: string) => (await pool.query(
+      "INSERT INTO tasks(user_id, pc_id, goal_text, status) VALUES ($1,$2,'g',$3) RETURNING id", [uid, pcId, status])).rows[0].id as string;
+    const step = (t: string, idx: number, status: string) => pool.query(
+      "INSERT INTO task_steps(task_id, idx, action, args_json, risk, status) VALUES ($1,$2,'system.lock','{}','safe',$3)", [t, idx, status]);
+    const stuck = await ins("running"); await step(stuck, 0, "done"); await step(stuck, 1, "running"); await step(stuck, 2, "pending");
+    const waiting = await ins("awaiting_approval"); await step(waiting, 0, "awaiting_approval");
+    const finished = await ins("done"); await step(finished, 0, "done");
+
+    expect(await recoverInterrupted(pool)).toBeGreaterThanOrEqual(1);
+
+    const t = await task(stuck);
+    expect(t.status).toBe("failed");
+    expect(t.steps.map((s: { status: string }) => s.status)).toEqual(["done", "failed", "blocked"]);
+    expect(t.steps[1].result).toEqual({ error: "server_restarted" });
+    expect((await task(waiting)).status).toBe("awaiting_approval");
+    expect((await task(finished)).status).toBe("done");
+    const a = await pool.query("SELECT 1 FROM audit_log WHERE event='task.interrupted' AND detail_json->>'taskId'=$1", [stuck]);
+    expect(a.rowCount).toBe(1);
+    expect(await recoverInterrupted(pool)).toBe(0); // idempotent: nothing left to recover
   });
 });

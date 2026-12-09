@@ -27,4 +27,12 @@ npm test
 echo "== Windows scripts (they must parse; hash/URL helpers tested; the installer itself needs Windows) =="
 "$root/deploy/windows/tests/run.sh"
 
+echo "== dependency audit (needs network; fails on HIGH/CRITICAL advisories in anything that ships) =="
+(cd "$root/backend" && npm audit --omit=dev --audit-level=high)
+# App: Expo's build-time fingerprint tool pins minimatch 10 (moderate advisory, accepted: see SECURITY.md). High or worse fails.
+(cd "$root/app" && npm audit --omit=dev --audit-level=high)
+vuln="$(cd "$root/connector" && dotnet list Orvia.sln package --vulnerable --include-transitive 2>&1)"
+if grep -q "has the following vulnerable" <<<"$vuln"; then echo "$vuln"; echo "vulnerable NuGet packages"; exit 1; fi
+echo "no vulnerable NuGet packages"
+
 echo "== all tests passed =="

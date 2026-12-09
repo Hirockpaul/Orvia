@@ -130,7 +130,7 @@ describe("client: planning and downloads", () => {
   });
   it("downloads bytes with auth, encodes the id, and refuses oversize files", async () => {
     let seen: { path: string; auth?: string } | null = null;
-    const ok = mk((path, init) => { seen = { path, auth: (init.headers as Record<string, string>).authorization }; return new Response(new Uint8Array([1, 2, 3])); });
+    const ok = mk((path, init) => { seen = { path, auth: (init.headers as Record<string, string>).authorization }; return new Response(new Uint8Array([1, 2, 3]), { headers: { "x-orvia-sha256": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81" } }); });
     expect([...(await ok.downloadTransfer("a/b"))]).toEqual([1, 2, 3]);
     expect(seen).toEqual({ path: "/transfers/a%2Fb", auth: "Bearer A" });
     const big = mk(() => new Response(new Uint8Array(100), { headers: { "content-length": "99999999" } }));

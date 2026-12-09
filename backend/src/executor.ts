@@ -7,6 +7,35 @@ import type { CommandResult, ConnectorRegistry } from "./connectors.js";
 import { evaluateStep } from "./policy.js";
 import type { Notifier } from "./push/notifier.js";
 
+/**
+ * Call once at startup, before taking requests. A task that was 'running' when the server stopped lost its in-flight
+ * command (the PC's reply went to the old process), so it would show "running" forever and block the Stop bar.
+ * Fail it instead of resuming: resuming could repeat a step that already ran on the PC (e.g. a send or a delete).
+ * Tasks waiting for approval are left alone: their state is fully in the database and the owner's decision resumes them.
+ * Single-server only: with several servers, another server's live task would be failed too (set ORVIA_MULTI_INSTANCE=1).
+ */
+export async function recoverInterrupted(pool: Pool): Promise<number> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const { rows } = await client.query<{ id: string; user_id: string; pc_id: string }>(
+      "UPDATE tasks SET status='failed' WHERE status='running' RETURNING id, user_id, pc_id");
+    const ids = rows.map((r) => r.id);
+    if (ids.length) {
+      await client.query(`UPDATE task_steps SET status='failed', result_json='{"error":"server_restarted"}'::jsonb WHERE task_id = ANY($1) AND status='running'`, [ids]);
+      await client.query("UPDATE task_steps SET status='blocked' WHERE task_id = ANY($1) AND status IN ('pending','awaiting_approval')", [ids]);
+    }
+    await client.query("COMMIT");
+    for (const r of rows) await audit(pool, { actor: r.user_id, pcId: r.pc_id, event: "task.interrupted", detail: { taskId: r.id, reason: "server_restarted" } });
+    return rows.length;
+  } catch (e) {
+    await client.query("ROLLBACK");
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
 /** Placeholder the planner uses for "the file the previous files.search found". The PC makes the real ids; the AI never sees them. */
 export const FROM_SEARCH = "f_FROMSEARCH";
 

@@ -3,6 +3,7 @@ import { ApiError } from "./client";
 /** Plain-language text for the screen. Never includes server text, tokens, or keys. */
 export function describeError(e: unknown): string {
   if (!(e instanceof ApiError)) return "Something went wrong. Try again.";
+  if (e.reason === "hash_mismatch") return "The file arrived damaged or changed (its fingerprint doesn't match what your PC sent), so it was not saved.";
   switch (e.code) {
     case "network": return "Can't reach the server. Check the address and your connection.";
     case "unauthorized": return "Wrong email or password.";
@@ -24,7 +25,8 @@ export function describePlanError(e: unknown): string {
     case "unsupported_goal": return "I can't do that yet. I can find and send files, lock or shut down the PC, close an app, and tell you when a download finishes.";
     case "invalid_plan": case "invalid_json": case "invented_file_ref": return "I couldn't turn that into a safe list of actions. Try saying it a different way.";
     case "rate_limited": return "Your AI provider says you're out of requests for now. Try again later.";
-    case "timeout": case "provider_error": case "bad_response": case "blocked": return "Your AI didn't answer properly. Check it in the AI tab, or try again.";
+    case "provider_error": return "Your AI company refused the request. Open the AI tab and press “Test again” to see why (wrong key or a retired model are the usual causes).";
+    case "timeout": case "bad_response": case "blocked": return "Your AI didn't answer properly. Check it in the AI tab, or try again.";
     default: return describeError(e);
   }
 }

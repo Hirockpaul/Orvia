@@ -26,6 +26,7 @@ describe("CORS (browser preview only)", () => {
     const pre = await a.inject({ method: "OPTIONS", url: "/auth/login", headers: { origin: "http://localhost:8082", "access-control-request-method": "POST" } });
     expect(pre.statusCode).toBe(204);
     expect(pre.headers["access-control-allow-headers"]).toBe("authorization, content-type");
+    expect(pre.headers["access-control-expose-headers"]).toBe("x-orvia-sha256");   // the app reads it to check downloads
     expect(pre.headers["access-control-allow-methods"]).toContain("PUT");
     const evil = await a.inject({ method: "OPTIONS", url: "/auth/login", headers: { origin: "http://evil.example" } });
     expect(evil.headers["access-control-allow-origin"]).toBeUndefined();

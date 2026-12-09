@@ -1,5 +1,6 @@
 import { parseApprovals } from "../approvals/model";
 import { parseTasks } from "../history/model";
+import { sha256Hex } from "./sha256";
 import type { AiSettingsInput, AiStatus, Pc, PlanResponse, Preset, Task, Tokens } from "./types";
 
 /** Where the session lives between app launches (SecureStore on the phone, memory in tests). */
@@ -112,7 +113,7 @@ export class ApiClient {
   }
 
   /** Authenticated download of raw bytes (same refresh handling). Capped, so a bad server cannot fill the phone's memory. */
-  async requestBytes(path: string, maxBytes = 26_214_400): Promise<Uint8Array> {
+  async requestBytes(path: string, maxBytes = 26_214_400, verifySha256 = false): Promise<Uint8Array> {
     let t = await this.current();
     if (!t) return this.endSession();
     let res = await this.raw(path, { method: "GET", bearer: t.token });
@@ -127,6 +128,11 @@ export class ApiClient {
     if (len > maxBytes) throw new ApiError("bad_response", res.status);
     const buf = new Uint8Array(await res.arrayBuffer());
     if (buf.byteLength > maxBytes) throw new ApiError("bad_response", res.status);
+    if (verifySha256) {
+      // The PC hashed the file before upload; the server checked it on arrival. Checking again here catches a server that changed it.
+      const want = (res.headers.get("x-orvia-sha256") ?? "").toLowerCase();
+      if (!/^[a-f0-9]{64}$/.test(want) || sha256Hex(buf) !== want) throw new ApiError("bad_response", res.status, "hash_mismatch");
+    }
     return buf;
   }
 
@@ -172,7 +178,7 @@ export class ApiClient {
   registerPush = (token: string) => this.request<void>("POST", "/push/devices", { token, platform: "android" });
   unregisterPush = (token: string) => this.request<void>("DELETE", "/push/devices", { token });
   decide = (approvalId: string, decision: "approve" | "reject") => this.request<{ state: string }>("POST", `/approvals/${encodeURIComponent(approvalId)}/decision`, { decision });
-  downloadTransfer = (id: string) => this.requestBytes(`/transfers/${encodeURIComponent(id)}`);
+  downloadTransfer = (id: string) => this.requestBytes(`/transfers/${encodeURIComponent(id)}`, undefined, true);
 
   claimPairing = (code: string) => this.request<{ pairingId: string; pcName: string }>("POST", "/pairing/claim", { code });
 
