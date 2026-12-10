@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import Svg, { Circle } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ActivityIndicator, Animated, KeyboardAvoidingView, ScrollView, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import { ActivityIndicator, Animated, Keyboard, Platform, ScrollView, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 
 export const colors = { bg: "#f6f2e7", card: "#ffffff", border: "#e4dccb", text: "#272324", dim: "#6b6561", accent: "#272324", onAccent: "#ffffff", accentTint: "#f7e2cd", inkSoft: "#cfc8bf", inkTrack: "#4d4648", orangeOnInk: "#f0955f", danger: "#c0392b", ok: "#4e7d45", warn: "#a94a16", blue: "#3f6fb5", orange: "#a94a16", gold: "#9a7414", purple: "#7a5cb0", dangerBg: "#fbe4df" };
 
@@ -70,20 +70,36 @@ export function LeadIcon({ name, color }: { name: ComponentProps<typeof Ionicons
 }
 
 /**
+ * The height of the on-screen keyboard (0 when closed). Android edge-to-edge ignores KeyboardAvoidingView's
+ * measurements, so screens pad their own bottom by this much instead (found on a real phone, 2026-12-10).
+ */
+export function useKeyboardHeight(): number {
+  const [h, setH] = useState(0);
+  useEffect(() => {
+    const ios = Platform.OS === "ios";
+    const show = Keyboard.addListener(ios ? "keyboardWillShow" : "keyboardDidShow", (e) => setH(e.endCoordinates.height));
+    const hide = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", () => setH(0));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  return h;
+}
+
+/**
  * A setup page: one big headline, a short line of help, content that scrolls, and the main action pinned to the bottom
  * (thumb zone). The navigation header owns only the back arrow; the headline is the page title for screen readers.
  */
 export function SetupPage({ title, intro, children, footer }: { title: string; intro?: string; children?: ReactNode; footer?: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const kb = useKeyboardHeight();
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior="padding">
+    <View style={{ flex: 1, backgroundColor: colors.bg, paddingBottom: kb }}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14, flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={{ color: colors.text, fontSize: type.display, lineHeight: 40, fontWeight: "800", includeFontPadding: false, marginTop: 4 }}>{title}</Text>
         {intro ? <Text style={{ color: colors.dim, fontSize: 15, lineHeight: 22 }}>{intro}</Text> : null}
         {children}
       </ScrollView>
-      {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: Math.max(18, insets.bottom + 8), gap: 10, backgroundColor: colors.bg }}>{footer}</View> : null}
-    </KeyboardAvoidingView>
+      {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: kb > 0 ? 10 : Math.max(18, insets.bottom + 8), gap: 10, backgroundColor: colors.bg }}>{footer}</View> : null}
+    </View>
   );
 }
 
@@ -163,6 +179,21 @@ export function Field({ label, ...p }: TextInputProps & { label: string }) {
     <View style={{ gap: 4 }}>
       <Text style={s.label}>{label}</Text>
       <TextInput accessibilityLabel={label} placeholderTextColor={colors.dim} style={s.input} {...p} />
+    </View>
+  );
+}
+
+/** A clean chat bar: a white pill with a soft shadow, and a round dark send button inside it (44pt; faded until there is text). */
+export function Composer({ label, value, onChangeText, onSend, placeholder, editable = true, maxLength }: { label: string; value: string; onChangeText: (t: string) => void; onSend: () => void; placeholder?: string; editable?: boolean; maxLength?: number }) {
+  const can = editable && value.trim().length > 0;
+  return (
+    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, backgroundColor: colors.card, borderRadius: 28, paddingLeft: 18, paddingRight: 5, paddingVertical: 5, shadowColor: "#272324", shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 2 }, elevation: 3 }}>
+      <TextInput accessibilityLabel={label} value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={colors.dim} editable={editable} multiline numberOfLines={1} maxLength={maxLength}
+        style={{ flex: 1, color: colors.text, fontSize: type.body, minHeight: 44, maxHeight: 120, paddingTop: 10, paddingBottom: 10, textAlignVertical: "center" }} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Send" accessibilityState={{ disabled: !can }} disabled={!can} onPress={onSend}
+        style={({ pressed }) => [{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.accent, opacity: can ? 1 : 0.3 }, pressed && can && { opacity: 0.8, transform: [{ scale: 0.95 }] }]}>
+        <Ionicons name="arrow-up" size={22} color={colors.onAccent} />
+      </Pressable>
     </View>
   );
 }

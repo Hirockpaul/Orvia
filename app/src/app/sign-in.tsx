@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, ScrollView } from "react-native";
+import { ScrollView, View } from "react-native";
 import { describeError } from "@/api/errors";
 import { useSession } from "@/state/session";
-import { Button, Dim, ErrorText, Field, Screen, Title } from "@/ui";
+import { Button, Dim, ErrorText, Field, Screen, Title, useKeyboardHeight } from "@/ui";
 
 export default function SignIn() {
+  const kb = useKeyboardHeight();
   const { signIn, register, serverUrl } = useSession();
   const [server, setServer] = useState(serverUrl);
   const [email, setEmail] = useState("");
@@ -23,7 +24,7 @@ export default function SignIn() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+    <View style={{ flex: 1, paddingBottom: kb }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <Screen>
           <Title>Orvia</Title>
@@ -36,6 +37,6 @@ export default function SignIn() {
           <Button label={creating ? "I already have an account" : "Create an account"} kind="ghost" onPress={() => { setCreating(!creating); setError(null); }} />
         </Screen>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }

@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, View } from "react-native";
+import { FlatList, Pressable, Text, View } from "react-native";
 import { describeError, describePlanError } from "@/api/errors";
 import type { Pc, PlanResponse, Task } from "@/api/types";
 import { denyReason, describeAction, foundFiles, isTerminal, readyFile, riskLabel, STEP_LABEL, stepError, TASK_LABEL } from "@/chat/describe";
@@ -8,12 +8,13 @@ import { actionStyle } from "@/chat/actionStyle";
 import { saveAndShare } from "@/chat/download";
 import { followTask } from "@/chat/poll";
 import { useSession } from "@/state/session";
-import { Button, Card, colors, Dim, ErrorText, EmptyState, Field, LeadIcon, Ring, StatusMark } from "@/ui";
+import { Button, Card, colors, Composer, Dim, ErrorText, EmptyState, LeadIcon, Ring, StatusMark, useKeyboardHeight } from "@/ui";
 
 interface Turn { id: number; goal: string; phase: "planning" | "planned" | "running" | "ended" | "error"; plan?: PlanResponse; task?: Task; error?: string; note?: string }
 let nextId = 1;
 
 export default function Chat() {
+  const kb = useKeyboardHeight();
   const { api } = useSession();
   const router = useRouter();
   const [pcs, setPcs] = useState<Pc[] | null>(null);
@@ -83,7 +84,7 @@ export default function Chat() {
   const pc = pcs?.find((p) => p.id === pcId);
   const doneCount = turns.filter((t) => t.task?.status === "done").length;
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior="padding" keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}>
+    <View style={{ flex: 1, backgroundColor: colors.bg, paddingBottom: kb }}>
       <FlatList
         ref={listRef} data={turns} keyExtractor={(t) => String(t.id)} contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled"
         ListHeaderComponent={<View style={{ gap: 14 }}>
@@ -165,10 +166,9 @@ export default function Chat() {
           </View>
         )}
       />
-      <View style={{ padding: 12, gap: 8, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.bg }}>
-        <Field label="What should Orvia do?" value={goal} onChangeText={setGoal} placeholder="e.g. send me my latest resume" maxLength={500} multiline editable={!!pcId} />
-        <Button label="Send" onPress={() => void send()} disabled={!goal.trim() || !pcId} />
+      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, backgroundColor: colors.bg }}>
+        <Composer label="What should Orvia do?" value={goal} onChangeText={setGoal} onSend={() => void send()} placeholder="Message" maxLength={500} editable={!!pcId} />
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }

@@ -1,12 +1,14 @@
 import type { ComponentProps } from "react";
 import { Pressable, Text, View } from "react-native";
 import type { Tabs } from "expo-router";
-import { colors } from "@/ui";
+import { colors, useKeyboardHeight } from "@/ui";
 
 type BarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
 
 /** Floating pill tab bar. It sits in normal layout (not absolute), so screens never hide under it, and it clears the phone's home bar. */
 export function FloatingTabBar({ state, descriptors, navigateToTab, insets }: BarProps) {
+  const kb = useKeyboardHeight();
+  if (kb > 0) return null;   // the keyboard covers it anyway; hiding it frees the room for the text box
   return (
     <View style={{ backgroundColor: colors.bg, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 8) + 4, alignItems: "center" }}>
       <View accessibilityRole="tablist" style={{ flexDirection: "row", backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 30, padding: 5, gap: 2 }}>
