@@ -137,7 +137,7 @@ jobs:
             grep -qi "SHA-1 digest: d40f5841fccd3b1b191c7202c2de95b8e6bd8f15" certs.txt
           fi
           cp "$apk" palmdeck-preview.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: palmdeck-android-preview-apk
           path: palmdeck-preview.apk
