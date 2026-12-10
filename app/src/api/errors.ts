@@ -3,6 +3,7 @@ import { ApiError } from "./client";
 /** Plain-language text for the screen. Never includes server text, tokens, or keys. */
 export function describeError(e: unknown): string {
   if (!(e instanceof ApiError)) return "Something went wrong. Try again.";
+  if (e.reason === "no_google_account") return "There is no Palmdeck account for that Google email, and sign-up is closed on this server.";
   if (e.reason === "wrong_password") return "That password isn't right.";
   if (e.reason === "hash_mismatch") return "The file arrived damaged or changed (its fingerprint doesn't match what your PC sent), so it was not saved.";
   switch (e.code) {

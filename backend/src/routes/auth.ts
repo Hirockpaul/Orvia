@@ -5,6 +5,7 @@ import { z } from "zod";
 import { perMinute } from "../limits.js";
 import { audit } from "../audit.js";
 import { hashPassword, verifyPassword } from "../password.js";
+import type { GoogleVerifier } from "../google.js";
 
 const REFRESH_DAYS = 30;
 const sha = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -18,7 +19,7 @@ const Creds = z.object({
 // Valid hash of a random password: lets login take equal time for unknown emails.
 const DUMMY_HASH = await hashPassword("dummy-password-for-timing");
 
-export const authRoutes: FastifyPluginAsync<{ pool: Pool; rateLimitMax: number }> = async (app, { pool, rateLimitMax }) => {
+export const authRoutes: FastifyPluginAsync<{ pool: Pool; rateLimitMax: number; googleVerifier?: GoogleVerifier }> = async (app, { pool, rateLimitMax, googleVerifier }) => {
   const limit = { config: { rateLimit: { max: rateLimitMax, timeWindow: "1 minute" } } };
 
   async function issue(userId: string, familyId = randomUUID()) {
@@ -60,6 +61,31 @@ export const authRoutes: FastifyPluginAsync<{ pool: Pool; rateLimitMax: number }
       return reply.code(401).send({ error: "Invalid credentials" });
     }
     await audit(pool, { actor: user.id, event: "login.ok" });
+    return issue(user.id);
+  });
+
+  // "Continue with Google". The phone sends Google's signed ID token; we trust only what verifies, and link by the verified email.
+  // An unknown email gets an account only while sign-up is open, so a closed server cannot be joined through Google either.
+  app.post("/auth/google", limit, async (req, reply) => {
+    if (!googleVerifier) return reply.code(404).send({ error: "Google login is not set up on this server", reason: "google_off" });
+    const b = z.object({ idToken: z.string().min(20).max(4096) }).strict().safeParse(req.body);
+    const who = b.success ? await googleVerifier(b.data.idToken) : null;
+    if (!who) {
+      await audit(pool, { actor: "anonymous", event: "login.failed", detail: { via: "google" } });
+      return reply.code(401).send({ error: "Google sign-in failed" });
+    }
+    let user = (await pool.query("SELECT id FROM users WHERE email=$1", [who.email])).rows[0];
+    if (!user) {
+      if (process.env.PALMDECK_REGISTRATION === "closed") {
+        await audit(pool, { actor: "anonymous", event: "login.failed", detail: { via: "google", why: "no_account" } });
+        return reply.code(403).send({ error: "No account for this Google email, and sign-up is closed", reason: "registration_closed" });
+      }
+      // The password column is required; fill it with the hash of a random secret nobody knows, so this account is Google-only.
+      user = (await pool.query("INSERT INTO users(email, password_hash) VALUES ($1,$2) RETURNING id",
+        [who.email, await hashPassword(randomBytes(32).toString("base64url"))])).rows[0];
+      await audit(pool, { actor: user.id, event: "user.registered", detail: { via: "google" } });
+    }
+    await audit(pool, { actor: user.id, event: "login.ok", detail: { via: "google" } });
     return issue(user.id);
   });
 

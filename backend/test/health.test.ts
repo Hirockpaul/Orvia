@@ -7,7 +7,7 @@ describe("GET /health", () => {
     const app = buildApp();
     const res = await app.inject({ method: "GET", url: "/health" });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ status: "ok", service: "palmdeck-backend", registration: "open" });
+    expect(res.json()).toEqual({ status: "ok", service: "palmdeck-backend", registration: "open", google: "off" });
     if (saved !== undefined) process.env.PALMDECK_REGISTRATION = saved;
     await app.close();
   });

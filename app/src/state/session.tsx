@@ -1,3 +1,4 @@
+import { googleSignOut } from "@/auth/google";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiClient } from "@/api/client";
 import { normalizeServerUrl } from "@/api/server-url";
@@ -11,6 +12,7 @@ interface Session {
   serverUrl: string;
   /** Throws ApiError / Error("bad_server"). */
   signIn(serverUrl: string, email: string, password: string): Promise<void>;
+  signInWithGoogle(serverUrl: string, idToken: string): Promise<void>;
   register(serverUrl: string, email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
   deleteAccount(password: string): Promise<void>;
@@ -57,13 +59,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await client.login(email.trim().toLowerCase(), password);
         await serverStore.save(url); setServerUrl(url); setStatus("in");
       },
+      async signInWithGoogle(raw, idToken) {
+        const { url, client } = prepare(raw);
+        await client.loginWithGoogle(idToken);
+        await serverStore.save(url); setServerUrl(url); setStatus("in");
+      },
       async register(raw, email, password) {
         const { url, client } = prepare(raw);
         await client.register(email.trim().toLowerCase(), password);
         await client.login(email.trim().toLowerCase(), password);
         await serverStore.save(url); setServerUrl(url); setStatus("in");
       },
-      async signOut() { if (apiRef.current) await forgetPush(apiRef.current); await apiRef.current?.logout(); setStatus("out"); },
+      async signOut() { if (apiRef.current) await forgetPush(apiRef.current); await apiRef.current?.logout(); await googleSignOut(); setStatus("out"); },
       // The server removes the push token with the account, so there is nothing to unregister first.
       async deleteAccount(password) { await apiRef.current?.deleteAccount(password); setStatus("out"); },
     };

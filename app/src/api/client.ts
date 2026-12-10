@@ -151,6 +151,16 @@ export class ApiClient {
     await this.o.store.save(this.tokens);
   }
 
+  /** Signs in with a Google ID token (the server checks it and links by verified email). */
+  async loginWithGoogle(idToken: string): Promise<void> {
+    const res = await this.raw("/auth/google", { method: "POST", body: { idToken } });
+    if (!res.ok) throw new ApiError(codeFor(res.status), res.status, res.status === 403 ? "no_google_account" : undefined);
+    const t = await this.json<Tokens>(res);
+    if (typeof t?.token !== "string" || typeof t?.refreshToken !== "string") throw new ApiError("bad_response", res.status);
+    this.tokens = { token: t.token, refreshToken: t.refreshToken }; this.loaded = true;
+    await this.o.store.save(this.tokens);
+  }
+
   async logout(): Promise<void> {
     const t = await this.current();
     this.tokens = null; this.loaded = true;

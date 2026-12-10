@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Google sign-in** ("Continue with Google"): the server checks Google's signed token (signature, our client id, issuer, expiry, verified email) and links by email; it never creates an account on a closed server. Needs a real build (not Expo Go) and the Android OAuth client; the button is hidden otherwise. `/health` now reports `google: on|off`.
+
 ## v0.1.2 (pre-release), 2026-12-10
 First version tested on a real Android phone (Expo Go) and with a real Windows laptop connector in dry-run mode. Still not a finished release: see "Not verified yet" in the release notes.
 

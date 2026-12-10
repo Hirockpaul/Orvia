@@ -3,6 +3,7 @@ import jwt from "@fastify/jwt";
 import rateLimit from "@fastify/rate-limit";
 import type { Pool } from "pg";
 import { authRoutes } from "./routes/auth.js";
+import { makeGoogleVerifier, googleClientIdsFromEnv, type GoogleVerifier } from "./google.js";
 import { accountRoutes } from "./routes/account.js";
 import { auditRoutes } from "./routes/audit.js";
 import websocket from "@fastify/websocket";
@@ -48,6 +49,7 @@ export interface AppOptions {
   aiFetch?: typeof fetch;      // tests only: replaces the guarded fetch used for users' AI calls
   allowPrivateAiUrls?: boolean; // dev only: lets a user point at a LAN/localhost AI (e.g. Ollama). Off by default (SSRF protection)
   trustProxy?: boolean | number; // how many reverse proxies sit in front (their X-Forwarded-For is believed). Default none; env PALMDECK_TRUST_PROXY=<hops>
+  googleVerifier?: GoogleVerifier; // tests inject one; otherwise built from PALMDECK_GOOGLE_CLIENT_IDS (none set = Google login is off)
   approvalSigningKey?: string; // PKCS8 DER base64; without it, risky commands answer 409 approval_required
 }
 
@@ -87,7 +89,8 @@ export function buildApp(opts: AppOptions = {}) {
   }
 
   // Public on purpose: monitors use it, and the phone reads `registration` to hide "Create an account" on a closed server.
-  app.get("/health", async () => ({ status: "ok", service: "palmdeck-backend", registration: process.env.PALMDECK_REGISTRATION === "closed" ? "closed" : "open" }));
+  app.get("/health", async () => ({ status: "ok", service: "palmdeck-backend", registration: process.env.PALMDECK_REGISTRATION === "closed" ? "closed" : "open",
+    google: opts.googleVerifier || googleClientIdsFromEnv(process.env).length ? "on" : "off" }));
 
   if (opts.pool) {
     const secret = opts.jwtSecret ?? process.env.JWT_SECRET;
@@ -104,7 +107,9 @@ export function buildApp(opts: AppOptions = {}) {
         throw e;
       }
     });
-    app.register(authRoutes, { pool: opts.pool, rateLimitMax: opts.rateLimitMax ?? 10 });
+    const googleIds = googleClientIdsFromEnv(process.env);
+    app.register(authRoutes, { pool: opts.pool, rateLimitMax: opts.rateLimitMax ?? 10,
+      googleVerifier: opts.googleVerifier ?? (googleIds.length ? makeGoogleVerifier(googleIds) : undefined) });
     app.register(auditRoutes, { pool: opts.pool, rateLimitMax: opts.rateLimitMax ?? 10 });
 
     const registry = new ConnectorRegistry();

@@ -18,3 +18,22 @@ export async function fetchRegistration(server: string, signal?: AbortSignal): P
     return res.ok ? parseRegistration(await res.json()) : "unknown";
   } catch { return "unknown"; }
 }
+
+/** Reads `google` from a /health body: only an explicit "on" shows the Google button. */
+export function parseGoogle(body: unknown): boolean {
+  return typeof body === "object" && body !== null && (body as { google?: unknown }).google === "on";
+}
+
+export interface ServerInfo { registration: Registration; google: boolean }
+
+/** One plain GET to /health for everything the sign-in screen needs to decide which buttons to show. */
+export async function fetchServerInfo(server: string, signal?: AbortSignal): Promise<ServerInfo> {
+  const base = normalizeServerUrl(server);
+  if (!base) return { registration: "unknown", google: false };
+  try {
+    const res = await fetch(`${base}/health`, { signal });
+    if (!res.ok) return { registration: "unknown", google: false };
+    const body: unknown = await res.json();
+    return { registration: parseRegistration(body), google: parseGoogle(body) };
+  } catch { return { registration: "unknown", google: false }; }
+}

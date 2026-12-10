@@ -4,8 +4,10 @@ import type { ExpoConfig } from "expo/config";
 //   PALMDECK_ALLOW_CLEARTEXT=1  allow plain http (a dev server on your home network). Used ONLY by the "preview" build; the store build never does.
 //   PALMDECK_VERSION_CODE       Android versionCode for builds made outside EAS (EAS numbers its own builds).
 //   GOOGLE_SERVICES_JSON     path to Firebase's google-services.json (needed for push). Never commit that file.
+//   PALMDECK_GOOGLE_WEB_CLIENT_ID  the Google "Web application" OAuth client id (public, not a secret). The same id goes in the server's PALMDECK_GOOGLE_CLIENT_IDS.
 export default ({ config }: { config: ExpoConfig }): ExpoConfig => ({
   ...config,
+  extra: { ...config.extra, googleWebClientId: process.env.PALMDECK_GOOGLE_WEB_CLIENT_ID ?? "521582178777-ld4hi7apl0f4v7luirct1q11fvp5ciak.apps.googleusercontent.com" },
   android: {
     ...config.android,
     versionCode: Number(process.env.PALMDECK_VERSION_CODE ?? 1),

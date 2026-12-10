@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { describeError } from "@/api/errors";
-import { fetchRegistration, type Registration } from "@/api/registration";
+import { fetchServerInfo, type Registration } from "@/api/registration";
+import { getGoogleIdToken, googleSupported } from "@/auth/google";
 import { useSession } from "@/state/session";
 import { Button, Dim, ErrorText, Field, Screen, Title, useKeyboardHeight } from "@/ui";
 
 export default function SignIn() {
   const kb = useKeyboardHeight();
-  const { signIn, register, serverUrl } = useSession();
+  const { signIn, signInWithGoogle, register, serverUrl } = useSession();
   const [server, setServer] = useState(serverUrl);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -15,11 +16,13 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [registration, setRegistration] = useState<Registration>("unknown");
+  const [serverGoogle, setServerGoogle] = useState(false);
+  const showGoogle = serverGoogle && googleSupported();   // needs both: a server that checks Google tokens, and a build that can ask Google
 
   // Ask the server whether sign-up is open, so a closed server does not offer a button that can only fail.
   useEffect(() => {
     const ac = new AbortController();
-    const t = setTimeout(() => { void fetchRegistration(server, ac.signal).then((r) => { if (!ac.signal.aborted) setRegistration(r); }); }, 500);
+    const t = setTimeout(() => { void fetchServerInfo(server, ac.signal).then((r) => { if (!ac.signal.aborted) { setRegistration(r.registration); setServerGoogle(r.google); } }); }, 500);
     return () => { clearTimeout(t); ac.abort(); };
   }, [server]);
   const isCreating = creating && registration !== "closed";   // a closed server cannot be in create mode
@@ -33,6 +36,16 @@ export default function SignIn() {
     finally { setBusy(false); setPassword(""); }       // never keep the password in memory longer than needed
   }
 
+  async function google() {
+    setError(null); setBusy(true);
+    try {
+      const r = await getGoogleIdToken();
+      if (r.ok) await signInWithGoogle(server, r.idToken);
+      else if (!r.cancelled) setError("Google sign-in didn't work. Try again.");
+    } catch (e) { setError(e instanceof Error && e.message === "bad_server" ? "Enter a valid server address (https://…)." : describeError(e)); }
+    finally { setBusy(false); }
+  }
+
   return (
     <View style={{ flex: 1, paddingBottom: kb }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
@@ -44,6 +57,7 @@ export default function SignIn() {
           <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete={isCreating ? "new-password" : "current-password"} textContentType={isCreating ? "newPassword" : "password"} onSubmitEditing={submit} />
           <ErrorText>{error}</ErrorText>
           <Button label={isCreating ? "Create account" : "Sign in"} onPress={submit} busy={busy} disabled={!server || !email || !password} />
+          {showGoogle && <Button label="Continue with Google" kind="ghost" onPress={google} busy={busy} disabled={!server} />}
           {registration !== "closed" && <Button label={isCreating ? "I already have an account" : "Create an account"} kind="ghost" onPress={() => { setCreating(!isCreating); setError(null); }} />}
         </Screen>
       </ScrollView>
