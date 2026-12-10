@@ -1,0 +1,65 @@
+# Phone test (Expo Go, Android)
+
+Goal: run the app on a real phone for the first time and write down what breaks. Use dummy files only.
+
+## One-time setup (you)
+1. **Firewall (admin PowerShell on Windows).** WSL's network sits behind a Hyper-V firewall that blocks inbound by default:
+   ```powershell
+   New-NetFirewallHyperVRule -Name "Orvia-dev" -DisplayName "Orvia dev (Expo + backend)" -Direction Inbound -VMCreatorId '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -Protocol TCP -LocalPorts 3100,8081 -Action Allow
+   ```
+   Remove it afterwards: `Remove-NetFirewallHyperVRule -Name "Orvia-dev"`.
+2. **Phone and PC on the same Wi-Fi.** The PC's LAN address was `192.168.0.6` (check with `ipconfig`; if it changed, use the new one everywhere below).
+3. **Install Expo Go** from expo.dev/go (Android APK) or the Play Store.
+4. In the phone's browser open `http://192.168.0.6:3100/health`. You should see `{"status":"ok",...}`. If not, the firewall step did not work; stop here.
+
+## Start the servers (me, or you in WSL)
+Backend (env lives in `~/orvia-demo-run/state/backend.env`, outside the repo):
+```bash
+cd ~/projects/Orvia/backend && (set -a; . ~/orvia-demo-run/state/backend.env; set +a; npx tsx src/server.ts)
+```
+Phone app server:
+```bash
+cd ~/projects/Orvia/app && REACT_NATIVE_PACKAGER_HOSTNAME=192.168.0.6 EXPO_PUBLIC_API_URL=http://192.168.0.6:3100 npx expo start --lan --port 8081
+```
+Open `exp://192.168.0.6:8081` in Expo Go. Sign in with `demo@example.com` (password in your notes).
+
+A dry-run connector (never locks or shuts down your machine) to pair with:
+```bash
+cd ~/projects/Orvia/connector && export PATH=$HOME/.dotnet:$PATH && ORVIA_URL=http://192.168.0.6:3100 ORVIA_DRY_RUN=1 ORVIA_PC_NAME="Test PC" ORVIA_STATE_DIR=$(mktemp -d) ORVIA_APPROVED_FOLDERS=$HOME/orvia-demo-files dotnet run --project Orvia.Connector
+```
+It prints a code (valid about 2 minutes). Type it into the phone's Pair page, then press Allow in that terminal.
+
+## Checklist (tick as you go; write what you saw next to any failure)
+**Start and sign-in**
+- [ ] App opens in Expo Go without a red error screen
+- [ ] Sign in works; a wrong password shows a plain message
+- [ ] Layout fits: nothing cut off, status bar icons readable (dark on cream)
+
+**Navigation**
+- [ ] 4 tabs work; the floating tab bar is not hidden by the phone's gesture bar
+- [ ] My PCs → Pair a PC / Connect your AI open as pages; **Android Back** returns to My PCs
+- [ ] Back from a tab exits or goes to the first tab (note which)
+
+**Pairing**
+- [ ] Scan the QR code with the in-app camera (needs the camera permission prompt)
+- [ ] Typing the code also works
+- [ ] "Yes, pair" → "Press Allow on your PC" → Allow → "All set"
+- [ ] A used or expired code gives a clear message
+
+**Connect your AI**
+- [ ] Pick a provider card; **keyboard does not hide** the field you type in or the Connect button
+- [ ] Paste a key → Connect → "Connected" (use a free-tier key)
+
+**Chat and approvals**
+- [ ] "Send me my latest resume" → plan shows → file arrives
+- [ ] "Lock my PC" → Approve/Reject appears and is reachable without hunting
+- [ ] Stop bar works while a task runs
+- [ ] History shows the tasks with icons; Approvals lists a waiting request
+
+**Comfort and access**
+- [ ] Phone Settings → font size at the largest: buttons and tab labels still readable, nothing overlaps
+- [ ] TalkBack on: each tab, each button reads a useful name ("Allow: Lock the PC")
+- [ ] Rotate the phone (the app may be portrait-only; note what happens)
+
+## After the test
+Send me the list of failures (a screenshot of each helps). Remove the firewall rule. Stop the servers.
