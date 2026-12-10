@@ -96,7 +96,7 @@ export default function Chat() {
                 <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: pc.online ? colors.orangeOnInk : colors.dim }} />
                 <Text maxFontSizeMultiplier={1.3} style={{ color: pc.online ? colors.inkSoft : colors.dim, fontSize: 11, fontWeight: "700", letterSpacing: 1.4 }}>{pc.online ? "ONLINE" : "OFFLINE"}</Text>
               </View>
-              <Text style={{ color: pc.online ? colors.onAccent : colors.text, fontSize: 22, fontWeight: "800" }} numberOfLines={1}>{pc.name}</Text>
+              <Text style={{ color: pc.online ? colors.onAccent : colors.text, fontSize: 22, fontWeight: "800" }} numberOfLines={3}>{pc.name}</Text>
               <Text style={{ color: pc.online ? colors.inkSoft : colors.dim, fontSize: 13 }}>
                 {turns.length ? <>This session · <Text style={{ color: pc.online ? colors.orangeOnInk : colors.orange, fontWeight: "800" }}>{doneCount}</Text> / {turns.length} done</> : "Ready for your first request"}
               </Text>
@@ -158,7 +158,7 @@ export default function Chat() {
                 })}
                 {t.task && <Dim>{TASK_LABEL[t.task.status]}</Dim>}
                 {t.phase === "planned" && t.plan.decision !== "deny" && <Button label="Run" onPress={() => void run(t)} />}
-                {t.phase === "running" && t.task && !isTerminal(t.task.status) && <Button kind="danger" label="Stop" onPress={() => void stop(t)} />}
+                {t.phase === "running" && t.task && !isTerminal(t.task.status) && <Button kind="danger" label="Stop" a11yLabel="Stop this task" onPress={() => void stop(t)} />}
               </Card>
             )}
             <ErrorText>{t.error}</ErrorText>

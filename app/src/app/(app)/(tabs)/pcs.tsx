@@ -58,7 +58,7 @@ export default function Pcs() {
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <View accessibilityLabel={pc.revoked_at ? "revoked" : pc.online ? "online" : "offline"} style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: pc.revoked_at ? colors.danger : pc.online ? colors.ok : colors.dim }} />
               <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.text, fontSize: 16, fontWeight: "600" }} numberOfLines={1}>{pc.name}</Text>
+                <Text style={{ color: colors.text, fontSize: 16, fontWeight: "600" }} numberOfLines={3}>{pc.name}</Text>
                 <Dim>{pc.revoked_at ? "Disconnected" : pc.online ? "Online" : "Offline"} · access: {pc.access_level}</Dim>
               </View>
               {!pc.revoked_at && <Text accessibilityRole="button" accessibilityLabel={`Disconnect ${pc.name}`} onPress={() => revoke(pc)} style={{ color: colors.danger, fontSize: 15, minHeight: 44, textAlignVertical: "center", paddingVertical: 13, paddingLeft: 12 }}>Disconnect</Text>}

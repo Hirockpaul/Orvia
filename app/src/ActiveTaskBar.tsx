@@ -33,7 +33,7 @@ export function ActiveTaskBar() {
         {tasks.length === 1 ? `Running: ${tasks[0]!.goal}` : `${tasks.length} tasks running`}
       </Text>
       {error && <Text style={{ color: colors.danger, fontSize: 12 }}>{error}</Text>}
-      <Button kind="danger" label={tasks.length === 1 ? "Stop" : "Stop all"} busy={stopping} onPress={() => void stopAll()} />
+      <Button kind="danger" a11yLabel={tasks.length === 1 ? "Stop the running task" : "Stop all running tasks"} label={tasks.length === 1 ? "Stop" : "Stop all"} busy={stopping} onPress={() => void stopAll()} />
     </View>
   );
 }
