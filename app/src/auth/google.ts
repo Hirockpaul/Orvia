@@ -5,7 +5,7 @@ import { Platform } from "react-native";
 // The module is loaded on demand, so a missing native module can never crash the app at start-up.
 type GoogleModule = typeof import("@react-native-google-signin/google-signin");
 
-const webClientId = (): string => {
+export const webClientId = (): string => {
   const v = (Constants.expoConfig?.extra as { googleWebClientId?: unknown } | undefined)?.googleWebClientId;
   return typeof v === "string" ? v : "";
 };
