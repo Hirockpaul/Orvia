@@ -1,10 +1,10 @@
 {
   "tool": "mobile-design-review",
   "version": 1,
-  "date": "2026-12-09",
+  "date": "2026-12-10",
   "designScore": "B",
   "slopScore": "A",
-  "note": "After fixes only FINDING-009 (polish) is open; a re-run should score A.",
+  "note": "All 9 findings fixed (FINDING-009: the notice() alert was removed). Scores are NOT re-measured since the light cream theme, setup pages and a11y labels; run a full review to re-score. First real-phone check (Expo Go, Android) done 2026-12-10: sign-in, pairing, AI connect, chat, file send and an approved dry-run lock work.",
   "categories": {
     "navigation": "A",
     "anatomy": "A-",
@@ -79,17 +79,17 @@
       "impact": "polish",
       "category": "states",
       "summary": "notice() uses Alert.alert for information (tell 32)",
-      "status": "open"
+      "status": "fixed"
     }
   ],
   "unverified": [
-    "keyboard on device",
-    "splash flash",
-    "scroll performance",
-    "1.3x font scale",
-    "Android edge-to-edge insets",
-    "dark status bar on Android",
-    "skeleton animation on device",
-    "hidden-tab back behaviour on Android"
+    "Android Back button on Pair and AI pages",
+    "keyboard over the pinned bottom button",
+    "font scale 1.3x on a device",
+    "TalkBack and VoiceOver reading",
+    "QR scan with the in-app camera",
+    "tab bar against the gesture bar",
+    "Stop bar during a running task on a device",
+    "dark mode (the app is light only now)"
   ]
 }
