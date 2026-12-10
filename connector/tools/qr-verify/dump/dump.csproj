@@ -7,6 +7,6 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\..\Orvia.Connector\Orvia.Connector.csproj" />
+    <ProjectReference Include="..\..\..\Palmdeck.Connector\Palmdeck.Connector.csproj" />
   </ItemGroup>
 </Project>

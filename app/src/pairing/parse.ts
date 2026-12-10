@@ -6,7 +6,7 @@ const CODE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/;
 
 export type ParseResult =
   | { ok: true; code: string; server: string | null }
-  | { ok: false; reason: "empty" | "not_orvia" | "bad_code" | "wrong_server" };
+  | { ok: false; reason: "empty" | "not_palmdeck" | "bad_code" | "wrong_server" };
 
 const origin = (s: string): string | null => { try { const u = new URL(s); return u.protocol === "https:" || u.protocol === "http:" ? u.origin : null; } catch { return null; } };
 
@@ -20,16 +20,16 @@ export const normalizeCode = (s: string) => s.toUpperCase().replace(/[\s-]/g, ""
 export function parsePairing(text: string, currentServer: string): ParseResult {
   const t = text.trim();
   if (!t) return { ok: false, reason: "empty" };
-  if (t.length > 300) return { ok: false, reason: "not_orvia" };
+  if (t.length > 300) return { ok: false, reason: "not_palmdeck" };
 
   if (/^[a-z][a-z0-9+.-]*:/i.test(t)) {                       // looks like a link
     let u: URL;
-    try { u = new URL(t); } catch { return { ok: false, reason: "not_orvia" }; }
-    if (u.protocol !== "orvia:" || u.hostname !== "pair" || u.username || u.password || (u.pathname !== "" && u.pathname !== "/") || u.hash)
-      return { ok: false, reason: "not_orvia" };
+    try { u = new URL(t); } catch { return { ok: false, reason: "not_palmdeck" }; }
+    if (u.protocol !== "palmdeck:" || u.hostname !== "pair" || u.username || u.password || (u.pathname !== "" && u.pathname !== "/") || u.hash)
+      return { ok: false, reason: "not_palmdeck" };
     const params = [...u.searchParams.keys()];
     if (params.some((k) => k !== "code" && k !== "server") || u.searchParams.getAll("code").length !== 1 || u.searchParams.getAll("server").length > 1)
-      return { ok: false, reason: "not_orvia" };
+      return { ok: false, reason: "not_palmdeck" };
     const code = normalizeCode(u.searchParams.get("code") ?? "");
     if (!CODE.test(code)) return { ok: false, reason: "bad_code" };
     const sv = u.searchParams.get("server");
@@ -46,7 +46,7 @@ export function parsePairing(text: string, currentServer: string): ParseResult {
 
 export const PARSE_MESSAGES: Record<Exclude<ParseResult, { ok: true }>["reason"], string> = {
   empty: "Enter the code shown on your PC.",
-  not_orvia: "That isn't an Orvia pairing code.",
+  not_palmdeck: "That isn't a Palmdeck pairing code.",
   bad_code: "That code isn't valid. It has 8 letters and numbers, shown on your PC.",
   wrong_server: "This PC is set up for a different server than the one you're signed in to.",
 };

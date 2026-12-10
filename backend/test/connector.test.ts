@@ -25,7 +25,7 @@ function connect(o: { id?: string; key?: ReturnType<typeof newDevice>["privateKe
   const id = o.id ?? pcId;
   const s = signWs(o.key ?? dev.privateKey, id, o.ts ?? now());
   const sg = o.tamper ? s.sig.slice(0, -4) + "AAAA" : s.sig;
-  return new WebSocket(`ws://${base}/ws/connector?pcId=${id}`, { headers: { "x-orvia-ts": String(s.ts), "x-orvia-sig": sg } });
+  return new WebSocket(`ws://${base}/ws/connector?pcId=${id}`, { headers: { "x-palmdeck-ts": String(s.ts), "x-palmdeck-sig": sg } });
 }
 const opened = (ws: WebSocket) => new Promise<void>((res, rej) => { ws.on("open", res); ws.on("error", rej); });
 const closed = (ws: WebSocket) => new Promise<number>((res) => ws.on("close", (c) => res(c)));
@@ -46,7 +46,7 @@ describe("connector websocket (device-key auth)", () => {
     const other = newDevice();
     const r = await pool.query(`INSERT INTO pcs(user_id,name,device_pubkey) SELECT user_id,'other',$1 FROM pcs LIMIT 1 RETURNING id`, [other.publicKeyB64]);
     const s = signWs(dev.privateKey, pcId); // valid for pcId only
-    const ws = new WebSocket(`ws://${base}/ws/connector?pcId=${r.rows[0].id}`, { headers: { "x-orvia-ts": String(s.ts), "x-orvia-sig": s.sig } });
+    const ws = new WebSocket(`ws://${base}/ws/connector?pcId=${r.rows[0].id}`, { headers: { "x-palmdeck-ts": String(s.ts), "x-palmdeck-sig": s.sig } });
     expect(await closed(ws)).toBe(4401);
   });
 

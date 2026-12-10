@@ -4,7 +4,7 @@
     "preview": {
       "distribution": "internal",
       "android": { "buildType": "apk" },
-      "env": { "ORVIA_ALLOW_CLEARTEXT": "1" }
+      "env": { "PALMDECK_ALLOW_CLEARTEXT": "1" }
     },
     "production": {
       "autoIncrement": true,

@@ -5,7 +5,7 @@
 
  What it does NOT cover (needs a person at a desktop): the tray UI, the QR window, a real pairing, lock/shutdown.
 #>
-param([string]$Work = (Join-Path ([IO.Path]::GetTempPath()) ("orvia-it-" + [guid]::NewGuid().ToString('N').Substring(0, 8))))
+param([string]$Work = (Join-Path ([IO.Path]::GetTempPath()) ("palmdeck-it-" + [guid]::NewGuid().ToString('N').Substring(0, 8))))
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $deploy = (Resolve-Path (Join-Path $here '..')).Path
@@ -24,8 +24,8 @@ function Run-PS([string]$File, [string[]]$ScriptArgs = @()) {
   $out = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $File @ScriptArgs 2>&1 | Out-String
   [pscustomobject]@{ Code = $LASTEXITCODE; Out = $out }
 }
-function Svc { Get-Service OrviaConnector -ErrorAction SilentlyContinue }
-function SvcPid { (Get-CimInstance Win32_Service -Filter "Name='OrviaConnector'").ProcessId }
+function Svc { Get-Service PalmdeckConnector -ErrorAction SilentlyContinue }
+function SvcPid { (Get-CimInstance Win32_Service -Filter "Name='PalmdeckConnector'").ProcessId }
 function Wait-Until([scriptblock]$Cond, [int]$Seconds = 20) {
   $end = (Get-Date).AddSeconds($Seconds)
   while ((Get-Date) -lt $end) { if (& $Cond) { return $true }; Start-Sleep -Milliseconds 300 }
@@ -34,7 +34,7 @@ function Wait-Until([scriptblock]$Cond, [int]$Seconds = 20) {
 
 # --- talking to the service's tray pipe like the tray does -----------------------------------------------------------
 function Open-Pipe {
-  $p = New-Object IO.Pipes.NamedPipeClientStream('.', 'orvia-agent', [IO.Pipes.PipeDirection]::InOut, [IO.Pipes.PipeOptions]::Asynchronous)
+  $p = New-Object IO.Pipes.NamedPipeClientStream('.', 'palmdeck-agent', [IO.Pipes.PipeDirection]::InOut, [IO.Pipes.PipeOptions]::Asynchronous)
   $p.Connect(8000)
   [pscustomobject]@{ Pipe = $p; Reader = New-Object IO.StreamReader($p, [Text.Encoding]::UTF8); Writer = New-Object IO.StreamWriter($p, (New-Object Text.UTF8Encoding($false))) }
 }
@@ -48,9 +48,9 @@ function Send-Line($c, [string]$Json) { $c.Writer.WriteLine($Json); $c.Writer.Fl
 New-Item -ItemType Directory -Force $Work | Out-Null
 $files = Join-Path $Work 'files'; New-Item -ItemType Directory -Force $files | Out-Null
 Set-Content (Join-Path $files 'dummy.txt') 'dummy'
-$installDir = Join-Path $env:ProgramFiles 'Orvia'
-$data = Join-Path $env:ProgramData 'Orvia'
-if (Svc) { throw "OrviaConnector is already installed on this machine: refusing to run (use a clean machine)." }
+$installDir = Join-Path $env:ProgramFiles 'Palmdeck'
+$data = Join-Path $env:ProgramData 'Palmdeck'
+if (Svc) { throw "PalmdeckConnector is already installed on this machine: refusing to run (use a clean machine)." }
 
 try {
   # ------------------------------------------------------------------------------------------------------------------
@@ -75,7 +75,7 @@ try {
   # ------------------------------------------------------------------------------------------------------------------
   Step "The installer refuses bad packages and installs nothing"
   $t = Fresh-Copy 'tamper'
-  $exe = Join-Path $t 'service\Orvia.Service.exe'
+  $exe = Join-Path $t 'service\Palmdeck.Service.exe'
   $bytes = [IO.File]::ReadAllBytes($exe); $bytes[1000] = $bytes[1000] -bxor 0xFF; [IO.File]::WriteAllBytes($exe, $bytes)
   $r = Run-PS (Join-Path $t 'install.ps1') @('-BackendUrl', 'http://127.0.0.1:3100', '-ApprovedFolders', $files)
   Check "tampered exe: install refused" ($r.Code -ne 0 -and $r.Out -match 'do not match SHA256SUMS') $r.Out
@@ -103,11 +103,11 @@ try {
   Check "install said every file was verified" ($r.Out -match 'Checked every file against SHA256SUMS: OK') $r.Out
   Check "install warned that the programs are unsigned" ($r.Out -match 'NOT signed') $r.Out
   Check "the service is Running" ((Wait-Until { (Svc).Status -eq 'Running' } 30)) ("status: " + (Svc).Status)
-  Check "the service starts automatically at boot" ((Get-CimInstance Win32_Service -Filter "Name='OrviaConnector'").StartMode -eq 'Auto')
-  Check "the service runs as LocalSystem" ((Get-CimInstance Win32_Service -Filter "Name='OrviaConnector'").StartName -eq 'LocalSystem')
-  Check "machine settings were written" (([Environment]::GetEnvironmentVariable('ORVIA_URL', 'Machine') -eq 'http://127.0.0.1:3100') -and ([Environment]::GetEnvironmentVariable('ORVIA_APPROVED_FOLDERS', 'Machine') -eq $files))
-  Check "the tray starts at login (Run key)" ($null -ne (Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name OrviaTray -ErrorAction SilentlyContinue))
-  Check "no inbound firewall rule was added for Orvia" (-not (Get-NetFirewallRule -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like '*Orvia*' }))
+  Check "the service starts automatically at boot" ((Get-CimInstance Win32_Service -Filter "Name='PalmdeckConnector'").StartMode -eq 'Auto')
+  Check "the service runs as LocalSystem" ((Get-CimInstance Win32_Service -Filter "Name='PalmdeckConnector'").StartName -eq 'LocalSystem')
+  Check "machine settings were written" (([Environment]::GetEnvironmentVariable('PALMDECK_URL', 'Machine') -eq 'http://127.0.0.1:3100') -and ([Environment]::GetEnvironmentVariable('PALMDECK_APPROVED_FOLDERS', 'Machine') -eq $files))
+  Check "the tray starts at login (Run key)" ($null -ne (Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name PalmdeckTray -ErrorAction SilentlyContinue))
+  Check "no inbound firewall rule was added for Palmdeck" (-not (Get-NetFirewallRule -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like '*Palmdeck*' }))
 
   # Who may write where
   # Which rules let ordinary users CHANGE things? Only write-type bits count: "Modify" shares bits with plain read rights, so testing against it
@@ -124,7 +124,7 @@ try {
   }
   $w = Users-WriteRules $installDir
   Check "standard users cannot write into the install folder" ($w.Count -eq 0) ($w -join '; ')
-  $w = Users-WriteRules (Join-Path $installDir 'service\Orvia.Service.exe')
+  $w = Users-WriteRules (Join-Path $installDir 'service\Palmdeck.Service.exe')
   Check "standard users cannot replace the service program" ($w.Count -eq 0) ($w -join '; ')
   $dataUsers = @((Get-Acl $data).Access | Where-Object { $_.IdentityReference.Value -match '^(BUILTIN\\Users|Everyone|NT AUTHORITY\\Authenticated Users)$' })
   Check "standard users have NO access at all to the data folder (device key)" ($dataUsers.Count -eq 0) (($dataUsers | ForEach-Object { $_.IdentityReference.Value }) -join ',')
@@ -132,7 +132,7 @@ try {
   # ------------------------------------------------------------------------------------------------------------------
   Step "Talk to the running service over the real tray pipe"
   $c = $null
-  try { $c = Open-Pipe } catch { Check "the pipe 'orvia-agent' accepts a connection" $false $_.Exception.Message }
+  try { $c = Open-Pipe } catch { Check "the pipe 'palmdeck-agent' accepts a connection" $false $_.Exception.Message }
   if ($c) {
     $s = Read-State $c
     Check "pipe: the service sends its state first" ($s -and $s.type -eq 'state') ($s | ConvertTo-Json -Compress)
@@ -143,7 +143,7 @@ try {
     Check "STOP is written to disk (survives a reboot)" (Wait-Until { Test-Path (Join-Path $data 'stopped.flag') } 5)
     $c.Pipe.Dispose()
 
-    Restart-Service OrviaConnector; Wait-Until { (Svc).Status -eq 'Running' } 30 | Out-Null
+    Restart-Service PalmdeckConnector; Wait-Until { (Svc).Status -eq 'Running' } 30 | Out-Null
     $c = Open-Pipe; $s = Read-State $c
     Check "after a service restart it is STILL stopped (until the owner resumes)" ($s -and $s.snapshot.Stopped)
     Send-Line $c '{"type":"resume"}'
@@ -172,10 +172,10 @@ try {
 
   # ------------------------------------------------------------------------------------------------------------------
   Step "The tray program (information only: this machine may have no desktop)"
-  $tray = Start-Process (Join-Path $installDir 'tray\Orvia.Tray.exe') -PassThru
+  $tray = Start-Process (Join-Path $installDir 'tray\Palmdeck.Tray.exe') -PassThru
   Start-Sleep -Seconds 8
-  if ($tray.HasExited) { Info "Orvia.Tray.exe exited by itself after < 8 s (exit code $($tray.ExitCode)); needs a real desktop to judge" }
-  else { Info "Orvia.Tray.exe started and is still running after 8 s (pid $($tray.Id))"; Stop-Process -Id $tray.Id -Force }
+  if ($tray.HasExited) { Info "Palmdeck.Tray.exe exited by itself after < 8 s (exit code $($tray.ExitCode)); needs a real desktop to judge" }
+  else { Info "Palmdeck.Tray.exe started and is still running after 8 s (pid $($tray.Id))"; Stop-Process -Id $tray.Id -Force }
 
   # ------------------------------------------------------------------------------------------------------------------
   Step "Uninstall"
@@ -183,8 +183,8 @@ try {
   Check "uninstall exits 0" ($r.Code -eq 0) $r.Out
   Check "service is gone" (Wait-Until { -not (Svc) } 15)
   Check "program files are gone" (-not (Test-Path $installDir))
-  Check "tray autostart is gone" ($null -eq (Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name OrviaTray -ErrorAction SilentlyContinue))
-  Check "machine settings are gone" (-not [Environment]::GetEnvironmentVariable('ORVIA_URL', 'Machine') -and -not [Environment]::GetEnvironmentVariable('ORVIA_APPROVED_FOLDERS', 'Machine'))
+  Check "tray autostart is gone" ($null -eq (Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name PalmdeckTray -ErrorAction SilentlyContinue))
+  Check "machine settings are gone" (-not [Environment]::GetEnvironmentVariable('PALMDECK_URL', 'Machine') -and -not [Environment]::GetEnvironmentVariable('PALMDECK_APPROVED_FOLDERS', 'Machine'))
   Check "the data (device key) is KEPT by default" (Test-Path $data)
   $r = Run-PS (Join-Path $good 'uninstall.ps1') @('-RemoveData')
   Check "-RemoveData deletes the data too" (-not (Test-Path $data))
@@ -197,9 +197,9 @@ finally {
   if (Svc) {
     Write-Host "`n-- service left behind (cleaning up): $((Svc).Status)"
     Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 1, 2, 3 } -MaxEvents 15 -ErrorAction SilentlyContinue |
-      Where-Object { $_.Message -match 'Orvia' } | ForEach-Object { Write-Host "event: $($_.Message.Split("`n")[0])" }
-    Get-Process Orvia.Tray -ErrorAction SilentlyContinue | Stop-Process -Force
-    Stop-Service OrviaConnector -Force -ErrorAction SilentlyContinue; sc.exe delete OrviaConnector | Out-Null
+      Where-Object { $_.Message -match 'Palmdeck' } | ForEach-Object { Write-Host "event: $($_.Message.Split("`n")[0])" }
+    Get-Process Palmdeck.Tray -ErrorAction SilentlyContinue | Stop-Process -Force
+    Stop-Service PalmdeckConnector -Force -ErrorAction SilentlyContinue; sc.exe delete PalmdeckConnector | Out-Null
   }
   Remove-Item $installDir -Recurse -Force -ErrorAction SilentlyContinue
 }

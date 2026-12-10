@@ -4,14 +4,14 @@
 > Facts about third-party services below came from a quick search on the date in WORKFLOW.md and can change: check each
 > provider's own page before you pay or apply. Anything marked **(unverified)** I could not confirm.
 
-## Why signing matters more for Orvia than for most apps
-Orvia can lock, shut down and send files from a PC, runs as a service and talks to the internet. That is exactly what antivirus
+## Why signing matters more for Palmdeck than for most apps
+Palmdeck can lock, shut down and send files from a PC, runs as a service and talks to the internet. That is exactly what antivirus
 heuristics and Windows SmartScreen are suspicious of. Unsigned, people see "Unknown publisher" or "Windows protected your PC",
 and some antivirus products may quarantine it. A signature does not make software safe; it proves **who built it and that it
 was not changed afterwards**. Together with published hashes it is how a user can tell a real download from a fake.
 
 ## What gets signed, and in what order
-1. `Orvia.Service.exe`, `Orvia.Tray.exe` (sign with a **timestamp**, or the signature dies when the certificate expires).
+1. `Palmdeck.Service.exe`, `Palmdeck.Tray.exe` (sign with a **timestamp**, or the signature dies when the certificate expires).
 2. Then compute `SHA256SUMS` (a signature changes the bytes, so hashing first would be wrong). `package.ps1` already does it in this order.
 3. Then zip, then publish the zip's SHA-256 next to the download (`<name>.zip.sha256`).
 4. Later: the installer program itself, if there is one. PowerShell scripts can also be signed (otherwise users need an execution-policy workaround, see below).
@@ -19,20 +19,20 @@ was not changed afterwards**. Together with published hashes it is how a user ca
 ## Options for the certificate
 | Option | Cost | Good | Catch |
 |---|---|---|---|
-| **SignPath Foundation** (free signing for open-source projects) | free | no hardware token to buy; works with GitHub Actions | needs an OSI-approved **open-source license** and a public repo (Orvia's license is still "TBD"); everyone with access needs MFA; the certificate names the *Foundation* as publisher; signed releases must carry their attribution line; **no liability accepted** by them. Approval is theirs to give. |
+| **SignPath Foundation** (free signing for open-source projects) | free | no hardware token to buy; works with GitHub Actions | needs an OSI-approved **open-source license** and a public repo (Palmdeck's license is still "TBD"); everyone with access needs MFA; the certificate names the *Foundation* as publisher; signed releases must carry their attribution line; **no liability accepted** by them. Approval is theirs to give. |
 | **Microsoft's managed signing service** (Azure "Trusted Signing", now called Artifact Signing) | monthly fee, billing starts when the account is created; price list was blank in what I could see | no certificate or hardware to manage | whether it is available to **individuals in India** and what it costs in INR: **(unverified)**, check Microsoft's eligibility page first |
 | **Commercial certificate** (OV or EV, from a CA) | yearly fee, varies by CA | works anywhere | the private key must live on a hardware token or cloud HSM (**check with the CA**); identity checks take days; EV no longer gives instant SmartScreen trust |
 | **Self-signed** | free | fine for the Windows **test VM** | nobody else trusts it. Never hand it to other people. |
 
-**Recommendation:** for the VM tests now, use an unsigned build or a self-signed one. Before anyone else installs Orvia, decide the license
+**Recommendation:** for the VM tests now, use an unsigned build or a self-signed one. Before anyone else installs Palmdeck, decide the license
 (a **decision for the project owner**), and if it is open source, apply to SignPath Foundation. If not, evaluate the managed Microsoft service
 and a CA certificate. Do not buy anything before the VM test passes.
 
 ### Self-signed certificate, for your own test VM only
 ```powershell
-$c = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=Orvia TEST ONLY" -CertStoreLocation Cert:\CurrentUser\My
+$c = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=Palmdeck TEST ONLY" -CertStoreLocation Cert:\CurrentUser\My
 # Trust it in the VM only (Cert:\LocalMachine\Root and TrustedPublisher), never on a real machine:
-Export-Certificate -Cert $c -FilePath orvia-test.cer
+Export-Certificate -Cert $c -FilePath palmdeck-test.cer
 .\package.ps1 -Sign -CertThumbprint $c.Thumbprint
 ```
 
@@ -48,8 +48,8 @@ Export-Certificate -Cert $c -FilePath orvia-test.cer
 
 ## How a user checks a download
 ```powershell
-(Get-FileHash .\Orvia-Connector-0.1.0-win-x64.zip -Algorithm SHA256).Hash     # must equal the published .sha256
-Get-AuthenticodeSignature .\service\Orvia.Service.exe                         # Status: Valid, with the expected publisher
+(Get-FileHash .\Palmdeck-Connector-0.1.0-win-x64.zip -Algorithm SHA256).Hash     # must equal the published .sha256
+Get-AuthenticodeSignature .\service\Palmdeck.Service.exe                         # Status: Valid, with the expected publisher
 ```
 `install.ps1` also checks every file against `SHA256SUMS` before it installs anything, and `-RequireSigned` refuses unsigned programs.
 Note: `SHA256SUMS` travels *inside* the zip, so on its own it only catches damage and sloppy edits; it is the **zip's hash

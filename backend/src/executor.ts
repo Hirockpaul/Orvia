@@ -12,7 +12,7 @@ import type { Notifier } from "./push/notifier.js";
  * command (the PC's reply went to the old process), so it would show "running" forever and block the Stop bar.
  * Fail it instead of resuming: resuming could repeat a step that already ran on the PC (e.g. a send or a delete).
  * Tasks waiting for approval are left alone: their state is fully in the database and the owner's decision resumes them.
- * Single-server only: with several servers, another server's live task would be failed too (set ORVIA_MULTI_INSTANCE=1).
+ * Single-server only: with several servers, another server's live task would be failed too (set PALMDECK_MULTI_INSTANCE=1).
  */
 export async function recoverInterrupted(pool: Pool): Promise<number> {
   const client = await pool.connect();

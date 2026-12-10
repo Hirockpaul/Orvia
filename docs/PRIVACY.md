@@ -2,7 +2,7 @@
 
 *Last updated: [date]. Operator: [your name / company], contact: [email].*
 
-Orvia lets you control your own Windows PC from your phone. This policy explains what data the **Orvia app**, the **Orvia server** and the **PC connector** handle.
+Palmdeck lets you control your own Windows PC from your phone. This policy explains what data the **Palmdeck app**, the **Palmdeck server** and the **PC connector** handle.
 
 ## What we collect and why
 | Data | Why | Where it lives |
@@ -33,7 +33,7 @@ Connections use HTTPS. Your PC connects outward to the server (no open ports). A
 [Decide and state: e.g. task history kept 90 days, audit log 1 year, transfers deleted at expiry (minutes).] *(The code deletes expired transfers; it does not yet delete old history automatically.)*
 
 ## Children
-Orvia is not for children under [13/16 depending on your region].
+Palmdeck is not for children under [13/16 depending on your region].
 
 ## Changes and contact
 We will post changes here. Contact: [email].

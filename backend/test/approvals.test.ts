@@ -34,7 +34,7 @@ async function pc(userId: string, level = "standard") {
 }
 async function fake(p: { id: string; dev: ReturnType<typeof newDevice> }, reply?: (m: any, ws: WebSocket) => void) {
   const s = signWs(p.dev.privateKey, p.id);
-  const ws = new WebSocket(`ws://${base}/ws/connector?pcId=${p.id}`, { headers: { "x-orvia-ts": String(s.ts), "x-orvia-sig": s.sig } });
+  const ws = new WebSocket(`ws://${base}/ws/connector?pcId=${p.id}`, { headers: { "x-palmdeck-ts": String(s.ts), "x-palmdeck-sig": s.sig } });
   const received: any[] = [];
   ws.on("message", (d) => { const m = JSON.parse(d.toString()); if (m.type === "command") { received.push(m); reply?.(m, ws); } });
   await new Promise<void>((res, rej) => { ws.on("open", res); ws.on("error", rej); });
@@ -55,7 +55,7 @@ describe("canonical encoding (golden vectors, mirrored in the C# tests)", () => 
     expect(enc({ action: "app.close", args: { processName: "chrome.exe" } })).toBe("processName=chrome.exe");
     expect(enc({ action: "files.delete", args: { fileRefs: ["f_a", "f_b"] } })).toBe("fileRefs=f_a,f_b");
     expect(approvalMessage("pc1", "st1", "system.shutdown", "delaySeconds=60", "n0nce", 1700000000))
-      .toBe("orvia-approval-v1|pc1|st1|system.shutdown|delaySeconds=60|n0nce|1700000000");
+      .toBe("palmdeck-approval-v1|pc1|st1|system.shutdown|delaySeconds=60|n0nce|1700000000");
   });
   it("a delete card names the file from the PC's search result, never AI text", () => {
     const del = Step.parse({ action: "files.delete", args: { fileRefs: ["f_a"] } });

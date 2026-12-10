@@ -3,12 +3,12 @@ import { buildApp } from "../src/app.js";
 
 describe("GET /health", () => {
   it("returns ok", async () => {
-    const saved = process.env.ORVIA_REGISTRATION; delete process.env.ORVIA_REGISTRATION;
+    const saved = process.env.PALMDECK_REGISTRATION; delete process.env.PALMDECK_REGISTRATION;
     const app = buildApp();
     const res = await app.inject({ method: "GET", url: "/health" });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ status: "ok", service: "orvia-backend", registration: "open" });
-    if (saved !== undefined) process.env.ORVIA_REGISTRATION = saved;
+    expect(res.json()).toEqual({ status: "ok", service: "palmdeck-backend", registration: "open" });
+    if (saved !== undefined) process.env.PALMDECK_REGISTRATION = saved;
     await app.close();
   });
 

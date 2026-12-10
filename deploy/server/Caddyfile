@@ -1,6 +1,6 @@
-# Caddy gets and renews the HTTPS certificate by itself for {$ORVIA_DOMAIN} (DNS must point at this machine; ports 80 and 443 must be open).
+# Caddy gets and renews the HTTPS certificate by itself for {$PALMDECK_DOMAIN} (DNS must point at this machine; ports 80 and 443 must be open).
 # WebSockets (the PC connector) pass through reverse_proxy without extra settings.
-{$ORVIA_DOMAIN} {
+{$PALMDECK_DOMAIN} {
 	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000"

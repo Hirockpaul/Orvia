@@ -65,7 +65,7 @@ export default function AiScreen() {
   return (
     <SetupPage
       title="Connect your AI"
-      intro="Orvia uses an AI that you connect with your own API key. Only you can use it, and it's stored encrypted. Without one, only simple commands work."
+      intro="Palmdeck uses an AI that you connect with your own API key. Only you can use it, and it's stored encrypted. Without one, only simple commands work."
       footer={preset ? <Button label="Connect" onPress={connect} busy={busy} disabled={!model.trim() || (!apiKey.trim() && !status?.connected)} /> : undefined}
     >
         {status?.connected && (

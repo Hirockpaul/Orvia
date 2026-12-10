@@ -37,7 +37,7 @@ export default function SignIn() {
     <View style={{ flex: 1, paddingBottom: kb }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <Screen>
-          <Title>Orvia</Title>
+          <Title>Palmdeck</Title>
           <Dim>Your phone is the remote. AI is the hands.</Dim>
           <Field label="Server" value={server} onChangeText={setServer} placeholder="https://your-server" autoCapitalize="none" autoCorrect={false} keyboardType="url" />
           <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="username" />

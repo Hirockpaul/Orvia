@@ -1,6 +1,6 @@
 // Measures how long the core PC <-> phone moments take, using REAL processes: the backend (own throwaway database schema),
 // the real C# connector (dry-run mode), and the same HTTP calls the phone app makes.
-//   Needs: Postgres up (npm run db:up), connector built:  (cd ../connector && dotnet build Orvia.Connector -c Release)
+//   Needs: Postgres up (npm run db:up), connector built:  (cd ../connector && dotnet build Palmdeck.Connector -c Release)
 //   Run:   npx tsx scripts/measure.ts [trials]
 // Everything runs on ONE machine over loopback, so network time is ~0. Read the numbers as "the software's own cost".
 import "dotenv/config";
@@ -17,7 +17,7 @@ const TRIALS = Number(process.argv[2] ?? 10);
 const PORT = 3199;
 const BASE = `http://127.0.0.1:${PORT}`;
 const backendDir = resolve(import.meta.dirname, "..");
-const dll = resolve(backendDir, "../connector/Orvia.Connector/bin/Release/net8.0/Orvia.Connector.dll");
+const dll = resolve(backendDir, "../connector/Palmdeck.Connector/bin/Release/net8.0/Palmdeck.Connector.dll");
 const dotnetDir = join(process.env.HOME ?? "", ".dotnet");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const now = () => performance.now();
@@ -90,12 +90,12 @@ async function paceUnderPairingLimit() { const wait = lastPairStart + 6500 - now
 
 /** Pairs a fresh connector process through the same steps a person goes through, timing each. Leaves it running and online. */
 async function pairNewConnector(files: string, claimDelayMs = 0) {
-  const state = mkdtempSync(join(tmpdir(), "orvia-measure-state-"));
+  const state = mkdtempSync(join(tmpdir(), "palmdeck-measure-state-"));
   await paceUnderPairingLimit();
   const t0 = now();
   const c = new Proc(spawn("dotnet", [dll, "pair"], {
     stdio: ["pipe", "pipe", "pipe"],
-    env: { ...process.env, PATH: `${dotnetDir}:${process.env.PATH}`, ORVIA_URL: BASE, ORVIA_STATE_DIR: state, ORVIA_APPROVED_FOLDERS: files, ORVIA_DRY_RUN: "1", DOTNET_NOLOGO: "1" },
+    env: { ...process.env, PATH: `${dotnetDir}:${process.env.PATH}`, PALMDECK_URL: BASE, PALMDECK_STATE_DIR: state, PALMDECK_APPROVED_FOLDERS: files, PALMDECK_DRY_RUN: "1", DOTNET_NOLOGO: "1" },
   }));
   children.push(c);
   const code = await c.waitFor(/Pairing code:\s+([A-Z0-9]{8})/);
@@ -129,7 +129,7 @@ async function main() {
   await api("POST", "/auth/register", creds);
   token = (await api("POST", "/auth/login", creds)).json.token;
 
-  const files = mkdtempSync(join(tmpdir(), "orvia-measure-files-"));
+  const files = mkdtempSync(join(tmpdir(), "palmdeck-measure-files-"));
   mkdirSync(join(files, "docs"));
   for (let i = 0; i < 200; i++) writeFileSync(join(files, "docs", `report-${i}.txt`), `dummy ${i}`);   // dummy files only
   console.log(`backend up in ${fmt(bootMs)} (process start to /health). ${TRIALS} trials per measurement.\n`);

@@ -7,9 +7,9 @@
 
 ```bash
 (cd ../backend && npm run db:up)
-(cd ../connector && dotnet build Orvia.Connector -c Release)
-(cd ../app && npx expo export --platform web --output-dir /tmp/orvia-web)
+(cd ../connector && dotnet build Palmdeck.Connector -c Release)
+(cd ../app && npx expo export --platform web --output-dir /tmp/palmdeck-web)
 export PATH=$HOME/.dotnet:$PATH
-WEB_DIST=/tmp/orvia-web npx tsx capture.ts
+WEB_DIST=/tmp/palmdeck-web npx tsx capture.ts
 ```
-Needs a Chromium from Playwright's cache (`CHROME=/path/to/chrome` to override). Re-encode for the README: `ffmpeg -i out/orvia-demo.webm -c:v libx264 -pix_fmt yuv420p -crf 28 ../docs/orvia-demo.mp4`.
+Needs a Chromium from Playwright's cache (`CHROME=/path/to/chrome` to override). Re-encode for the README: `ffmpeg -i out/palmdeck-demo.webm -c:v libx264 -pix_fmt yuv420p -crf 28 ../docs/palmdeck-demo.mp4`.

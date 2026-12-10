@@ -1,17 +1,17 @@
-# AGENTS.md — Orvia
+# AGENTS.md — Palmdeck
 
 Guidance for AI coding agents working in this repo.
 
-## What Orvia is
+## What Palmdeck is
 "Your phone is the remote. AI is the hands." An Android app sends a plain-language goal; an AI planner turns it into **named, validated actions**; a Windows PC connector runs them. Risky actions need approval on the phone.
 
 Parts: phone app (React Native + Expo, TypeScript) · backend (Node.js + Fastify, PostgreSQL) · PC connector (C# .NET Windows Service + tray app) · AI (Gemini/Groq/Ollama, BYOK) · push (Firebase FCM).
 
 ## Current state
-- `site/`: static learning site. `backend/`: Fastify + Postgres (auth, action schemas, policy, audit, pairing, connector WebSocket). `connector/`: C# — `Orvia.Connector` (core + dev console), `Orvia.Service` (Windows Service host), `Orvia.Tray` (WinForms tray, Windows only), xunit tests. Phone app (`app/`, Expo SDK 58, TypeScript) has login, chat, approvals, history, My PCs, pairing and Connect-your-AI; it has run in the browser preview against the real backend and connector, but never on a device/emulator. One real AI call (Groq) and a real-file transfer have been verified end to end on Linux. The Windows installer + service run for real in CI on a Windows runner (tests/windows-integration.ps1); the tray UI, QR window, real pairing and lock/shutdown are NOT yet tried on a real desktop (see deploy/windows/README.md). See WORKFLOW.md for progress.
+- `site/`: static learning site. `backend/`: Fastify + Postgres (auth, action schemas, policy, audit, pairing, connector WebSocket). `connector/`: C# — `Palmdeck.Connector` (core + dev console), `Palmdeck.Service` (Windows Service host), `Palmdeck.Tray` (WinForms tray, Windows only), xunit tests. Phone app (`app/`, Expo SDK 58, TypeScript) has login, chat, approvals, history, My PCs, pairing and Connect-your-AI; it has run in the browser preview against the real backend and connector, but never on a device/emulator. One real AI call (Groq) and a real-file transfer have been verified end to end on Linux. The Windows installer + service run for real in CI on a Windows runner (tests/windows-integration.ps1); the tray UI, QR window, real pairing and lock/shutdown are NOT yet tried on a real desktop (see deploy/windows/README.md). See WORKFLOW.md for progress.
 - Device auth: ECDSA P-256 keys made on the PC; the phone alone can never complete a pairing. No shared dev key exists.
 - App: use `npx expo install <pkg>` (not npm add); routes in `app/src/app/`; see `app/AGENTS.md`.
-- .NET SDK lives in `~/.dotnet` (add it to PATH). Orvia Postgres is on port 5433; RetailPulse owns 5432/3000/8080.
+- .NET SDK lives in `~/.dotnet` (add it to PATH). Palmdeck Postgres is on port 5433; RetailPulse owns 5432/3000/8080.
 - Scope is **v0.1** only: QR pairing + owner "Allow" on the PC, file search/send, lock/shutdown/close app, approvals, push, "tell me when" watcher, AI planner. Print/scan/clipboard are v0.2. Do not add screen control, MCP, iOS or browser control.
 
 ## Hard rules (never break)

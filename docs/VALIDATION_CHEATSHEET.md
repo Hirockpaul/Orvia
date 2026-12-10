@@ -4,7 +4,7 @@
 
 ## Before the call (1 minute)
 - [ ] They own a **Windows PC and an Android phone** (ask first; if not, thank them and stop).
-- [ ] Video ready: `docs/orvia-demo.mp4` (do **not** show it yet).
+- [ ] Video ready: `docs/palmdeck-demo.mp4` (do **not** show it yet).
 - [ ] Notes open: tally row for this person (`docs/validation-tally.csv`, keep your filled copy OUTSIDE the repo).
 
 ## The 8 steps

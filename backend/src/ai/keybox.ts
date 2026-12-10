@@ -10,7 +10,7 @@ export class KeyBox {
   constructor(o: { masterKeyB64?: string; jwtSecret: string }) {
     const given = o.masterKeyB64 ? Buffer.from(o.masterKeyB64, "base64") : null;
     if (given && given.length !== 32) throw new Error("AI_KEY_ENCRYPTION_KEY must be 32 bytes, base64");
-    this.key = given ?? Buffer.from(hkdfSync("sha256", o.jwtSecret, "orvia-salt-v1", "orvia-ai-key-v1", 32));
+    this.key = given ?? Buffer.from(hkdfSync("sha256", o.jwtSecret, "palmdeck-salt-v1", "palmdeck-ai-key-v1", 32));
   }
 
   seal(plain: string, userId: string): Buffer {

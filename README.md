@@ -1,4 +1,4 @@
-# Orvia
+# Palmdeck
 
 [![CI](https://github.com/Hirockpaul/Orvia/actions/workflows/ci.yml/badge.svg)](https://github.com/Hirockpaul/Orvia/actions/workflows/ci.yml)
 
@@ -36,7 +36,7 @@ Core features: **tell the goal**, **approve from phone**, **tell me when it's do
 **Contributing:** fork, branch, open a pull request to `main`. Read [AGENTS.md](AGENTS.md) first: the hard safety rules (no free-form command execution, risk level on every action, permissions checked twice) are not negotiable.
 
 ## See it
-A 32-second run of the real flow: sign in → "find my resume" → plan → results → "lock my pc" needs **Approve** → "shut down in 10 minutes" → **Reject** → History. [Watch the video](docs/orvia-demo.mp4).
+A 32-second run of the real flow: sign in → "find my resume" → plan → results → "lock my pc" needs **Approve** → "shut down in 10 minutes" → **Reject** → History. [Watch the video](docs/palmdeck-demo.mp4).
 
 | Plan + results | Approval asked | History |
 |---|---|---|
@@ -64,7 +64,7 @@ Real backend + real connector + real database, driven through the same HTTP call
 - A silent drop (Wi-Fi gone, no close frame) is not measured: that is caught by the 15 s heartbeat, so expect up to ~37 s.
 - **Measuring found three real bugs, all fixed and tested:** a revoked PC stayed connected for up to 15 s (it only looked at the socket on the next heartbeat; now 48 ms); pairing crashed if a person took more than ~20 s to scan (the status check was rate-limited too tightly); and a server refusal showed a raw stack trace instead of a message.
 
-Re-run: `cd connector && dotnet build Orvia.Connector -c Release`, then `cd backend && npx tsx scripts/measure.ts 10` (needs Postgres from `npm run db:up`; takes about 6 minutes).
+Re-run: `cd connector && dotnet build Palmdeck.Connector -c Release`, then `cd backend && npx tsx scripts/measure.ts 10` (needs Postgres from `npm run db:up`; takes about 6 minutes).
 
 ## Stack
 React Native + Expo · Node.js + Fastify · PostgreSQL · Gemini/Groq/Ollama · Firebase FCM · C# .NET Windows Service · Cloudflare/vorp tunnel for dev.

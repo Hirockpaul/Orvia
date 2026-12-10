@@ -32,7 +32,7 @@ export const authRoutes: FastifyPluginAsync<{ pool: Pool; rateLimitMax: number }
   app.post("/auth/register", limit, async (req, reply) => {
     // A private server (one owner, a few friends) closes sign-up after the accounts exist: nobody else can create an account,
     // upload files through it, or probe which emails are registered.
-    if (process.env.ORVIA_REGISTRATION === "closed") return reply.code(403).send({ error: "Registration is closed on this server", reason: "registration_closed" });
+    if (process.env.PALMDECK_REGISTRATION === "closed") return reply.code(403).send({ error: "Registration is closed on this server", reason: "registration_closed" });
     const parsed = Creds.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "Invalid email or password (min 10 chars)" });
     const { email, password } = parsed.data;

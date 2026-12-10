@@ -12,7 +12,7 @@ export type PlanFailure =
 export type PlanResult = { ok: true; plan: PlanT } | { ok: false; error: PlanFailure };
 
 // Fixed instructions. The user's goal is passed separately as DATA; nothing the AI later reads (files) is ever added here.
-export const SYSTEM_PROMPT = `You are the planner for Orvia, an assistant that controls a user's Windows PC from their phone.
+export const SYSTEM_PROMPT = `You are the planner for Palmdeck, an assistant that controls a user's Windows PC from their phone.
 Turn the user's goal into a JSON plan using ONLY these actions. You cannot run anything else.
 
 Reply with JSON only, in exactly this shape: {"steps":[{"action":"<name>","args":{...}}]}

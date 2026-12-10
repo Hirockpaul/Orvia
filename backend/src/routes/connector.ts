@@ -39,7 +39,7 @@ const Msg = z.union([WatchEventMsg, z.discriminatedUnion("type", [
   }).strict(),
 ])]);
 
-// The PC proves it holds its device private key: it signs "orvia-ws-v1|<pcId>|<unix seconds>" and sends the
+// The PC proves it holds its device private key: it signs "palmdeck-ws-v1|<pcId>|<unix seconds>" and sends the
 // signature in headers. Revoked PCs are refused even with a valid signature.
 export const connectorRoutes: FastifyPluginAsync<{ pool: Pool; registry: ConnectorRegistry; notifier?: Notifier; rateLimitMax?: number }> = async (app, { pool, registry, notifier, rateLimitMax = 10 }) => {
   // A handshake that was already used cannot be used again. The PC signs a fresh one for every connection (ECDSA is randomised,
@@ -57,8 +57,8 @@ export const connectorRoutes: FastifyPluginAsync<{ pool: Pool; registry: Connect
   // Throttled at the connection attempt (per address), so a flood of fake PCs cannot make us run a database lookup each time.
   app.get("/ws/connector", { websocket: true, ...perMinute(rateLimitMax * 6, { perUser: false }) }, (socket, req) => {
     const pcId = z.string().uuid().safeParse((req.query as Record<string, string>).pcId);
-    const ts = Number(req.headers["x-orvia-ts"]);
-    const sig = String(req.headers["x-orvia-sig"] ?? "");
+    const ts = Number(req.headers["x-palmdeck-ts"]);
+    const sig = String(req.headers["x-palmdeck-sig"] ?? "");
 
     // Attach handlers synchronously so early messages are never lost; they wait for auth to finish.
     let ready: Promise<boolean> = Promise.resolve(false);

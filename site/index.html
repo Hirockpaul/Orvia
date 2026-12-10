@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Orvia — Learn &amp; Interview Guide</title>
+<title>Palmdeck — Learn &amp; Interview Guide</title>
 <link rel="stylesheet" href="css/style.css"></head>
 <body><div class="layout">
 <nav>
- <h1>Orvia</h1><small>Learn · Build · Interview</small>
+ <h1>Palmdeck</h1><small>Learn · Build · Interview</small>
  <div class="bar"><i></i></div>
  <a href="#idea">1. Project idea</a>
  <a href="#how">2. How it works</a>
@@ -26,12 +26,12 @@
 <main>
 
 <div class="hero">
- <h1>Orvia</h1>
+ <h1>Palmdeck</h1>
  <p><b>“Your phone is the remote. AI is the hands.”</b><br>Tell your phone what you want → AI does it on your PC → it asks before anything risky → it tells you when it's done.</p>
 </div>
 
 <section id="idea"><h2>1. Project idea</h2>
- <p>Orvia is an Android app plus a Windows <b>PC connector</b>. Instead of mirroring your screen (AnyDesk/TeamViewer style, painful on a phone), you send a <b>goal</b> in plain language, and an AI turns it into a short list of <b>safe, named actions</b> the PC runs.</p>
+ <p>Palmdeck is an Android app plus a Windows <b>PC connector</b>. Instead of mirroring your screen (AnyDesk/TeamViewer style, painful on a phone), you send a <b>goal</b> in plain language, and an AI turns it into a short list of <b>safe, named actions</b> the PC runs.</p>
  <div class="grid">
   <div class="card"><h3>1 · Tell the goal</h3>“Send me the resume PDF I edited last week.” → <code>files.search</code> → <code>files.send</code></div>
   <div class="card"><h3>5 · Approve from phone</h3>Risky actions show an Approve / Reject card before they run.</div>
@@ -40,7 +40,7 @@
  <h3>Who needs it?</h3>
  <p>Students (files from home, printing), office workers (forgotten files, shutdown), xerox-shop owners (private printing, scan), families (remote help, alerts), labs and small offices (many PCs).</p>
  <h3>Pitch (30 seconds)</h3>
- <div class="note">“AnyDesk mirrors the whole screen, which is hard on a phone. In Orvia you say what you want and an AI agent on the PC does it. The hard part was safety: the AI can only call a fixed list of validated actions; safe ones run, risky ones need phone approval, dangerous ones are blocked.”</div>
+ <div class="note">“AnyDesk mirrors the whole screen, which is hard on a phone. In Palmdeck you say what you want and an AI agent on the PC does it. The hard part was safety: the AI can only call a fixed list of validated actions; safe ones run, risky ones need phone approval, dangerous ones are blocked.”</div>
 </section>
 
 <section id="how"><h2>2. How it works (big picture)</h2>
@@ -107,7 +107,7 @@
 
 <section id="os"><h2>7. Inside the PC: OS &amp; CPU</h2>
  <h3>Install</h3>
- <p>UAC prompt → files in <code>C:\Program Files\Orvia\</code> → registered as a <b>Windows Service</b> (starts at boot) → device key in protected storage (DPAPI) → tray app starts at login. No inbound firewall ports.</p>
+ <p>UAC prompt → files in <code>C:\Program Files\Palmdeck\</code> → registered as a <b>Windows Service</b> (starts at boot) → device key in protected storage (DPAPI) → tray app starts at login. No inbound firewall ports.</p>
  <h3>Boot</h3>
 <pre>Power on → UEFI → Windows kernel → Service Control Manager
   → connector.exe process created (own memory + threads)
@@ -216,7 +216,7 @@ const risk = { "files.search":"safe", "files.delete":"ask", "system.shutdown":"a
 </section>
 
 <section id="interview"><h2>13. Interview prep</h2>
- <details><summary>“Many tools already do this — what's new?”</summary><p>They mirror the screen. Orvia is goal-based: you say what you want and an agent does it through a closed set of validated actions, with a three-level permission system and phone approvals. The hard part was safety, not the AI.</p></details>
+ <details><summary>“Many tools already do this — what's new?”</summary><p>They mirror the screen. Palmdeck is goal-based: you say what you want and an agent does it through a closed set of validated actions, with a three-level permission system and phone approvals. The hard part was safety, not the AI.</p></details>
  <details><summary>How do you stop the AI doing something dangerous?</summary><p>No free-form shell. Typed action schemas, risk levels, approval cards built from validated args, approved-folder enforcement and path-traversal checks at the connector, a never-list, Recycle Bin instead of delete, a Stop button, and an audit log.</p></details>
  <details><summary>What if the model hallucinates an action?</summary><p>Output is parsed against a schema; unknown actions or invalid args are rejected before anything reaches the connector.</p></details>
  <details><summary>How does the connector reconnect after Wi-Fi drops?</summary><p>Exponential backoff with jitter, heartbeats to detect dead sockets, server-side task queue, idempotent task IDs so retries don't run twice.</p></details>
@@ -241,7 +241,7 @@ const risk = { "files.search":"safe", "files.delete":"ask", "system.shutdown":"a
 
 <section id="next"><h2>15. Your checklist (saved in your browser)</h2>
  <div class="card check">
-  <label><input type="checkbox"> Check “Orvia” name: Play Store, GitHub, domain, trademark</label>
+  <label><input type="checkbox"> Check “Palmdeck” name: Play Store, GitHub, domain, trademark</label>
   <label><input type="checkbox"> Apply for GitHub Student Developer Pack</label>
   <label><input type="checkbox"> Windows 11 VM + WSL2/Docker set up</label>
   <label><input type="checkbox"> Week 1 of learning plan</label>
@@ -250,7 +250,7 @@ const risk = { "files.search":"safe", "files.delete":"ask", "system.shutdown":"a
   <label><input type="checkbox"> Write v0.1 action list (name, inputs, risk, level)</label>
   <label><input type="checkbox"> Build v0.1; record numbers and problem/fix stories</label>
  </div>
- <p style="color:var(--muted)">Orvia — tell your phone; your PC does it.</p>
+ <p style="color:var(--muted)">Palmdeck — tell your phone; your PC does it.</p>
 </section>
 
 <section id="built"><h2>16. What is built so far</h2>
@@ -313,7 +313,7 @@ files.send   real ref -> uploaded, downloaded by the phone: identical bytes, nos
  <h3>Pairing, as it really ran</h3>
 <pre>PC     : Pairing code: GR5T7JVT  (valid ~2 minutes)
 Phone  : claim GR5T7JVT            -> 200   (reuse -> 404, wrong code -> 404)
-PC     : "A phone signed in as li***@orvia.dev wants to control THIS PC."
+PC     : "A phone signed in as li***@palmdeck.dev wants to control THIS PC."
          owner types: standard      -> paired, access level = standard
 PC     : connected, heartbeats acked
 Phone  : revoke                     -> connector dropped, "not retrying"

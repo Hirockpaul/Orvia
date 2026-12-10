@@ -6,9 +6,9 @@
 // file-search goal (so no API key is needed). Pairing is done with the same HTTP calls the app makes (the camera step
 // cannot run in a browser).
 //
-//   Needs: Postgres up (cd backend && npm run db:up), connector built (cd connector && dotnet build Orvia.Connector -c Release),
+//   Needs: Postgres up (cd backend && npm run db:up), connector built (cd connector && dotnet build Palmdeck.Connector -c Release),
 //          web build of the app:  cd app && npx expo export --platform web --output-dir <WEB_DIST>
-//   Run:   WEB_DIST=<dir> npx tsx capture.ts          (output: demo/out/*.png and demo/out/orvia-demo.webm)
+//   Run:   WEB_DIST=<dir> npx tsx capture.ts          (output: demo/out/*.png and demo/out/palmdeck-demo.webm)
 process.loadEnvFile(new URL("../backend/.env", import.meta.url));
 process.chdir(new URL("../backend", import.meta.url).pathname);   // migrate() reads ./migrations
 import { spawn, type ChildProcess } from "node:child_process";
@@ -27,7 +27,7 @@ const WEB_DIST = process.env.WEB_DIST ?? "";
 if (!WEB_DIST || !existsSync(join(WEB_DIST, "index.html"))) throw new Error("set WEB_DIST to the expo web export folder");
 const BACKEND = 3197, WEB = 3196, AI = 3195;
 const base = `http://127.0.0.1:${BACKEND}`, webBase = `http://127.0.0.1:${WEB}`;
-const dll = join(root, "connector/Orvia.Connector/bin/Release/net8.0/Orvia.Connector.dll");
+const dll = join(root, "connector/Palmdeck.Connector/bin/Release/net8.0/Palmdeck.Connector.dll");
 const dotnetDir = join(process.env.HOME ?? "", ".dotnet");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const procs: ChildProcess[] = []; const servers: Server[] = [];
@@ -72,7 +72,7 @@ async function main() {
 
   // --- backend
   const key = generateSigningKey().privateKeyB64;
-  spawnLogged(process.execPath, ["--import", "tsx", "src/server.ts"], { cwd: join(root, "backend"), env: { ...process.env, PORT: String(BACKEND), HOST: "127.0.0.1", DATABASE_URL: u.toString(), JWT_SECRET: "d".repeat(48), APPROVAL_SIGNING_KEY: key, NODE_ENV: "test", ORVIA_ALLOW_PRIVATE_AI_URLS: "1", ORVIA_CORS_ORIGINS: webBase } });
+  spawnLogged(process.execPath, ["--import", "tsx", "src/server.ts"], { cwd: join(root, "backend"), env: { ...process.env, PORT: String(BACKEND), HOST: "127.0.0.1", DATABASE_URL: u.toString(), JWT_SECRET: "d".repeat(48), APPROVAL_SIGNING_KEY: key, NODE_ENV: "test", PALMDECK_ALLOW_PRIVATE_AI_URLS: "1", PALMDECK_CORS_ORIGINS: webBase } });
   for (let i = 0; i < 200; i++) { try { if ((await fetch(`${base}/health`)).ok) break; } catch { /* starting */ } await sleep(50); }
 
   let token = "";
@@ -80,17 +80,17 @@ async function main() {
     const r = await fetch(`${base}${path}`, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
     const t = await r.text(); return { status: r.status, json: t ? JSON.parse(t) : null };
   };
-  const creds = { email: "demo@orvia.example", password: "demo-password-123" };
+  const creds = { email: "demo@palmdeck.example", password: "demo-password-123" };
   await api("POST", "/auth/register", creds);
   token = (await api("POST", "/auth/login", creds)).json.token;
   const ai = await api("PUT", "/ai/settings", { provider: "openai", model: "demo-model", baseUrl: `http://127.0.0.1:${AI}/v1`, apiKey: "demo-key-0000" });
   if (ai.status !== 204) throw new Error("AI settings failed " + ai.status);
 
   // --- dummy files + real connector, paired through the real flow (code -> claim -> owner Allow)
-  const files = mkdtempSync(join(tmpdir(), "orvia-demo-files-")); const state = mkdtempSync(join(tmpdir(), "orvia-demo-state-"));
+  const files = mkdtempSync(join(tmpdir(), "palmdeck-demo-files-")); const state = mkdtempSync(join(tmpdir(), "palmdeck-demo-state-"));
   for (const n of ["Resume_2026.pdf", "Resume_old.pdf", "holiday-photos.zip", "notes.txt"]) writeFileSync(join(files, n), `dummy ${n}`);
   lines = [];
-  const conn = spawnLogged("dotnet", [dll, "pair"], { env: { ...process.env, PATH: `${dotnetDir}:${process.env.PATH}`, ORVIA_URL: base, ORVIA_PC_NAME: "Home PC", ORVIA_STATE_DIR: state, ORVIA_APPROVED_FOLDERS: files, ORVIA_DRY_RUN: "1", DOTNET_NOLOGO: "1" } });
+  const conn = spawnLogged("dotnet", [dll, "pair"], { env: { ...process.env, PATH: `${dotnetDir}:${process.env.PATH}`, PALMDECK_URL: base, PALMDECK_PC_NAME: "Home PC", PALMDECK_STATE_DIR: state, PALMDECK_APPROVED_FOLDERS: files, PALMDECK_DRY_RUN: "1", DOTNET_NOLOGO: "1" } });
   const code = (await waitLine(/Pairing code:\s+([A-Z0-9]{8})/))[1]!;
   if ((await api("POST", "/pairing/claim", { code })).status !== 200) throw new Error("claim failed");
   await waitLine(/wants to control THIS PC/); conn.stdin!.write("standard\n");
@@ -111,9 +111,9 @@ async function main() {
   await page.getByLabel("Server").fill(base); await page.getByLabel("Email").fill(creds.email); await page.getByLabel("Password").fill(creds.password);
   await sleep(500); await shot("01-sign-in");
   await page.getByText("Sign in", { exact: true }).last().click();
-  await page.waitForSelector("text=What should Orvia do?"); await sleep(1200); await shot("02-chat-empty");
+  await page.waitForSelector("text=What should Palmdeck do?"); await sleep(1200); await shot("02-chat-empty");
 
-  const say = async (goal: string) => { const f = page.getByLabel("What should Orvia do?"); await f.pressSequentially(goal, { delay: 45 }); await sleep(400); await page.getByText("Send", { exact: true }).click(); };
+  const say = async (goal: string) => { const f = page.getByLabel("What should Palmdeck do?"); await f.pressSequentially(goal, { delay: 45 }); await sleep(400); await page.getByText("Send", { exact: true }).click(); };
 
   await say("find my resume");
   await page.waitForSelector("text=Here's the plan"); await sleep(900); await shot("03-plan-search");
@@ -136,7 +136,7 @@ async function main() {
   await page.getByText("History", { exact: true }).first().click().catch(() => {}); await sleep(2000); await shot("08-history");
   await sleep(1500);
   const video = page.video(); await ctx.close(); await browser.close();
-  renameSync(await video!.path(), join(out, "orvia-demo.webm"));
+  renameSync(await video!.path(), join(out, "palmdeck-demo.webm"));
   rmSync(join(out, "raw"), { recursive: true, force: true });
 
   // --- evidence it was the real thing: what the audit log recorded

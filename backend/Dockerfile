@@ -1,4 +1,4 @@
-# Orvia backend, production image. Build context = backend/ :   docker build -t orvia-backend backend
+# Palmdeck backend, production image. Build context = backend/ :   docker build -t palmdeck-backend backend
 # Two stages: the first compiles TypeScript, the second carries only what runs (no compiler, no dev tools, no tests).
 FROM node:22-alpine AS build
 WORKDIR /app

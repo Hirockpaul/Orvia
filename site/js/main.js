@@ -9,7 +9,7 @@ addEventListener('scroll',()=>{
 });
 // persistent checklist
 document.querySelectorAll('.check input').forEach((c,i)=>{
-  const k='orvia-chk-'+i;c.checked=localStorage.getItem(k)==='1';
+  const k='palmdeck-chk-'+i;c.checked=localStorage.getItem(k)==='1';
   c.onchange=()=>localStorage.setItem(k,c.checked?'1':'0');
 });
 // quiz

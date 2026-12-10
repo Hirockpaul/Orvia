@@ -4,11 +4,11 @@ $ErrorActionPreference = 'Stop'
 $script:fails = 0
 function It([string]$name, [scriptblock]$body) { try { & $body; Write-Host "ok    $name" } catch { Write-Host "FAIL  $name :: $_"; $script:fails++ } }
 function Assert($cond, [string]$msg) { if (-not $cond) { throw "assertion failed: $msg" } }
-function NewDir { $d = Join-Path ([IO.Path]::GetTempPath()) ("orvia-t-" + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory $d | Out-Null; $d }
+function NewDir { $d = Join-Path ([IO.Path]::GetTempPath()) ("palmdeck-t-" + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory $d | Out-Null; $d }
 function NewPackage {
   $d = NewDir
   New-Item -ItemType Directory (Join-Path $d 'service'), (Join-Path $d 'tray'), (Join-Path $d 'dir with space') | Out-Null
-  Set-Content (Join-Path $d 'service/Orvia.Service.exe') 'service-bytes'; Set-Content (Join-Path $d 'tray/Orvia.Tray.exe') 'tray-bytes'
+  Set-Content (Join-Path $d 'service/Palmdeck.Service.exe') 'service-bytes'; Set-Content (Join-Path $d 'tray/Palmdeck.Tray.exe') 'tray-bytes'
   Set-Content (Join-Path $d 'install.ps1') 'script'; Set-Content (Join-Path $d 'dir with space/naïve file.txt') 'unicode and spaces'
   Write-HashFile $d
   $d
@@ -27,8 +27,8 @@ It "the hash file is sorted, uses forward slashes and excludes itself" {
   $paths = $lines | ForEach-Object { $_.Substring(66) }; Assert (($paths -join '|') -ceq (($paths | Sort-Object -CaseSensitive) -join '|')) "sorted"
 }
 It "the same files always give the same hash file" { $d = NewPackage; $a = Get-Content -Raw (Join-Path $d 'SHA256SUMS'); Write-HashFile $d; Assert ($a -ceq (Get-Content -Raw (Join-Path $d 'SHA256SUMS'))) "deterministic" }
-It "a changed file is caught" { $d = NewPackage; Add-Content (Join-Path $d 'service/Orvia.Service.exe') 'x'; $p = Test-HashFile $d; Assert (($p -join ';') -eq 'changed: service/Orvia.Service.exe') "got: $($p -join ';')" }
-It "a missing file is caught" { $d = NewPackage; Remove-Item (Join-Path $d 'tray/Orvia.Tray.exe'); Assert ((Test-HashFile $d) -contains 'missing: tray/Orvia.Tray.exe') "missing" }
+It "a changed file is caught" { $d = NewPackage; Add-Content (Join-Path $d 'service/Palmdeck.Service.exe') 'x'; $p = Test-HashFile $d; Assert (($p -join ';') -eq 'changed: service/Palmdeck.Service.exe') "got: $($p -join ';')" }
+It "a missing file is caught" { $d = NewPackage; Remove-Item (Join-Path $d 'tray/Palmdeck.Tray.exe'); Assert ((Test-HashFile $d) -contains 'missing: tray/Palmdeck.Tray.exe') "missing" }
 It "an extra file (something slipped in) is caught" { $d = NewPackage; Set-Content (Join-Path $d 'service/evil.dll') 'x'; Assert ((Test-HashFile $d) -contains 'not in hash file: service/evil.dll') "extra" }
 It "a swapped file with the same size is caught" { $d = NewPackage; Set-Content (Join-Path $d 'install.ps1') 'scrips'; Assert ((Test-HashFile $d).Count -eq 1) "swap" }
 It "a hash file cannot point outside the package" {

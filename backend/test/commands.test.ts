@@ -35,7 +35,7 @@ async function pc(userId: string, level: "basic" | "standard" | "full" = "basic"
 /** A fake PC: connects with a real signature, records commands, and answers with `reply`. */
 async function fakeConnector(p: { id: string; dev: ReturnType<typeof newDevice> }, reply?: (cmd: any, ws: WebSocket) => void | Promise<void>) {
   const s = signWs(p.dev.privateKey, p.id);
-  const ws = new WebSocket(`ws://${base}/ws/connector?pcId=${p.id}`, { headers: { "x-orvia-ts": String(s.ts), "x-orvia-sig": s.sig } });
+  const ws = new WebSocket(`ws://${base}/ws/connector?pcId=${p.id}`, { headers: { "x-palmdeck-ts": String(s.ts), "x-palmdeck-sig": s.sig } });
   const received: any[] = [];
   ws.on("message", async (d) => {
     const m = JSON.parse(d.toString());
@@ -154,9 +154,9 @@ describe("transfers (file relay)", () => {
       method: "POST", url: "/transfers", payload: body,
       headers: {
         "content-type": o.contentType ?? "application/octet-stream",
-        "x-orvia-pc": p.id, "x-orvia-step": stepId, "x-orvia-ts": String(ts), "x-orvia-sha256": hash,
-        "x-orvia-name": encodeURIComponent(o.name ?? "resume.pdf"),
-        "x-orvia-sig": sig(p.dev.privateKey, uploadMessage(p.id, ts, stepId, hash, o.signedSize ?? body.length)),
+        "x-palmdeck-pc": p.id, "x-palmdeck-step": stepId, "x-palmdeck-ts": String(ts), "x-palmdeck-sha256": hash,
+        "x-palmdeck-name": encodeURIComponent(o.name ?? "resume.pdf"),
+        "x-palmdeck-sig": sig(p.dev.privateKey, uploadMessage(p.id, ts, stepId, hash, o.signedSize ?? body.length)),
       },
     });
   };

@@ -1,7 +1,7 @@
-# Orvia server for a public machine: Postgres + the backend + Caddy (automatic HTTPS certificates).
+# Palmdeck server for a public machine: Postgres + the backend + Caddy (automatic HTTPS certificates).
 #   cp env.example .env   (fill it in: see the comments), then:   docker compose up -d --build
 # Only Caddy publishes ports (80/443). The database and the backend are NOT reachable from outside the compose network.
-name: orvia-server
+name: palmdeck-server
 services:
   db:
     image: postgres:16-alpine
@@ -25,8 +25,8 @@ services:
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: "3100"
-      ORVIA_TRUST_PROXY: "1"            # exactly one proxy (Caddy) in front
-      ORVIA_AUTO_MIGRATE: "1"           # fine for ONE server; with several, migrate from a deploy step
+      PALMDECK_TRUST_PROXY: "1"            # exactly one proxy (Caddy) in front
+      PALMDECK_AUTO_MIGRATE: "1"           # fine for ONE server; with several, migrate from a deploy step
       DATABASE_URL: postgres://orvia:${DB_PASSWORD}@db:5432/orvia
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       APPROVAL_SIGNING_KEY: ${APPROVAL_SIGNING_KEY:?set APPROVAL_SIGNING_KEY in .env}
@@ -47,7 +47,7 @@ services:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
     environment:
-      ORVIA_DOMAIN: ${ORVIA_DOMAIN:?set ORVIA_DOMAIN in .env (for example orvia.example.com)}
+      PALMDECK_DOMAIN: ${PALMDECK_DOMAIN:?set PALMDECK_DOMAIN in .env (for example palmdeck.example.com)}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data                 # the certificates: keep this volume
