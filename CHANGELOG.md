@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.1.2 (pre-release), 2026-12-10
+First version tested on a real Android phone (Expo Go) and with a real Windows laptop connector in dry-run mode. Still not a finished release: see "Not verified yet" in the release notes.
+
+**Added**
+- Clean chat bar: a white pill with the send button inside it.
+- ESLint (`npm run lint`), clean and part of `test-all.sh`.
+- `/health` reports whether sign-up is open; the sign-in screen hides "Create an account" on a closed server.
+- Docs: `docs/PHONE_TEST.md` (phone test steps), `docs/NAME_CHECK.md` (the name Orvia has overlap with an existing software product and a US trademark; see the file).
+
+**Fixed** (all found on a real phone or in browser tests; GitHub issues #19 to #22)
+- The Android keyboard covered the Chat box and the setup fields (edge-to-edge ignores KeyboardAvoidingView; screens now pad by the real keyboard height and the tab bar hides while typing).
+- Failed steps showed green instead of red.
+- PC names were cut off at large font sizes; they wrap now.
+- The two Stop buttons now have distinct names for screen readers; Allow and Deny name their request.
+- The header back button on Pair and AI has a full 44pt target; the pinned bottom button clears the gesture bar.
+
+**Checked on a real laptop (dry-run connector)**: pairing with a typed code, file search and send inside the approved folder, and a refusal for `win.ini` and a decoy file outside it.
+
 ## v0.1.1 (pre-release), 2026-12-10
 
 **Phone app look and feel**
@@ -12,7 +30,7 @@
 
 **Backend**: the task list returns each task's first action (for the History icons); security headers on every response; `ORVIA_REGISTRATION=closed` to refuse new accounts.
 
-**Fixed**: the Android keyboard covered the Chat box and setup fields; failed steps showed green; "Connect your AI" opened Chat (hidden tabs redirect); the AI and Pair screens could not scroll in a short window.
+**Fixed**: "Connect your AI" opened Chat (hidden tabs redirect); the AI and Pair screens could not scroll in a short window.
 
 ## v0.1.0 (pre-release), 2026-12-09
 First complete version of the v0.1 scope.
