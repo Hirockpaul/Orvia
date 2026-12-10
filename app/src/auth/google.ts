@@ -1,4 +1,5 @@
 import Constants from "expo-constants";
+import { Platform } from "react-native";
 
 // Google sign-in is native code, so it exists only in a real build (development build or the APK), never in Expo Go or the browser.
 // The module is loaded on demand, so a missing native module can never crash the app at start-up.
@@ -10,6 +11,7 @@ const webClientId = (): string => {
 };
 
 function load(): GoogleModule | null {
+  if (Platform.OS !== "android") return null;                                  // browser preview and iOS (not in v0.1): no native Google
   if (Constants.executionEnvironment === "storeClient") return null;           // Expo Go
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded on demand on purpose: the native module does not exist in Expo Go
   try { return require("@react-native-google-signin/google-signin") as GoogleModule; } catch { return null; }
