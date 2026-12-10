@@ -86,7 +86,8 @@ export function buildApp(opts: AppOptions = {}) {
     });
   }
 
-  app.get("/health", async () => ({ status: "ok", service: "orvia-backend" }));
+  // Public on purpose: monitors use it, and the phone reads `registration` to hide "Create an account" on a closed server.
+  app.get("/health", async () => ({ status: "ok", service: "orvia-backend", registration: process.env.ORVIA_REGISTRATION === "closed" ? "closed" : "open" }));
 
   if (opts.pool) {
     const secret = opts.jwtSecret ?? process.env.JWT_SECRET;

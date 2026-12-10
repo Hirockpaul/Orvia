@@ -28,3 +28,9 @@ app/ios/
 
 # Claude Code local state and worktrees
 .claude/
+
+# Personal study files kept next to the docs (not part of the app)
+docs/INTERVIEW_CHEATSHEET.pdf
+docs/INTRODUCE_YOURSELF.pdf
+docs/cheatsheet_build.py
+docs/credential_injection_hindi.mp3

@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { describeError } from "@/api/errors";
+import { fetchRegistration, type Registration } from "@/api/registration";
 import { useSession } from "@/state/session";
 import { Button, Dim, ErrorText, Field, Screen, Title, useKeyboardHeight } from "@/ui";
 
@@ -13,6 +14,15 @@ export default function SignIn() {
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [registration, setRegistration] = useState<Registration>("unknown");
+
+  // Ask the server whether sign-up is open, so a closed server does not offer a button that can only fail.
+  useEffect(() => {
+    const ac = new AbortController();
+    const t = setTimeout(() => { void fetchRegistration(server, ac.signal).then((r) => { if (!ac.signal.aborted) setRegistration(r); }); }, 500);
+    return () => { clearTimeout(t); ac.abort(); };
+  }, [server]);
+  useEffect(() => { if (registration === "closed") setCreating(false); }, [registration]);
 
   async function submit() {
     setError(null);
@@ -34,7 +44,7 @@ export default function SignIn() {
           <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete={creating ? "new-password" : "current-password"} textContentType={creating ? "newPassword" : "password"} onSubmitEditing={submit} />
           <ErrorText>{error}</ErrorText>
           <Button label={creating ? "Create account" : "Sign in"} onPress={submit} busy={busy} disabled={!server || !email || !password} />
-          <Button label={creating ? "I already have an account" : "Create an account"} kind="ghost" onPress={() => { setCreating(!creating); setError(null); }} />
+          {registration !== "closed" && <Button label={creating ? "I already have an account" : "Create an account"} kind="ghost" onPress={() => { setCreating(!creating); setError(null); }} />}
         </Screen>
       </ScrollView>
     </View>
