@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import Svg, { Circle } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActivityIndicator, Animated, Keyboard, Platform, ScrollView, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
@@ -153,7 +153,7 @@ export function ActionRow({ label, onPress, pushes, destructive, value, first, l
 
 /** Placeholder rows shaped like the cards that will replace them. Pulses on the native driver. */
 export function SkeletonList({ rows = 3 }: { rows?: number }) {
-  const o = useRef(new Animated.Value(0.45)).current;
+  const [o] = useState(() => new Animated.Value(0.45));
   useEffect(() => {
     const loop = Animated.loop(Animated.sequence([
       Animated.timing(o, { toValue: 0.9, duration: 700, useNativeDriver: true }),

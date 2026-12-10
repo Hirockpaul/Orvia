@@ -7,7 +7,7 @@ import { active, decideError, needsExtraConfirm, timeLeft } from "@/approvals/mo
 import { actionStyle } from "@/chat/actionStyle";
 import { confirmAction } from "@/confirm";
 import { useSession } from "@/state/session";
-import { Button, Card, colors, Dim, ErrorText, LeadIcon, Row, Screen, SkeletonList, EmptyState } from "@/ui";
+import { Button, colors, ErrorText, LeadIcon, Row, Screen, SkeletonList, EmptyState } from "@/ui";
 
 export default function Approvals() {
   const { api } = useSession();
@@ -16,7 +16,7 @@ export default function Approvals() {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
 
   const load = useCallback(async () => {
     try { setItems(await api.listApprovals()); setError(null); }
@@ -24,6 +24,8 @@ export default function Approvals() {
   }, [api]);
 
   // Always re-read from the server when the screen is shown (a tapped notification is only a pointer).
+  // `focus` is a trigger on purpose: a tapped notification changes it and must re-read the list.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useFocusEffect(useCallback(() => { void load(); }, [load, focus]));
   useEffect(() => { const t = setInterval(() => { setNow(Date.now()); void load(); }, 5000); return () => clearInterval(t); }, [load]);
 

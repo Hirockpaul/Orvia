@@ -22,13 +22,13 @@ export default function SignIn() {
     const t = setTimeout(() => { void fetchRegistration(server, ac.signal).then((r) => { if (!ac.signal.aborted) setRegistration(r); }); }, 500);
     return () => { clearTimeout(t); ac.abort(); };
   }, [server]);
-  useEffect(() => { if (registration === "closed") setCreating(false); }, [registration]);
+  const isCreating = creating && registration !== "closed";   // a closed server cannot be in create mode
 
   async function submit() {
     setError(null);
-    if (creating && password.length < 10) return setError("Use a password of at least 10 characters.");
+    if (isCreating && password.length < 10) return setError("Use a password of at least 10 characters.");
     setBusy(true);
-    try { await (creating ? register : signIn)(server, email, password); }
+    try { await (isCreating ? register : signIn)(server, email, password); }
     catch (e) { setError(e instanceof Error && e.message === "bad_server" ? "Enter a valid server address (https://…)." : describeError(e)); }
     finally { setBusy(false); setPassword(""); }       // never keep the password in memory longer than needed
   }
@@ -41,10 +41,10 @@ export default function SignIn() {
           <Dim>Your phone is the remote. AI is the hands.</Dim>
           <Field label="Server" value={server} onChangeText={setServer} placeholder="https://your-server" autoCapitalize="none" autoCorrect={false} keyboardType="url" />
           <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="username" />
-          <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete={creating ? "new-password" : "current-password"} textContentType={creating ? "newPassword" : "password"} onSubmitEditing={submit} />
+          <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete={isCreating ? "new-password" : "current-password"} textContentType={isCreating ? "newPassword" : "password"} onSubmitEditing={submit} />
           <ErrorText>{error}</ErrorText>
-          <Button label={creating ? "Create account" : "Sign in"} onPress={submit} busy={busy} disabled={!server || !email || !password} />
-          {registration !== "closed" && <Button label={creating ? "I already have an account" : "Create an account"} kind="ghost" onPress={() => { setCreating(!creating); setError(null); }} />}
+          <Button label={isCreating ? "Create account" : "Sign in"} onPress={submit} busy={busy} disabled={!server || !email || !password} />
+          {registration !== "closed" && <Button label={isCreating ? "I already have an account" : "Create an account"} kind="ghost" onPress={() => { setCreating(!isCreating); setError(null); }} />}
         </Screen>
       </ScrollView>
     </View>

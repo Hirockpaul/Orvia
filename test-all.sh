@@ -18,10 +18,11 @@ dotnet test Orvia.Connector.Tests --nologo
 dotnet build Orvia.Connector -c Release --nologo -v q
 echo "== end to end: real backend + real connector (send PDF, approve delete, download notice) =="
 (cd "$root/backend" && npx tsx scripts/e2e.ts)
-echo "== phone app (typecheck + logic tests; screens are not run without a phone) =="
+echo "== phone app (typecheck + lint + logic tests; screens are not run without a phone) =="
 cd "$root/app"
 [ -d node_modules ] || npm ci --silent
 npm run typecheck
+npm run lint
 npm test
 
 echo "== Windows scripts (they must parse; hash/URL helpers tested; the installer itself needs Windows) =="

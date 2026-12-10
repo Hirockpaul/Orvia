@@ -49,6 +49,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return {
       status, serverUrl,
       // A proxy so screens always talk to the current client, even after the server address changes.
+      // The proxy reads the ref when a method is CALLED (never during render), so it is safe despite the lint rule.
+      // eslint-disable-next-line react-hooks/refs
       api: new Proxy({} as ApiClient, { get: (_t, p) => { const c = apiRef.current; if (!c) throw new Error("no_client"); const v = (c as never)[p as never] as unknown; return typeof v === "function" ? (v as (...a: unknown[]) => unknown).bind(c) : v; } }),
       async signIn(raw, email, password) {
         const { url, client } = prepare(raw);

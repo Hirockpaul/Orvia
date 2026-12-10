@@ -40,6 +40,7 @@ export default function AiScreen() {
     try { const [st, pr] = await Promise.all([api.aiStatus(), api.aiPresets()]); setStatus(st); setPresets(pr); }
     catch (e) { setMsg({ text: describeError(e), ok: false }); }
   }, [api]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount: state is set after the network call returns, not synchronously
   useEffect(() => { void load(); }, [load]);
 
   function choose(p: Preset) { setPreset(p); setModel(p.suggestedModel); setBaseUrl(p.baseUrl ?? ""); setMsg(null); }

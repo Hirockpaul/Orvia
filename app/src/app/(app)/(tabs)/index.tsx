@@ -110,7 +110,7 @@ export default function Chat() {
             {pcs.map((p) => <Pressable key={p.id} accessibilityRole="radio" accessibilityState={{ selected: p.id === pcId }} onPress={() => setPcId(p.id)} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: p.id === pcId ? colors.accent : colors.border }}><Text style={{ color: p.id === pcId ? colors.accent : colors.dim }}>{p.name}{p.online ? "" : " (offline)"}</Text></Pressable>)}
           </View>
         )}
-        {pc && !pc.online && <Dim>{pc.name} is offline. You can plan now, but nothing runs until it's back.</Dim>}
+        {pc && !pc.online && <Dim>{pc.name} is offline. You can plan now, but nothing runs until it&apos;s back.</Dim>}
         {turns.length === 0 && pcId && (
           <View style={{ gap: 8 }}>
             <Dim>Tell Orvia what to do on {pc?.name ?? "your PC"}, or tap an example:</Dim>

@@ -17,6 +17,7 @@ export function ActiveTaskBar() {
     try { setTasks(activeTasks(await api.listTasks())); }
     catch { /* a failed refresh keeps the last known state; the bar must never crash the app */ }
   }, [api]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount: state is set after the network call returns, not synchronously
   useEffect(() => { void load(); const t = setInterval(() => void load(), 3000); return () => clearInterval(t); }, [load]);
 
   if (tasks.length === 0) return null;

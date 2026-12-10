@@ -5,7 +5,7 @@ import { confirmAction } from "@/confirm";
 import { describeError } from "@/api/errors";
 import type { Pc } from "@/api/types";
 import { useSession } from "@/state/session";
-import { ActionRow, Button, Card, colors, Dim, ErrorText, Field, Row, Screen, SectionHeader, SkeletonList, EmptyState } from "@/ui";
+import { ActionRow, Button, colors, Dim, ErrorText, Field, Row, Screen, SectionHeader, SkeletonList, EmptyState } from "@/ui";
 
 export default function Pcs() {
   const { api, signOut, deleteAccount } = useSession();
@@ -21,6 +21,7 @@ export default function Pcs() {
     try { setPcs(await api.listPcs()); setError(null); }
     catch (e) { setError(describeError(e)); }
   }, [api]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount: state is set after the network call returns, not synchronously
   useEffect(() => { void load(); }, [load]);
 
   function revoke(pc: Pc) {
@@ -72,7 +73,7 @@ export default function Pcs() {
             {!deleting ? <ActionRow last label="Delete my account" destructive onPress={() => { setDeleting(true); setError(null); }} /> : (
               <Row last>
                 <Text style={{ color: colors.danger, fontWeight: "600" }}>Delete my account</Text>
-                <Dim>Everything is removed and your PCs are disconnected. Type your password to confirm it's you.</Dim>
+                <Dim>Everything is removed and your PCs are disconnected. Type your password to confirm it&apos;s you.</Dim>
                 <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="off" />
                 <Button kind="danger" label="Delete forever" busy={busy} disabled={!password} onPress={confirmDelete} />
                 <Button kind="ghost" label="Cancel" onPress={() => { setDeleting(false); setPassword(""); }} />

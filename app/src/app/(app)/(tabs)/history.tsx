@@ -7,7 +7,7 @@ import { actionStyle } from "@/chat/actionStyle";
 import { describeAction, STEP_LABEL, stepError, TASK_LABEL } from "@/chat/describe";
 import { ago, statusTone } from "@/history/model";
 import { useSession } from "@/state/session";
-import { Card, colors, Dim, ErrorText, LeadIcon, Row, Screen, SkeletonList, StatusMark, EmptyState } from "@/ui";
+import { colors, ErrorText, LeadIcon, Row, Screen, SkeletonList, StatusMark, EmptyState } from "@/ui";
 
 const tone = { ok: colors.ok, warn: colors.warn, bad: colors.danger, dim: colors.dim } as const;
 
@@ -24,6 +24,7 @@ export default function History() {
   }, [api]);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the open row's steps when it is closed
     if (!open) { setDetail(null); return; }
     let live = true;
     api.getTask(open).then((t) => { if (live) setDetail(t); }).catch((e) => { if (live) setError(describeError(e)); });
