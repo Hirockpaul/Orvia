@@ -8,8 +8,8 @@ const good = () => ({
   APPROVAL_SIGNING_KEY: generateSigningKey().privateKeyB64,
   AI_KEY_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
   DATABASE_URL: "postgres://orvia:a-real-password@db:5432/orvia",
-  ORVIA_TRUST_PROXY: "1",
-  ORVIA_REGISTRATION: "closed",
+  PALMDECK_TRUST_PROXY: "1",
+  PALMDECK_REGISTRATION: "closed",
   FCM_SERVICE_ACCOUNT_FILE: "/run/secrets/fcm.json",
 });
 
@@ -28,10 +28,10 @@ describe("production config check", () => {
       ["wrong-size AI master key", { AI_KEY_ENCRYPTION_KEY: Buffer.from("tiny").toString("base64") }, /32 bytes/],
       ["no database", { DATABASE_URL: undefined }, /DATABASE_URL is not set/],
       ["development database password", { DATABASE_URL: "postgres://orvia:orvia_dev_only@db/orvia" }, /development password/],
-      ["no proxy hops", { ORVIA_TRUST_PROXY: undefined }, /ORVIA_TRUST_PROXY/],
-      ["zero proxy hops", { ORVIA_TRUST_PROXY: "0" }, /ORVIA_TRUST_PROXY/],
-      ["nonsense proxy hops", { ORVIA_TRUST_PROXY: "lots" }, /ORVIA_TRUST_PROXY/],
-      ["private AI urls allowed", { ORVIA_ALLOW_PRIVATE_AI_URLS: "1" }, /SSRF/],
+      ["no proxy hops", { PALMDECK_TRUST_PROXY: undefined }, /PALMDECK_TRUST_PROXY/],
+      ["zero proxy hops", { PALMDECK_TRUST_PROXY: "0" }, /PALMDECK_TRUST_PROXY/],
+      ["nonsense proxy hops", { PALMDECK_TRUST_PROXY: "lots" }, /PALMDECK_TRUST_PROXY/],
+      ["private AI urls allowed", { PALMDECK_ALLOW_PRIVATE_AI_URLS: "1" }, /SSRF/],
     ];
     for (const [name, change, re] of cases) {
       const r = checkProductionConfig({ ...good(), ...change });
@@ -50,7 +50,7 @@ describe("production config check", () => {
   });
 
   it("push and the browser-preview CORS setting only produce warnings", () => {
-    const r = checkProductionConfig({ ...good(), FCM_SERVICE_ACCOUNT_FILE: undefined, ORVIA_CORS_ORIGINS: "http://localhost:8082" });
+    const r = checkProductionConfig({ ...good(), FCM_SERVICE_ACCOUNT_FILE: undefined, PALMDECK_CORS_ORIGINS: "http://localhost:8082" });
     expect(r.errors).toEqual([]);
     expect(r.warnings).toHaveLength(2);
   });
@@ -58,7 +58,7 @@ describe("production config check", () => {
 
 describe("open sign-up", () => {
   it("is only a warning, and closing it removes the warning", () => {
-    const open = checkProductionConfig({ ...good(), ORVIA_REGISTRATION: undefined });
+    const open = checkProductionConfig({ ...good(), PALMDECK_REGISTRATION: undefined });
     expect(open.errors).toEqual([]);
     expect(open.warnings.join(" ")).toMatch(/Sign-up is open/);
     expect(checkProductionConfig(good()).warnings.join(" ")).not.toMatch(/Sign-up is open/);

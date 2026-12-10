@@ -36,11 +36,11 @@ jobs:
         run: ./test-all.sh
       - name: Production image builds, and refuses an unsafe configuration
         run: |
-          docker build -t orvia-backend:ci backend
-          if docker run --rm -e NODE_ENV=production -e JWT_SECRET=short orvia-backend:ci; then echo "image started with an unsafe config"; exit 1; fi
+          docker build -t palmdeck-backend:ci backend
+          if docker run --rm -e NODE_ENV=production -e JWT_SECRET=short palmdeck-backend:ci; then echo "image started with an unsafe config"; exit 1; fi
       - name: Production compose file is valid
         working-directory: deploy/server
-        run: DB_PASSWORD=x JWT_SECRET=x APPROVAL_SIGNING_KEY=x AI_KEY_ENCRYPTION_KEY=x ORVIA_DOMAIN=example.com docker compose config -q
+        run: DB_PASSWORD=x JWT_SECRET=x APPROVAL_SIGNING_KEY=x AI_KEY_ENCRYPTION_KEY=x PALMDECK_DOMAIN=example.com docker compose config -q
 
   windows-connector:
     name: connector tests on real Windows
@@ -52,9 +52,9 @@ jobs:
         with: { dotnet-version: 8.0.x }
       # Builds service + tray too, and runs the file/path/approval tests on a real Windows filesystem
       # (8.3 names, junctions, alternate streams, the symlink rules). The installer and the tray UI are still not exercised.
-      - run: dotnet build connector/Orvia.sln --nologo -v q
+      - run: dotnet build connector/Palmdeck.sln --nologo -v q
       # --blame-hang-timeout names any test that hangs and ends the run, instead of waiting for the job timeout
-      - run: dotnet test connector/Orvia.Connector.Tests --nologo --no-build --blame-hang-timeout 3m --logger "console;verbosity=normal"
+      - run: dotnet test connector/Palmdeck.Connector.Tests --nologo --no-build --blame-hang-timeout 3m --logger "console;verbosity=normal"
 
   windows-install:
     name: installer + Windows Service, for real (Windows, admin)
@@ -95,8 +95,8 @@ jobs:
         run: npx expo prebuild --platform android --no-install
         env:
           CI: "1"
-          ORVIA_ALLOW_CLEARTEXT: "1"      # this is the "preview" build: it may talk to a development server over http
-          ORVIA_VERSION_CODE: ${{ github.run_number }}
+          PALMDECK_ALLOW_CLEARTEXT: "1"      # this is the "preview" build: it may talk to a development server over http
+          PALMDECK_VERSION_CODE: ${{ github.run_number }}
       - name: Build the APK
         working-directory: app/android
         run: ./gradlew assembleRelease --no-daemon --stacktrace
@@ -106,7 +106,7 @@ jobs:
           aapt2=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
           "$aapt2" dump badging "$apk" | grep -E "^package:|^sdkVersion|^targetSdkVersion" | tee badging.txt
           "$aapt2" dump permissions "$apk" | tee perms.txt
-          grep -q "name='app.orvia.phone'" badging.txt
+          grep -q "name='app.palmdeck.phone'" badging.txt
           # the app asks for exactly these (plus ones Android adds for push/boot behaviour); anything below would be a regression
           for bad in RECORD_AUDIO SYSTEM_ALERT_WINDOW READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE; do
             if grep -q "$bad" perms.txt; then echo "UNWANTED PERMISSION in the APK: $bad"; exit 1; fi
@@ -114,10 +114,10 @@ jobs:
           grep -q "android.permission.CAMERA" perms.txt
           unzip -l "$apk" | grep -q "classes.dex"
           unzip -l "$apk" | grep -qE "assets/index.android.bundle"      # the app's JavaScript is inside
-          cp "$apk" orvia-preview.apk
+          cp "$apk" palmdeck-preview.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: orvia-android-preview-apk
-          path: orvia-preview.apk
+          name: palmdeck-android-preview-apk
+          path: palmdeck-preview.apk
           retention-days: 14
           if-no-files-found: error

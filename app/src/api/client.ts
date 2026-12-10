@@ -130,7 +130,7 @@ export class ApiClient {
     if (buf.byteLength > maxBytes) throw new ApiError("bad_response", res.status);
     if (verifySha256) {
       // The PC hashed the file before upload; the server checked it on arrival. Checking again here catches a server that changed it.
-      const want = (res.headers.get("x-orvia-sha256") ?? "").toLowerCase();
+      const want = (res.headers.get("x-palmdeck-sha256") ?? "").toLowerCase();
       if (!/^[a-f0-9]{64}$/.test(want) || sha256Hex(buf) !== want) throw new ApiError("bad_response", res.status, "hash_mismatch");
     }
     return buf;

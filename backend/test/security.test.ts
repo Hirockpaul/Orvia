@@ -217,7 +217,7 @@ describe("rate limits", () => {
 // ------------------------------------------------------------------------------------------------ connector websocket abuse
 describe("connector websocket abuse", () => {
   const url = (id = pcId) => `ws://${base}/ws/connector?pcId=${id}`;
-  const hdr = (s: { ts: number; sig: string }) => ({ "x-orvia-ts": String(s.ts), "x-orvia-sig": s.sig });
+  const hdr = (s: { ts: number; sig: string }) => ({ "x-palmdeck-ts": String(s.ts), "x-palmdeck-sig": s.sig });
   const closeCode = (ws: WebSocket, ms = 3000) => new Promise<number>((res) => { const t = setTimeout(() => { res(-2); ws.terminate(); }, ms); ws.on("close", (c) => { clearTimeout(t); res(c); }); ws.on("error", () => { clearTimeout(t); res(-1); }); });   // -2 = it stayed open
   const open = (ws: WebSocket) => new Promise<void>((res, rej) => { ws.on("open", res); ws.on("error", rej); });
 

@@ -26,13 +26,13 @@ export function checkProductionConfig(env: Record<string, string | undefined>): 
   if (!db) errors.push("DATABASE_URL is not set");
   else if (/orvia_dev_only/.test(db)) errors.push("DATABASE_URL still uses the development password (orvia_dev_only)");
 
-  const hops = Number(env.ORVIA_TRUST_PROXY ?? "0");
-  if (!Number.isInteger(hops) || hops < 1) errors.push("ORVIA_TRUST_PROXY must be at least 1: the server only runs behind an HTTPS reverse proxy, and without it every user shares the proxy's address (one rate-limit bucket for everyone)");
+  const hops = Number(env.PALMDECK_TRUST_PROXY ?? "0");
+  if (!Number.isInteger(hops) || hops < 1) errors.push("PALMDECK_TRUST_PROXY must be at least 1: the server only runs behind an HTTPS reverse proxy, and without it every user shares the proxy's address (one rate-limit bucket for everyone)");
 
-  if (env.ORVIA_ALLOW_PRIVATE_AI_URLS === "1") errors.push("ORVIA_ALLOW_PRIVATE_AI_URLS=1 lets users make the SERVER call internal addresses (SSRF); it is for local development only");
+  if (env.PALMDECK_ALLOW_PRIVATE_AI_URLS === "1") errors.push("PALMDECK_ALLOW_PRIVATE_AI_URLS=1 lets users make the SERVER call internal addresses (SSRF); it is for local development only");
 
-  if (env.ORVIA_REGISTRATION !== "closed") warnings.push("Sign-up is open to anyone who finds this server. For a private server, create your accounts and then set ORVIA_REGISTRATION=closed");
+  if (env.PALMDECK_REGISTRATION !== "closed") warnings.push("Sign-up is open to anyone who finds this server. For a private server, create your accounts and then set PALMDECK_REGISTRATION=closed");
   if (!env.FCM_SERVICE_ACCOUNT_FILE) warnings.push("FCM_SERVICE_ACCOUNT_FILE is not set: no push notifications (approvals still work if the app is open)");
-  if (env.ORVIA_CORS_ORIGINS) warnings.push("ORVIA_CORS_ORIGINS is set: only needed for the browser preview, phones do not need it");
+  if (env.PALMDECK_CORS_ORIGINS) warnings.push("PALMDECK_CORS_ORIGINS is set: only needed for the browser preview, phones do not need it");
   return { errors, warnings };
 }

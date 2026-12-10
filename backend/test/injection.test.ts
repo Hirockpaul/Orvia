@@ -76,7 +76,7 @@ describe("a model that DOES get tricked still cannot do harm", () => {
 
 describe("protected processes are refused at plan time too", () => {
   it("matches the connector's list exactly", () => {
-    const cs = readFileSync("../connector/Orvia.Connector/Machine/SystemControl.cs", "utf8");
+    const cs = readFileSync("../connector/Palmdeck.Connector/Machine/SystemControl.cs", "utf8");
     const block = /Names = new\(StringComparer\.OrdinalIgnoreCase\)\s*\{([\s\S]*?)\};/.exec(cs)![1]!;
     const csNames = [...block.matchAll(/"([^"]+)"/g)].map((m) => m[1]!.toLowerCase()).sort();
     expect(csNames.length).toBeGreaterThan(20);
@@ -97,7 +97,7 @@ describe("protected processes are refused at plan time too", () => {
   afterAll(async () => { await app.close(); await drop(); });
   const post = (url: string, payload: object) => app.inject({ method: "POST", url, headers: { authorization: `Bearer ${token}` }, payload });
 
-  it.each(["lsass.exe", "LSASS", "explorer.exe", "MsMpEng.exe", "Orvia.Service.exe"])("plan to close %s is denied, no approval card", async (name) => {
+  it.each(["lsass.exe", "LSASS", "explorer.exe", "MsMpEng.exe", "Palmdeck.Service.exe"])("plan to close %s is denied, no approval card", async (name) => {
     reply.v = JSON.stringify({ steps: [{ action: "app.close", args: { processName: name } }] });
     const r = await post(`/pcs/${pc}/plan`, { goal: "tidy up" });
     expect(r.statusCode).toBe(403);

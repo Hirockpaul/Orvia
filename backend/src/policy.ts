@@ -14,7 +14,7 @@ export interface PcContext {
 export const PROTECTED_PROCESSES = new Set([
   "system", "idle", "registry", "smss", "csrss", "wininit", "winlogon", "services", "lsass", "lsaiso", "svchost",
   "dwm", "explorer", "fontdrvhost", "sihost", "taskhostw", "ctfmon", "spoolsv", "msmpeng", "nissrv",
-  "securityhealthservice", "securityhealthsystray", "mssense", "taskmgr", "orvia", "orvia.connector", "orvia.service", "orvia.tray",
+  "securityhealthservice", "securityhealthsystray", "mssense", "taskmgr", "palmdeck", "palmdeck.connector", "palmdeck.service", "palmdeck.tray",
   "systemd", "init", "dbus-daemon", "sshd", "launchd",
 ]);
 export const isProtectedProcess = (name: string) => {

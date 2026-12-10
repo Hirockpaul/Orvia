@@ -3,32 +3,32 @@ import { parsePairing as p } from "../src/pairing/parse";
 import { waitForNewPc } from "../src/pairing/wait";
 import type { Pc } from "../src/api/types";
 
-const SERVER = "https://api.orvia.app";
+const SERVER = "https://api.palmdeck.app";
 // Exactly what connector/PairingLinkTests asserts the PC builds:
-const FROM_PC = "orvia://pair?code=ABCD2345&server=https%3A%2F%2Fapi.orvia.app";
+const FROM_PC = "palmdeck://pair?code=ABCD2345&server=https%3A%2F%2Fapi.palmdeck.app";
 
 describe("parsePairing: what the camera / keyboard gives us", () => {
-  it("accepts the link the PC builds", () => expect(p(FROM_PC, SERVER)).toEqual({ ok: true, code: "ABCD2345", server: "https://api.orvia.app" }));
+  it("accepts the link the PC builds", () => expect(p(FROM_PC, SERVER)).toEqual({ ok: true, code: "ABCD2345", server: "https://api.palmdeck.app" }));
   it("accepts a link without a server, and typed codes in any case / with dashes and spaces", () => {
-    expect(p("orvia://pair?code=ABCD2345", SERVER)).toMatchObject({ ok: true, code: "ABCD2345", server: null });
+    expect(p("palmdeck://pair?code=ABCD2345", SERVER)).toMatchObject({ ok: true, code: "ABCD2345", server: null });
     for (const typed of ["abcd2345", "ABCD-2345", " abcd 2345 ", "abcd-2345\n"]) expect(p(typed, SERVER)).toMatchObject({ ok: true, code: "ABCD2345" });
   });
   it("the server in the link must be the one the phone is signed in to", () => {
-    expect(p("orvia://pair?code=ABCD2345&server=https%3A%2F%2Fevil.example", SERVER)).toEqual({ ok: false, reason: "wrong_server" });
-    expect(p("orvia://pair?code=ABCD2345&server=not-a-url", SERVER)).toEqual({ ok: false, reason: "wrong_server" });
-    expect(p("orvia://pair?code=ABCD2345&server=https%3A%2F%2Fapi.orvia.app", "https://api.orvia.app:8443")).toEqual({ ok: false, reason: "wrong_server" });
-    expect(p("orvia://pair?code=ABCD2345&server=http%3A%2F%2F10.0.2.2%3A3100", "http://10.0.2.2:3100")).toMatchObject({ ok: true });
+    expect(p("palmdeck://pair?code=ABCD2345&server=https%3A%2F%2Fevil.example", SERVER)).toEqual({ ok: false, reason: "wrong_server" });
+    expect(p("palmdeck://pair?code=ABCD2345&server=not-a-url", SERVER)).toEqual({ ok: false, reason: "wrong_server" });
+    expect(p("palmdeck://pair?code=ABCD2345&server=https%3A%2F%2Fapi.palmdeck.app", "https://api.palmdeck.app:8443")).toEqual({ ok: false, reason: "wrong_server" });
+    expect(p("palmdeck://pair?code=ABCD2345&server=http%3A%2F%2F10.0.2.2%3A3100", "http://10.0.2.2:3100")).toMatchObject({ ok: true });
   });
 
   it.each([
-    "https://evil.example/pair?code=ABCD2345", "http://orvia/pair?code=ABCD2345", "javascript:alert(1)", "tel:+100", "orvia://other?code=ABCD2345",
-    "orvia://pair/extra?code=ABCD2345", "orvia://pair?code=ABCD2345&admin=1", "orvia://pair?code=ABCD2345&code=WXYZ2345", "orvia://pair?code=ABCD2345&server=a&server=b",
-    "orvia://user:pw@pair?code=ABCD2345", "orvia://pair?code=ABCD2345#frag", "orvia://pair?code=ABCD2345&x=" + "a".repeat(400), "WIFI:S:net;P:pass;;",
-  ])("refuses a QR that is not ours: %s", (t) => expect(p(t, SERVER)).toMatchObject({ ok: false, reason: "not_orvia" }));
+    "https://evil.example/pair?code=ABCD2345", "http://palmdeck/pair?code=ABCD2345", "javascript:alert(1)", "tel:+100", "palmdeck://other?code=ABCD2345",
+    "palmdeck://pair/extra?code=ABCD2345", "palmdeck://pair?code=ABCD2345&admin=1", "palmdeck://pair?code=ABCD2345&code=WXYZ2345", "palmdeck://pair?code=ABCD2345&server=a&server=b",
+    "palmdeck://user:pw@pair?code=ABCD2345", "palmdeck://pair?code=ABCD2345#frag", "palmdeck://pair?code=ABCD2345&x=" + "a".repeat(400), "WIFI:S:net;P:pass;;",
+  ])("refuses a QR that is not ours: %s", (t) => expect(p(t, SERVER)).toMatchObject({ ok: false, reason: "not_palmdeck" }));
 
   it.each([
     "", "   ", "ABC", "ABCD234", "ABCD23456", "ABCD234O", "ABCD234I", "ABCD2341", "ABCD2340", "ABCD 23-45 67", "../../etc", "ABCD2345; DROP",
-    "orvia://pair?code=", "orvia://pair?code=ABCD", "orvia://pair?code=ABCD234%00", "orvia://pair",
+    "palmdeck://pair?code=", "palmdeck://pair?code=ABCD", "palmdeck://pair?code=ABCD234%00", "palmdeck://pair",
   ])("refuses an invalid code: %j", (t) => expect(p(t, SERVER).ok).toBe(false));
 
   it("reports an empty input separately", () => expect(p("  ", SERVER)).toEqual({ ok: false, reason: "empty" }));

@@ -53,7 +53,7 @@ export default function Pcs() {
           <SectionHeader>Your PCs</SectionHeader>
           <View style={{ height: 6 }} />
         </View>}
-        ListEmptyComponent={pcs === null && !error ? <SkeletonList /> : <EmptyState icon="desktop-outline" title="No PC paired yet" body="Install the Orvia connector on your Windows PC, then press Pair a PC above and scan the QR code it shows." />}
+        ListEmptyComponent={pcs === null && !error ? <SkeletonList /> : <EmptyState icon="desktop-outline" title="No PC paired yet" body="Install the Palmdeck connector on your Windows PC, then press Pair a PC above and scan the QR code it shows." />}
         renderItem={({ item: pc, index }) => (
           <Row first={index === 0} last={index === visiblePcs.length - 1}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>

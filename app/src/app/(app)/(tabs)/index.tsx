@@ -104,7 +104,7 @@ export default function Chat() {
             {turns.length > 0 ? <Ring done={doneCount} total={turns.length} track={pc.online ? colors.inkTrack : colors.border} color={pc.online ? colors.onAccent : colors.ok} textColor={pc.online ? colors.onAccent : colors.text} /> : null}
           </View>
         )}
-        {pcs && pcs.length === 0 && <EmptyState icon="desktop-outline" title="No PC yet" body="Pair your Windows PC first, then ask Orvia to find a file, lock the PC or watch a download." action={{ label: "Pair a PC", onPress: () => router.navigate("/pair") }} />}
+        {pcs && pcs.length === 0 && <EmptyState icon="desktop-outline" title="No PC yet" body="Pair your Windows PC first, then ask Palmdeck to find a file, lock the PC or watch a download." action={{ label: "Pair a PC", onPress: () => router.navigate("/pair") }} />}
         {pcs && pcs.length > 1 && (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {pcs.map((p) => <Pressable key={p.id} accessibilityRole="radio" accessibilityState={{ selected: p.id === pcId }} onPress={() => setPcId(p.id)} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: p.id === pcId ? colors.accent : colors.border }}><Text style={{ color: p.id === pcId ? colors.accent : colors.dim }}>{p.name}{p.online ? "" : " (offline)"}</Text></Pressable>)}
@@ -113,7 +113,7 @@ export default function Chat() {
         {pc && !pc.online && <Dim>{pc.name} is offline. You can plan now, but nothing runs until it&apos;s back.</Dim>}
         {turns.length === 0 && pcId && (
           <View style={{ gap: 8 }}>
-            <Dim>Tell Orvia what to do on {pc?.name ?? "your PC"}, or tap an example:</Dim>
+            <Dim>Tell Palmdeck what to do on {pc?.name ?? "your PC"}, or tap an example:</Dim>
             {["Send me my latest resume", "Lock my PC", "Tell me when the download finishes"].map((ex) => (
               <Pressable key={ex} accessibilityRole="button" accessibilityLabel={`Use example: ${ex}`} onPress={() => setGoal(ex)} style={({ pressed }) => [{ minHeight: 44, justifyContent: "center", paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.card }, pressed && { opacity: 0.8 }]}>
                 <Text style={{ color: colors.text }}>{ex}</Text>
@@ -167,7 +167,7 @@ export default function Chat() {
         )}
       />
       <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, backgroundColor: colors.bg }}>
-        <Composer label="What should Orvia do?" value={goal} onChangeText={setGoal} onSend={() => void send()} placeholder="Message" maxLength={500} editable={!!pcId} />
+        <Composer label="What should Palmdeck do?" value={goal} onChangeText={setGoal} onSend={() => void send()} placeholder="Message" maxLength={500} editable={!!pcId} />
       </View>
     </View>
   );

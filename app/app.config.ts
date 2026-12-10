@@ -1,14 +1,14 @@
 import type { ExpoConfig } from "expo/config";
 
 // app.json holds the fixed settings; this file adds the ones that differ per build (see BUILD.md).
-//   ORVIA_ALLOW_CLEARTEXT=1  allow plain http (a dev server on your home network). Used ONLY by the "preview" build; the store build never does.
-//   ORVIA_VERSION_CODE       Android versionCode for builds made outside EAS (EAS numbers its own builds).
+//   PALMDECK_ALLOW_CLEARTEXT=1  allow plain http (a dev server on your home network). Used ONLY by the "preview" build; the store build never does.
+//   PALMDECK_VERSION_CODE       Android versionCode for builds made outside EAS (EAS numbers its own builds).
 //   GOOGLE_SERVICES_JSON     path to Firebase's google-services.json (needed for push). Never commit that file.
 export default ({ config }: { config: ExpoConfig }): ExpoConfig => ({
   ...config,
   android: {
     ...config.android,
-    versionCode: Number(process.env.ORVIA_VERSION_CODE ?? 1),
+    versionCode: Number(process.env.PALMDECK_VERSION_CODE ?? 1),
     ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
     // Camera (QR pairing) and notifications are the only permissions the app needs; nothing else is requested.
     permissions: ["android.permission.CAMERA", "android.permission.POST_NOTIFICATIONS"],
@@ -24,6 +24,6 @@ export default ({ config }: { config: ExpoConfig }): ExpoConfig => ({
   plugins: [
     ...(config.plugins ?? []),
     ["expo-notifications", { color: "#5b8cff" }],
-    ["expo-build-properties", { android: { usesCleartextTraffic: process.env.ORVIA_ALLOW_CLEARTEXT === "1" } }],
+    ["expo-build-properties", { android: { usesCleartextTraffic: process.env.PALMDECK_ALLOW_CLEARTEXT === "1" } }],
   ],
 });

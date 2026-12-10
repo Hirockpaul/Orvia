@@ -4,7 +4,7 @@ Three ways, from "try it on my phone today" to "in the Play Store".
 
 ## 1. Get a test APK from CI (no account, no tools needed)
 Every push builds a real APK on GitHub (`android-apk` job, real Gradle build, manifest checked).
-1. GitHub → **Actions** → the latest **CI** run → **Artifacts** → `orvia-android-preview-apk` → download and unzip → `orvia-preview.apk`.
+1. GitHub → **Actions** → the latest **CI** run → **Artifacts** → `palmdeck-android-preview-apk` → download and unzip → `palmdeck-preview.apk`.
 2. Send it to your phone and open it (allow "install unknown apps" for your file manager or browser when asked).
 3. In the app's sign-in screen enter your server (`https://your-domain`, or `http://192.168.x.x:3100` for a development server on your home Wi-Fi).
 
@@ -13,14 +13,14 @@ This is the **preview** build: it is signed with a debug key (fine for your own 
 ## 2. Build it yourself
 ```bash
 cd app && npm ci
-ORVIA_ALLOW_CLEARTEXT=1 CI=1 npx expo prebuild --platform android --no-install
+PALMDECK_ALLOW_CLEARTEXT=1 CI=1 npx expo prebuild --platform android --no-install
 cd android && ./gradlew assembleRelease           # needs JDK 17 and the Android SDK (ANDROID_HOME)
 # -> app/build/outputs/apk/release/app-release.apk
 ```
 `app/android/` is generated and git-ignored: never edit it, change `app.json` / `app.config.ts` instead.
 
 ## 3. Firebase (push notifications)
-1. Firebase console → new project → add an **Android app** with package name **`app.orvia.phone`** → download `google-services.json`.
+1. Firebase console → new project → add an **Android app** with package name **`app.palmdeck.phone`** → download `google-services.json`.
 2. Keep that file **out of git** (it is ignored). Build with `GOOGLE_SERVICES_JSON=./google-services.json`.
 3. Backend: in Firebase → Project settings → Service accounts → generate a private key (JSON) → give it to the server as `FCM_SERVICE_ACCOUNT_FILE` (see `deploy/server/README.md`).
 4. For EAS builds upload the file as an EAS file secret: `eas secret:create --scope project --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json`.
@@ -47,7 +47,7 @@ Download the keystore once (`eas credentials`) and keep a copy in your password 
 - [ ] The **claims** in the listing must match what is built (no "AI controls everything"; say approvals are needed for risky actions).
 
 ## What the build guarantees (checked in CI on the real APK)
-- package `app.orvia.phone`; the JavaScript bundle and native code are inside;
+- package `app.palmdeck.phone`; the JavaScript bundle and native code are inside;
 - permissions: camera, notifications, internet, vibrate only. **No** microphone, **no** drawing over other apps, **no** shared-storage access;
 - Android cloud backup is off (the app keeps login tokens);
 - the store build refuses plain http (the preview build allows it on purpose).

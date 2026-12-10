@@ -2,7 +2,7 @@
 // the real C# connector (separate process, dry-run so nothing on this machine is deleted/locked), a real WebSocket, real pairing.
 // Only two things are fakes: the AI (a scripted planner, so no key is needed) and push (a recorder instead of Firebase).
 //   The "60-second demo": 1) send me my PDF   2) delete a file: asked on the phone, approve   3) tell me when the download finishes
-//   Needs: Postgres up (npm run db:up), connector built:  (cd ../connector && dotnet build Orvia.Connector -c Release)
+//   Needs: Postgres up (npm run db:up), connector built:  (cd ../connector && dotnet build Palmdeck.Connector -c Release)
 //   Run:   npx tsx scripts/e2e.ts      (exit code 0 = every check passed)
 import "dotenv/config";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -17,7 +17,7 @@ import { generateSigningKey } from "../src/approvals.js";
 import type { PushMessage } from "../src/push/sender.js";
 import { migrate } from "../src/migrate.js";
 
-const dll = resolve(import.meta.dirname, "../../connector/Orvia.Connector/bin/Release/net8.0/Orvia.Connector.dll");
+const dll = resolve(import.meta.dirname, "../../connector/Palmdeck.Connector/bin/Release/net8.0/Palmdeck.Connector.dll");
 const dotnetDir = join(process.env.HOME ?? "", ".dotnet");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let failures = 0;
@@ -53,12 +53,12 @@ async function main() {
     await api("POST", "/push/devices", { token: "fcm-token-e2e-AAAAAAAAAAAAAAAA" });
 
     // --- a PC with dummy files, paired through the real flow
-    const files = mkdtempSync(join(tmpdir(), "orvia-e2e-files-")); const state = mkdtempSync(join(tmpdir(), "orvia-e2e-state-"));
+    const files = mkdtempSync(join(tmpdir(), "palmdeck-e2e-files-")); const state = mkdtempSync(join(tmpdir(), "palmdeck-e2e-state-"));
     const pdf = join(files, "Resume_2026.pdf"); const pdfBytes = Buffer.from("%PDF-1.4 dummy resume " + "x".repeat(2000));
     writeFileSync(pdf, pdfBytes);
     const old = join(files, "old-invoice.txt"); writeFileSync(old, "dummy invoice");
     const lines: string[] = [];
-    const c = spawn("dotnet", [dll, "pair"], { stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, PATH: `${dotnetDir}:${process.env.PATH}`, ORVIA_URL: base, ORVIA_STATE_DIR: state, ORVIA_APPROVED_FOLDERS: files, ORVIA_DRY_RUN: "1", DOTNET_NOLOGO: "1" } });
+    const c = spawn("dotnet", [dll, "pair"], { stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, PATH: `${dotnetDir}:${process.env.PATH}`, PALMDECK_URL: base, PALMDECK_STATE_DIR: state, PALMDECK_APPROVED_FOLDERS: files, PALMDECK_DRY_RUN: "1", DOTNET_NOLOGO: "1" } });
     kids.push(c);
     const feed = (d: Buffer) => lines.push(...d.toString().split("\n"));
     c.stdout.on("data", feed); c.stderr.on("data", feed);

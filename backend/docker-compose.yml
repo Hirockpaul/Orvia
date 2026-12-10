@@ -4,7 +4,7 @@ services:
     container_name: orvia-postgres
     environment:
       POSTGRES_USER: orvia
-      POSTGRES_PASSWORD: ${ORVIA_DB_PASSWORD:-orvia_dev_only}
+      POSTGRES_PASSWORD: ${PALMDECK_DB_PASSWORD:-orvia_dev_only}
       POSTGRES_DB: orvia
     ports:
       - "127.0.0.1:5433:5432"

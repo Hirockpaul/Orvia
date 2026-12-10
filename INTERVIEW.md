@@ -2,7 +2,7 @@
 
 Three stories, each **problem → fix → number**. Every number below comes from this repo (tests, `backend/scripts/measure.ts`, WORKFLOW.md 6.1/6.2) and every one has a test or a script you can re-run. Say the caveat out loud: it is what makes the story believable.
 
-Open with the one-liner: *"Orvia lets you tell your phone a goal; an AI turns it into named, validated actions; a Windows connector runs them, and risky ones need approval on the phone."*
+Open with the one-liner: *"Palmdeck lets you tell your phone a goal; an AI turns it into named, validated actions; a Windows connector runs them, and risky ones need approval on the phone."*
 
 ---
 
@@ -17,7 +17,7 @@ Open with the one-liner: *"Orvia lets you tell your phone a goal; an AI turns it
 ## 2. "Eleven routes had no rate limit, and I had no way to notice"
 - **Situation.** I wrote an attack suite (`backend/test/security.test.ts`, 26 tests, plus `AttackTests.cs`) instead of just trusting my own design.
 - **Problem.** **11 routes** (file download, revoke, task/approval/PC lists, audit, `/me`, AI-settings reads) and the connector WebSocket upgrade had no limit. Also limits were per IP, and mobile carriers put many phones behind one IP.
-- **Fix.** Limits on every route; signed-in routes limit per *user*; a test **scans the source for every route** and fails if one (except `/health`) does not answer a flood with 429, so a future route cannot slip through. A trusted-proxy option (`ORVIA_TRUST_PROXY`, default 0) stops clients choosing their own address with `X-Forwarded-For`.
+- **Fix.** Limits on every route; signed-in routes limit per *user*; a test **scans the source for every route** and fails if one (except `/health`) does not answer a flood with 429, so a future route cannot slip through. A trusted-proxy option (`PALMDECK_TRUST_PROXY`, default 0) stops clients choosing their own address with `X-Forwarded-For`.
 - **Number.** **11 unprotected routes → 0**, enforced by a test that fails when a new route has none. Mutation-checked: removing each fix makes its test fail.
 - **Caveat to say.** The replay cache is per server process (several servers would need a shared store); Windows-only path tricks are tested on syntax only.
 - **What it shows.** Turn a one-time audit into a rule the build enforces.

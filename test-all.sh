@@ -13,9 +13,9 @@ npm test
 
 echo "== connector =="
 cd "$root/connector"
-dotnet build Orvia.sln -warnaserror --nologo -v q
-dotnet test Orvia.Connector.Tests --nologo
-dotnet build Orvia.Connector -c Release --nologo -v q
+dotnet build Palmdeck.sln -warnaserror --nologo -v q
+dotnet test Palmdeck.Connector.Tests --nologo
+dotnet build Palmdeck.Connector -c Release --nologo -v q
 echo "== end to end: real backend + real connector (send PDF, approve delete, download notice) =="
 (cd "$root/backend" && npx tsx scripts/e2e.ts)
 echo "== phone app (typecheck + lint + logic tests; screens are not run without a phone) =="
@@ -32,7 +32,7 @@ echo "== dependency audit (needs network; fails on HIGH/CRITICAL advisories in a
 (cd "$root/backend" && npm audit --omit=dev --audit-level=high)
 # App: Expo's build-time fingerprint tool pins minimatch 10 (moderate advisory, accepted: see SECURITY.md). High or worse fails.
 (cd "$root/app" && npm audit --omit=dev --audit-level=high)
-vuln="$(cd "$root/connector" && dotnet list Orvia.sln package --vulnerable --include-transitive 2>&1)"
+vuln="$(cd "$root/connector" && dotnet list Palmdeck.sln package --vulnerable --include-transitive 2>&1)"
 if grep -q "has the following vulnerable" <<<"$vuln"; then echo "$vuln"; echo "vulnerable NuGet packages"; exit 1; fi
 echo "no vulnerable NuGet packages"
 

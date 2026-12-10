@@ -47,13 +47,13 @@ export interface AppOptions {
   aiProvider?: AiProvider;     // fallback for tests/operators. Normal use: each user connects their own AI in the app (PUT /ai/settings)
   aiFetch?: typeof fetch;      // tests only: replaces the guarded fetch used for users' AI calls
   allowPrivateAiUrls?: boolean; // dev only: lets a user point at a LAN/localhost AI (e.g. Ollama). Off by default (SSRF protection)
-  trustProxy?: boolean | number; // how many reverse proxies sit in front (their X-Forwarded-For is believed). Default none; env ORVIA_TRUST_PROXY=<hops>
+  trustProxy?: boolean | number; // how many reverse proxies sit in front (their X-Forwarded-For is believed). Default none; env PALMDECK_TRUST_PROXY=<hops>
   approvalSigningKey?: string; // PKCS8 DER base64; without it, risky commands answer 409 approval_required
 }
 
 export function buildApp(opts: AppOptions = {}) {
   // Believe X-Forwarded-For only from this many proxies in front of us (0 = none: a client can then never pick its own address).
-  const envHops = Number(process.env.ORVIA_TRUST_PROXY);
+  const envHops = Number(process.env.PALMDECK_TRUST_PROXY);
   const hops = opts.trustProxy === true ? 1 : opts.trustProxy === false ? 0 : (opts.trustProxy ?? (Number.isInteger(envHops) && envHops > 0 ? envHops : 0));
   const app = Fastify({ logger: process.env.NODE_ENV !== "test", trustProxy: hops > 0 ? (_addr: string, hop: number) => hop < hops : false });
 
@@ -70,8 +70,8 @@ export function buildApp(opts: AppOptions = {}) {
     return payload;
   });
 
-  // CORS for the browser preview only. Exact-match allowlist (ORVIA_CORS_ORIGINS="http://localhost:8082,..."); anything else gets no headers.
-  const cors = new Set((opts.corsOrigins ?? (process.env.ORVIA_CORS_ORIGINS ?? "").split(",")).map((o) => o.trim()).filter((o) => /^https?:\/\/[^*\s/]+$/.test(o)));
+  // CORS for the browser preview only. Exact-match allowlist (PALMDECK_CORS_ORIGINS="http://localhost:8082,..."); anything else gets no headers.
+  const cors = new Set((opts.corsOrigins ?? (process.env.PALMDECK_CORS_ORIGINS ?? "").split(",")).map((o) => o.trim()).filter((o) => /^https?:\/\/[^*\s/]+$/.test(o)));
   if (cors.size > 0) {
     app.addHook("onRequest", async (req, reply) => {
       const origin = req.headers.origin;
@@ -81,13 +81,13 @@ export function buildApp(opts: AppOptions = {}) {
       reply.header("access-control-allow-headers", "authorization, content-type");
       reply.header("access-control-allow-methods", "GET, POST, PUT, DELETE, OPTIONS");
       reply.header("access-control-max-age", "600");
-      reply.header("access-control-expose-headers", "x-orvia-sha256");   // the app checks a downloaded file against it
+      reply.header("access-control-expose-headers", "x-palmdeck-sha256");   // the app checks a downloaded file against it
       if (req.method === "OPTIONS") return reply.code(204).send();
     });
   }
 
   // Public on purpose: monitors use it, and the phone reads `registration` to hide "Create an account" on a closed server.
-  app.get("/health", async () => ({ status: "ok", service: "orvia-backend", registration: process.env.ORVIA_REGISTRATION === "closed" ? "closed" : "open" }));
+  app.get("/health", async () => ({ status: "ok", service: "palmdeck-backend", registration: process.env.PALMDECK_REGISTRATION === "closed" ? "closed" : "open" }));
 
   if (opts.pool) {
     const secret = opts.jwtSecret ?? process.env.JWT_SECRET;
@@ -126,7 +126,7 @@ export function buildApp(opts: AppOptions = {}) {
     app.register(taskRoutes, { pool: opts.pool, executor, rateLimitMax: opts.rateLimitMax ?? 10 });
     if (signer) app.register(approvalRoutes, { pool: opts.pool, registry, signer, rateLimitMax: opts.rateLimitMax ?? 10, executor });
     const box = new KeyBox({ masterKeyB64: process.env.AI_KEY_ENCRYPTION_KEY, jwtSecret: secret });
-    const factory = { allowPrivate: opts.allowPrivateAiUrls ?? process.env.ORVIA_ALLOW_PRIVATE_AI_URLS === "1", fetchImpl: opts.aiFetch };
+    const factory = { allowPrivate: opts.allowPrivateAiUrls ?? process.env.PALMDECK_ALLOW_PRIVATE_AI_URLS === "1", fetchImpl: opts.aiFetch };
     app.register(aiRoutes, { pool: opts.pool, box, factory, rateLimitMax: opts.rateLimitMax ?? 10 });
     const resolveAi = async (userId: string) => (await loadUserProvider(opts.pool!, box, userId, factory)) ?? opts.aiProvider ?? null;
     app.register(planRoutes, { pool: opts.pool, resolveAi, rateLimitMax: opts.rateLimitMax ?? 10 });

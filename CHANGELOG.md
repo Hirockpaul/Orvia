@@ -7,7 +7,7 @@ First version tested on a real Android phone (Expo Go) and with a real Windows l
 - Clean chat bar: a white pill with the send button inside it.
 - ESLint (`npm run lint`), clean and part of `test-all.sh`.
 - `/health` reports whether sign-up is open; the sign-in screen hides "Create an account" on a closed server.
-- Docs: `docs/PHONE_TEST.md` (phone test steps), `docs/NAME_CHECK.md` (the name Orvia has overlap with an existing software product and a US trademark; see the file).
+- Docs: `docs/PHONE_TEST.md` (phone test steps), `docs/NAME_CHECK.md` (the name Palmdeck has overlap with an existing software product and a US trademark; see the file).
 
 **Fixed** (all found on a real phone or in browser tests; GitHub issues #19 to #22)
 - The Android keyboard covered the Chat box and the setup fields (edge-to-edge ignores KeyboardAvoidingView; screens now pad by the real keyboard height and the tab bar hides while typing).
@@ -28,7 +28,7 @@ First version tested on a real Android phone (Expo Go) and with a real Windows l
 - Type: system fonts, one type scale, button and tab text capped at 1.3x / 1.2x the user's font size.
 - Web preview shows a phone frame (never used on a device).
 
-**Backend**: the task list returns each task's first action (for the History icons); security headers on every response; `ORVIA_REGISTRATION=closed` to refuse new accounts.
+**Backend**: the task list returns each task's first action (for the History icons); security headers on every response; `PALMDECK_REGISTRATION=closed` to refuse new accounts.
 
 **Fixed**: "Connect your AI" opened Chat (hidden tabs redirect); the AI and Pair screens could not scroll in a short window.
 

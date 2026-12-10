@@ -71,7 +71,7 @@ export default function Pair() {
   return (
     <SetupPage
       title={phase.kind === "done" ? "All set" : phase.kind === "confirm" ? "Pair with this PC?" : phase.kind === "waiting" ? "Press Allow on your PC" : "Pair your PC"}
-      intro={phase.kind === "choose" ? "On your Windows PC, start the Orvia connector. It shows a QR code and an 8-character code. Pairing only completes when you press Allow on that PC." : undefined}
+      intro={phase.kind === "choose" ? "On your Windows PC, start the Palmdeck connector. It shows a QR code and an 8-character code. Pairing only completes when you press Allow on that PC." : undefined}
       footer={footer}
     >
         {phase.kind === "choose" && (<>

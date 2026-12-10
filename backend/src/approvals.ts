@@ -5,7 +5,7 @@ import type { Step } from "./actions/schemas.js";
 // The PC verifies it with the server public key it pinned at pairing; it never trusts the backend's say-so.
 
 export const approvalMessage = (pcId: string, stepId: string, action: string, argsCanon: string, nonce: string, exp: number) =>
-  `orvia-approval-v1|${pcId}|${stepId}|${action}|${argsCanon}|${nonce}|${exp}`;
+  `palmdeck-approval-v1|${pcId}|${stepId}|${action}|${argsCanon}|${nonce}|${exp}`;
 
 /** Fixed, field-ordered encoding of the arguments. The C# connector implements the same function (golden-vector tested). */
 export function canonicalArgs(step: Step): string {

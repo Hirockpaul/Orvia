@@ -1,6 +1,6 @@
 #Requires -RunAsAdministrator
 <#
- Installs the Orvia connector as a Windows Service + tray app.
+ Installs the Palmdeck connector as a Windows Service + tray app.
  NOT YET RUN on a real Windows machine: test it in the Windows VM first (see README.md in this folder).
 
  Usage (from an elevated PowerShell, after running publish.ps1):
@@ -10,7 +10,7 @@
 param(
   [Parameter(Mandatory)][string]$BackendUrl,
   [string[]]$ApprovedFolders,
-  [string]$InstallDir = "$env:ProgramFiles\Orvia",
+  [string]$InstallDir = "$env:ProgramFiles\Palmdeck",
   # Inside the release zip the programs sit next to this script; in a source checkout they are in .\publish. (Default set below the param
   # block: in Windows PowerShell 5.1 $PSScriptRoot is EMPTY inside param defaults. Found by the first real Windows run.)
   [string]$PublishDir,
@@ -20,7 +20,7 @@ $ErrorActionPreference = 'Stop'
 $root = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
 if (-not $PublishDir) { $PublishDir = if (Test-Path (Join-Path $root 'service')) { $root } else { Join-Path $root 'publish' } }
 . (Join-Path $root 'lib.ps1')
-if (-not [Environment]::Is64BitOperatingSystem) { throw "Orvia needs 64-bit Windows." }
+if (-not [Environment]::Is64BitOperatingSystem) { throw "Palmdeck needs 64-bit Windows." }
 
 # Rule: remote connections must be encrypted. Plain http is only for this very machine.
 if (-not (Test-BackendUrl $BackendUrl)) {
@@ -37,7 +37,7 @@ if (Test-Path (Join-Path $PublishDir 'SHA256SUMS')) {
   Write-Warning "No SHA256SUMS here: this is a development build, its contents are not verified."
 }
 # 2. Who signed them?
-foreach ($exe in 'service\Orvia.Service.exe', 'tray\Orvia.Tray.exe') {
+foreach ($exe in 'service\Palmdeck.Service.exe', 'tray\Palmdeck.Tray.exe') {
   $sig = Get-AuthenticodeSignature -LiteralPath (Join-Path $PublishDir $exe)
   if ($sig.Status -eq 'Valid') { Write-Host "$exe signed by: $($sig.SignerCertificate.Subject)" }
   elseif ($RequireSigned) { throw "$exe is not validly signed ($($sig.Status)); refusing because of -RequireSigned." }
@@ -52,37 +52,37 @@ $ApprovedFolders = $ApprovedFolders | Where-Object { Test-Path $_ }
 if ($ApprovedFolders.Count -eq 0) { Write-Warning "No approved folders exist; file actions will find nothing." }
 
 # Stop an existing install first (upgrade).
-$svc = Get-Service OrviaConnector -ErrorAction SilentlyContinue
-if ($svc) { Stop-Service OrviaConnector -Force; Start-Sleep 2 }
-Get-Process Orvia.Tray -ErrorAction SilentlyContinue | Stop-Process -Force
+$svc = Get-Service PalmdeckConnector -ErrorAction SilentlyContinue
+if ($svc) { Stop-Service PalmdeckConnector -Force; Start-Sleep 2 }
+Get-Process Palmdeck.Tray -ErrorAction SilentlyContinue | Stop-Process -Force
 
 New-Item -ItemType Directory -Force $InstallDir | Out-Null
 Copy-Item (Join-Path $PublishDir 'service') (Join-Path $InstallDir 'service') -Recurse -Force
 Copy-Item (Join-Path $PublishDir 'tray')    (Join-Path $InstallDir 'tray')    -Recurse -Force
 
 # Device key + paired identity live here. Only SYSTEM and Administrators may read it; normal users may not.
-$data = Join-Path $env:ProgramData 'Orvia'
+$data = Join-Path $env:ProgramData 'Palmdeck'
 New-Item -ItemType Directory -Force $data | Out-Null
 icacls $data /inheritance:r /grant:r "SYSTEM:(OI)(CI)F" "BUILTIN\Administrators:(OI)(CI)F" | Out-Null
 
 # Settings the service reads (machine scope; NOT secrets).
-[Environment]::SetEnvironmentVariable('ORVIA_URL', $BackendUrl, 'Machine')
-[Environment]::SetEnvironmentVariable('ORVIA_APPROVED_FOLDERS', ($ApprovedFolders -join ';'), 'Machine')
+[Environment]::SetEnvironmentVariable('PALMDECK_URL', $BackendUrl, 'Machine')
+[Environment]::SetEnvironmentVariable('PALMDECK_APPROVED_FOLDERS', ($ApprovedFolders -join ';'), 'Machine')
 
 if (-not $svc) {
-  New-Service -Name OrviaConnector -DisplayName 'Orvia Connector' `
-    -Description 'Lets your Orvia phone app control this PC, only with the permissions you choose.' `
-    -BinaryPathName "`"$InstallDir\service\Orvia.Service.exe`"" -StartupType Automatic | Out-Null
+  New-Service -Name PalmdeckConnector -DisplayName 'Palmdeck Connector' `
+    -Description 'Lets your Palmdeck phone app control this PC, only with the permissions you choose.' `
+    -BinaryPathName "`"$InstallDir\service\Palmdeck.Service.exe`"" -StartupType Automatic | Out-Null
 }
 # Restart automatically if it ever crashes.
-sc.exe failure OrviaConnector reset= 86400 actions= restart/5000/restart/5000/restart/30000 | Out-Null
+sc.exe failure PalmdeckConnector reset= 86400 actions= restart/5000/restart/5000/restart/30000 | Out-Null
 
 if (Test-Path (Join-Path $PublishDir 'VERSION')) { Copy-Item (Join-Path $PublishDir 'VERSION') (Join-Path $InstallDir 'VERSION') -Force }
 
 # Tray icon at every login.
-Set-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'OrviaTray' -Value "`"$InstallDir\tray\Orvia.Tray.exe`""
+Set-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'PalmdeckTray' -Value "`"$InstallDir\tray\Palmdeck.Tray.exe`""
 
-Start-Service OrviaConnector
-Write-Host "Installed. Service state: $((Get-Service OrviaConnector).Status)"
+Start-Service PalmdeckConnector
+Write-Host "Installed. Service state: $((Get-Service PalmdeckConnector).Status)"
 Write-Host "No inbound firewall ports are opened: the connector only connects OUT to $BackendUrl."
-Write-Host "Sign out and in (or run $InstallDir\tray\Orvia.Tray.exe as your normal user), then use the tray icon: 'Pair this PC with my phone…'"
+Write-Host "Sign out and in (or run $InstallDir\tray\Palmdeck.Tray.exe as your normal user), then use the tray icon: 'Pair this PC with my phone…'"

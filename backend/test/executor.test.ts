@@ -30,7 +30,7 @@ async function setup(level: "basic" | "standard" | "full" = "standard") {
   const dev = newDevice();
   const pcId = (await pool.query(`INSERT INTO pcs(user_id,name,access_level,device_pubkey) VALUES($1,$2,$3,$4) RETURNING id`, [uid, `pc${++n}`, level, dev.publicKeyB64])).rows[0].id as string;
   const s = signWs(dev.privateKey, pcId);
-  const ws = new WebSocket(`ws://${base}/ws/connector?pcId=${pcId}`, { headers: { "x-orvia-ts": String(s.ts), "x-orvia-sig": s.sig } });
+  const ws = new WebSocket(`ws://${base}/ws/connector?pcId=${pcId}`, { headers: { "x-palmdeck-ts": String(s.ts), "x-palmdeck-sig": s.sig } });
   await new Promise<void>((res, rej) => { ws.on("open", res); ws.on("error", rej); });
   await until(async () => (await app.inject({ method: "GET", url: "/pcs", headers: h(token) })).json().items.find((p: { id: string }) => p.id === pcId)?.online === true);
   ws.on("message", (raw) => {

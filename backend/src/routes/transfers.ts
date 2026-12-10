@@ -11,12 +11,12 @@ export const MAX_TRANSFER_BYTES = 25 * 1024 * 1024;
 const TTL_MINUTES = 60;
 
 const Headers = z.object({
-  "x-orvia-pc": z.string().uuid(),
-  "x-orvia-step": z.string().uuid(),
-  "x-orvia-ts": z.coerce.number().int(),
-  "x-orvia-sig": z.string().min(40).max(200),
-  "x-orvia-sha256": z.string().regex(/^[a-f0-9]{64}$/),
-  "x-orvia-name": z.string().min(1).max(600),
+  "x-palmdeck-pc": z.string().uuid(),
+  "x-palmdeck-step": z.string().uuid(),
+  "x-palmdeck-ts": z.coerce.number().int(),
+  "x-palmdeck-sig": z.string().min(40).max(200),
+  "x-palmdeck-sha256": z.string().regex(/^[a-f0-9]{64}$/),
+  "x-palmdeck-name": z.string().min(1).max(600),
 });
 
 export const transferRoutes: FastifyPluginAsync<{ pool: Pool; registry: ConnectorRegistry; rateLimitMax: number }> = async (
@@ -34,7 +34,7 @@ export const transferRoutes: FastifyPluginAsync<{ pool: Pool; registry: Connecto
         const h = Headers.safeParse(req.headers);
         const body = req.body;
         if (!h.success || !Buffer.isBuffer(body)) return reply.code(400).send({ error: "bad_request" });
-        const { "x-orvia-pc": pcId, "x-orvia-step": stepId, "x-orvia-ts": ts, "x-orvia-sig": sig, "x-orvia-sha256": sha } = h.data;
+        const { "x-palmdeck-pc": pcId, "x-palmdeck-step": stepId, "x-palmdeck-ts": ts, "x-palmdeck-sig": sig, "x-palmdeck-sha256": sha } = h.data;
 
         const { rows } = await pool.query("SELECT user_id, device_pubkey, revoked_at FROM pcs WHERE id=$1", [pcId]);
         const key = rows[0]?.device_pubkey && parsePublicKey(rows[0].device_pubkey);
@@ -46,7 +46,7 @@ export const transferRoutes: FastifyPluginAsync<{ pool: Pool; registry: Connecto
 
         let name: string;
         try {
-          name = decodeURIComponent(h.data["x-orvia-name"]);
+          name = decodeURIComponent(h.data["x-palmdeck-name"]);
         } catch {
           return reply.code(400).send({ error: "bad_name" });
         }
@@ -77,7 +77,7 @@ export const transferRoutes: FastifyPluginAsync<{ pool: Pool; registry: Connecto
       .header("content-type", "application/octet-stream") // never let the browser guess/render it
       .header("content-disposition", `attachment; filename="${safeName}"; filename*=UTF-8''${encodeURIComponent(rows[0].name)}`)
       .header("x-content-type-options", "nosniff")
-      .header("x-orvia-sha256", rows[0].sha256)
+      .header("x-palmdeck-sha256", rows[0].sha256)
       .send(rows[0].content);
   });
 };

@@ -11,15 +11,15 @@ if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 $common = @('-c', 'Release', '-r', 'win-x64', '--self-contained', 'true',
   '-p:PublishSingleFile=true', '-p:EnableCompressionInSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true',
   '-p:DebugType=none', "-p:Version=$Version", '--nologo')
-foreach ($p in @(@('Orvia.Service', 'service'), @('Orvia.Tray', 'tray'))) {
+foreach ($p in @(@('Palmdeck.Service', 'service'), @('Palmdeck.Tray', 'tray'))) {
   dotnet publish (Join-Path $root $p[0]) @common -o (Join-Path $out $p[1])
   if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed for $($p[0])" }
 }
 # The developer console tool and its leftovers are not part of the product.
-foreach ($f in 'service/Orvia.Connector.exe', 'service/Orvia.Connector.runtimeconfig.json', 'tray/Orvia.Connector.runtimeconfig.json') {
+foreach ($f in 'service/Palmdeck.Connector.exe', 'service/Palmdeck.Connector.runtimeconfig.json', 'tray/Palmdeck.Connector.runtimeconfig.json') {
   Remove-Item (Join-Path $out $f) -ErrorAction SilentlyContinue
 }
-foreach ($f in 'service/Orvia.Service.exe', 'tray/Orvia.Tray.exe') {
+foreach ($f in 'service/Palmdeck.Service.exe', 'tray/Palmdeck.Tray.exe') {
   if (-not (Test-Path (Join-Path $out $f))) { throw "expected $f was not produced" }
 }
 Write-Host "Published version $Version to $out"

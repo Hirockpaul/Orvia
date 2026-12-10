@@ -37,7 +37,7 @@ export default function History() {
       <FlatList
         data={items ?? []} keyExtractor={(t) => t.id}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
-        ListEmptyComponent={items === null && !error ? <SkeletonList /> : <EmptyState icon="time-outline" title="Nothing yet" body="Things you ask Orvia to do show up here." />}
+        ListEmptyComponent={items === null && !error ? <SkeletonList /> : <EmptyState icon="time-outline" title="Nothing yet" body="Things you ask Palmdeck to do show up here." />}
         renderItem={({ item: t, index }) => (
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: open === t.id }} onPress={() => setOpen(open === t.id ? null : t.id)} style={({ pressed }) => pressed && { opacity: 0.8 }}>
             <Row first={index === 0} last={index === (items?.length ?? 0) - 1}>

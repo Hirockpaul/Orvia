@@ -18,7 +18,7 @@ async function connectPc(userId: string) {
   const dev = newDevice();
   const pcId = (await pool.query(`INSERT INTO pcs(user_id,name,access_level,device_pubkey) VALUES($1,'pc','standard',$2) RETURNING id`, [userId, dev.publicKeyB64])).rows[0].id as string;
   const s = signWs(dev.privateKey, pcId);
-  const ws = new WebSocket(`ws://${base}/ws/connector?pcId=${pcId}`, { headers: { "x-orvia-ts": String(s.ts), "x-orvia-sig": s.sig } });
+  const ws = new WebSocket(`ws://${base}/ws/connector?pcId=${pcId}`, { headers: { "x-palmdeck-ts": String(s.ts), "x-palmdeck-sig": s.sig } });
   await new Promise<void>((res, rej) => { ws.on("open", res); ws.on("error", rej); });
   const closed = new Promise<number>((res) => ws.on("close", (code) => res(code)));
   return { pcId, ws, closed };

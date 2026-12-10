@@ -11,7 +11,7 @@ import { newDevice, signWs, makeSchema } from "./helpers.js";
 
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const SA = {
-  project_id: "orvia-test", client_email: "svc@orvia-test.iam.gserviceaccount.com",
+  project_id: "palmdeck-test", client_email: "svc@palmdeck-test.iam.gserviceaccount.com",
   private_key: privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
 };
 const msg: PushMessage = { title: "t", body: "b", data: { type: "approval" } };
@@ -40,7 +40,7 @@ describe("FCM adapter", () => {
     expect(await s.send("device-token-1234567890", msg)).toBe("ok");
     expect(calls.filter((c) => c.url.includes("oauth2")).length).toBe(1);
     const send = calls.find((c) => c.url.includes("messages:send"))!;
-    expect(send.url).toBe("https://fcm.googleapis.com/v1/projects/orvia-test/messages:send");
+    expect(send.url).toBe("https://fcm.googleapis.com/v1/projects/palmdeck-test/messages:send");
     expect((send.init.headers as Record<string, string>).authorization).toBe("Bearer ya29.access-token");
     expect(JSON.parse(send.init.body as string).message).toMatchObject({ token: "device-token-1234567890", notification: { title: "t", body: "b" }, data: { type: "approval" } });
     expect(send.init.redirect).toBe("error");
@@ -133,7 +133,7 @@ describe("push registration + notifications", () => {
   it("a finished download pushes a generic message: no file name", async () => {
     sent.length = 0;
     const s = signWs(pcDev.privateKey, pcStd);
-    const ws = new WebSocket(`ws://${base}/ws/connector?pcId=${pcStd}`, { headers: { "x-orvia-ts": String(s.ts), "x-orvia-sig": s.sig } });
+    const ws = new WebSocket(`ws://${base}/ws/connector?pcId=${pcStd}`, { headers: { "x-palmdeck-ts": String(s.ts), "x-palmdeck-sig": s.sig } });
     await new Promise<void>((res, rej) => { ws.on("open", res); ws.on("error", rej); });
     ws.send(JSON.stringify({ type: "event", kind: "download.finished", data: { name: "tax-return-2025.pdf", size: 10, ref: "f_abcdefghij123456" } }));
     await until(() => sent.length >= 1);

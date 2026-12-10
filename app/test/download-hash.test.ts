@@ -21,7 +21,7 @@ describe("sha256Hex matches Node's crypto", () => {
 class Mem implements TokenStore { t: Tokens | null = { token: "T", refreshToken: "R" }; async load() { return this.t; } async save(t: Tokens) { this.t = t; } async clear() { this.t = null; } }
 const client = (body: Uint8Array, hash: string | null) => new ApiClient({
   baseUrl: "https://srv", store: new Mem(),
-  fetchImpl: (async () => new Response(body as BodyInit, { status: 200, headers: hash === null ? {} : { "x-orvia-sha256": hash } })) as unknown as typeof fetch,
+  fetchImpl: (async () => new Response(body as BodyInit, { status: 200, headers: hash === null ? {} : { "x-palmdeck-sha256": hash } })) as unknown as typeof fetch,
 });
 
 describe("downloadTransfer refuses a file that doesn't match the PC's hash", () => {

@@ -1,4 +1,4 @@
-# Architecture — Orvia
+# Architecture — Palmdeck
 
 > "Your phone is the remote. AI is the hands."
 > Status: design only (v0.1 target). No app, backend or connector code exists yet.
@@ -100,7 +100,7 @@ Network thread (WebSocket) ─▶ Command queue ─▶ Validator ─▶ Policy c
 
 ## 8b. Service + tray, and approvals (as built)
 ```
- Windows boot ─▶ Orvia.Service (SYSTEM, Session 0)  ◀── named pipe "orvia-agent" ──▶  Orvia.Tray (user session)
+ Windows boot ─▶ Palmdeck.Service (SYSTEM, Session 0)  ◀── named pipe "palmdeck-agent" ──▶  Palmdeck.Tray (user session)
                  network · device key · file actions                                    icon · banner · STOP · pairing prompts
                  approval check · shutdown                                              lock · close-app (needs the desktop)
 

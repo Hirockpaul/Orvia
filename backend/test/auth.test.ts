@@ -105,18 +105,18 @@ describe("rate limit", () => {
 });
 
 describe("closed registration (private server)", () => {
-  it("ORVIA_REGISTRATION=closed refuses sign-up with a plain reason, and sign-in still works", async () => {
+  it("PALMDECK_REGISTRATION=closed refuses sign-up with a plain reason, and sign-in still works", async () => {
     const { pool, drop } = await makeSchema("closedreg");
     const app = buildApp({ pool, jwtSecret: "r".repeat(40), rateLimitMax: 1000 });
     try {
       const creds = { email: "owner@x.io", password: "a-long-password-1" };
       expect((await app.inject({ method: "POST", url: "/auth/register", payload: creds })).statusCode).toBe(201);
-      process.env.ORVIA_REGISTRATION = "closed";
+      process.env.PALMDECK_REGISTRATION = "closed";
       const r = await app.inject({ method: "POST", url: "/auth/register", payload: { email: "new@x.io", password: "a-long-password-1" } });
       expect(r.statusCode).toBe(403);
       expect(r.json().reason).toBe("registration_closed");
       expect((await pool.query("SELECT 1 FROM users WHERE email='new@x.io'")).rowCount).toBe(0);
       expect((await app.inject({ method: "POST", url: "/auth/login", payload: creds })).statusCode).toBe(200);
-    } finally { delete process.env.ORVIA_REGISTRATION; await app.close(); await drop(); }
+    } finally { delete process.env.PALMDECK_REGISTRATION; await app.close(); await drop(); }
   });
 });

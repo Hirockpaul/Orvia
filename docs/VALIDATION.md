@@ -17,7 +17,7 @@
    - What do you use today? (remote desktop apps, cloud drive, emailing yourself, calling someone, nothing)
 3. **Frequency.** "How often does that happen? When was the last time?"
 4. **Current fix.** "What's annoying about how you handle it now? Have you ever paid for or installed something for it? Which one, and why did you stop?"
-5. **Show it** (30 s, the video `docs/orvia-demo.mp4`). "You type what you want; the PC does it; anything risky asks you to approve on the phone."
+5. **Show it** (30 s, the video `docs/palmdeck-demo.mp4`). "You type what you want; the PC does it; anything risky asks you to approve on the phone."
 6. **Reaction.** "What's your first reaction? What worries you about it?" *(listen for trust: 'an AI controls my PC?')*
 7. **Trust and control.** "What would you never want it to do? Would the approval step on your phone make you comfortable?"
 8. **Commitment (the real test).** "If I had a working version next month, would you install it on your PC and try it for a week? Can I contact you then?" Take their contact only if they say yes.

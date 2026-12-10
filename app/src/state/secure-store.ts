@@ -6,8 +6,8 @@ import type { Tokens } from "@/api/types";
 // Keys may only contain letters, digits, ".", "-", "_". WHEN_UNLOCKED_THIS_DEVICE_ONLY: not readable while the phone
 // is locked and never copied to another device through backups.
 const OPTS: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
-const SESSION = "orvia.session";
-const SERVER = "orvia.server";
+const SESSION = "palmdeck.session";
+const SERVER = "palmdeck.server";
 
 // WEB PREVIEW ONLY: browsers have no secure storage. sessionStorage is wiped when the tab closes, but page scripts can read it,
 // so the web build is for looking at the screens, not for real use. Phones always use SecureStore.

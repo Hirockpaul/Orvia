@@ -5,27 +5,27 @@ Goal: run the app on a real phone for the first time and write down what breaks.
 ## One-time setup (you)
 1. **Firewall (admin PowerShell on Windows).** WSL's network sits behind a Hyper-V firewall that blocks inbound by default:
    ```powershell
-   New-NetFirewallHyperVRule -Name "Orvia-dev" -DisplayName "Orvia dev (Expo + backend)" -Direction Inbound -VMCreatorId '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -Protocol TCP -LocalPorts 3100,8081 -Action Allow
+   New-NetFirewallHyperVRule -Name "Palmdeck-dev" -DisplayName "Palmdeck dev (Expo + backend)" -Direction Inbound -VMCreatorId '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -Protocol TCP -LocalPorts 3100,8081 -Action Allow
    ```
-   Remove it afterwards: `Remove-NetFirewallHyperVRule -Name "Orvia-dev"`.
+   Remove it afterwards: `Remove-NetFirewallHyperVRule -Name "Palmdeck-dev"`.
 2. **Phone and PC on the same Wi-Fi.** The PC's LAN address was `192.168.0.6` (check with `ipconfig`; if it changed, use the new one everywhere below).
 3. **Install Expo Go** from expo.dev/go (Android APK) or the Play Store.
 4. In the phone's browser open `http://192.168.0.6:3100/health`. You should see `{"status":"ok",...}`. If not, the firewall step did not work; stop here.
 
 ## Start the servers (me, or you in WSL)
-Backend (env lives in `~/orvia-demo-run/state/backend.env`, outside the repo):
+Backend (env lives in `~/palmdeck-demo-run/state/backend.env`, outside the repo):
 ```bash
-cd ~/projects/Orvia/backend && (set -a; . ~/orvia-demo-run/state/backend.env; set +a; npx tsx src/server.ts)
+cd <your project folder>/backend && (set -a; . ~/palmdeck-demo-run/state/backend.env; set +a; npx tsx src/server.ts)
 ```
 Phone app server:
 ```bash
-cd ~/projects/Orvia/app && REACT_NATIVE_PACKAGER_HOSTNAME=192.168.0.6 EXPO_PUBLIC_API_URL=http://192.168.0.6:3100 npx expo start --lan --port 8081
+cd <your project folder>/app && REACT_NATIVE_PACKAGER_HOSTNAME=192.168.0.6 EXPO_PUBLIC_API_URL=http://192.168.0.6:3100 npx expo start --lan --port 8081
 ```
 Open `exp://192.168.0.6:8081` in Expo Go. Sign in with `demo@example.com` (password in your notes).
 
 A dry-run connector (never locks or shuts down your machine) to pair with:
 ```bash
-cd ~/projects/Orvia/connector && export PATH=$HOME/.dotnet:$PATH && ORVIA_URL=http://192.168.0.6:3100 ORVIA_DRY_RUN=1 ORVIA_PC_NAME="Test PC" ORVIA_STATE_DIR=$(mktemp -d) ORVIA_APPROVED_FOLDERS=$HOME/orvia-demo-files dotnet run --project Orvia.Connector
+cd <your project folder>/connector && export PATH=$HOME/.dotnet:$PATH && PALMDECK_URL=http://192.168.0.6:3100 PALMDECK_DRY_RUN=1 PALMDECK_PC_NAME="Test PC" PALMDECK_STATE_DIR=$(mktemp -d) PALMDECK_APPROVED_FOLDERS=$HOME/palmdeck-demo-files dotnet run --project Palmdeck.Connector
 ```
 It prints a code (valid about 2 minutes). Type it into the phone's Pair page, then press Allow in that terminal.
 
