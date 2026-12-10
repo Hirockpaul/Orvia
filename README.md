@@ -1,6 +1,6 @@
 # Palmdeck
 
-[![CI](https://github.com/Hirockpaul/Orvia/actions/workflows/ci.yml/badge.svg)](https://github.com/Hirockpaul/Orvia/actions/workflows/ci.yml)
+[![CI](https://github.com/Hirockpaul/Palmdeck/actions/workflows/ci.yml/badge.svg)](https://github.com/Hirockpaul/Palmdeck/actions/workflows/ci.yml)
 
 > **Your phone is the remote. AI is the hands.**
 > Tell your phone what you want → the AI does it on your PC → it asks before anything risky → it tells you when it's done.
