@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import Svg, { Circle } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ActivityIndicator, Animated, KeyboardAvoidingView, Platform, ScrollView, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import { ActivityIndicator, Animated, KeyboardAvoidingView, ScrollView, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 
 export const colors = { bg: "#f6f2e7", card: "#ffffff", border: "#e4dccb", text: "#272324", dim: "#6b6561", accent: "#272324", onAccent: "#ffffff", accentTint: "#f7e2cd", inkSoft: "#cfc8bf", inkTrack: "#4d4648", orangeOnInk: "#f0955f", danger: "#c0392b", ok: "#4e7d45", warn: "#a94a16", blue: "#3f6fb5", orange: "#a94a16", gold: "#9a7414", purple: "#7a5cb0", dangerBg: "#fbe4df" };
 
@@ -76,7 +76,7 @@ export function LeadIcon({ name, color }: { name: ComponentProps<typeof Ionicons
 export function SetupPage({ title, intro, children, footer }: { title: string; intro?: string; children?: ReactNode; footer?: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior="padding">
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14, flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={{ color: colors.text, fontSize: type.display, lineHeight: 40, fontWeight: "800", includeFontPadding: false, marginTop: 4 }}>{title}</Text>
         {intro ? <Text style={{ color: colors.dim, fontSize: 15, lineHeight: 22 }}>{intro}</Text> : null}

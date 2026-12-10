@@ -83,7 +83,7 @@ export default function Chat() {
   const pc = pcs?.find((p) => p.id === pcId);
   const doneCount = turns.filter((t) => t.task?.status === "done").length;
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior="padding" keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}>
       <FlatList
         ref={listRef} data={turns} keyExtractor={(t) => String(t.id)} contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled"
         ListHeaderComponent={<View style={{ gap: 14 }}>
@@ -140,7 +140,7 @@ export default function Chat() {
                         <Text style={{ color: colors.text, flex: 1 }}>{s.idx + 1}. {describeAction(s.action, s.args)}</Text>
                         <StatusMark tone={live ? (live.status === "done" ? "ok" : live.status === "failed" || live.status === "blocked" ? "bad" : live.status === "pending" ? "dim" : "warn") : rl.tone} label={live ? STEP_LABEL[live.status] : rl.text} />
                       </View>
-                      <Text style={{ color: rl.tone === "ok" ? colors.ok : rl.tone === "bad" ? colors.danger : colors.warn, fontSize: 12 }}>
+                      <Text style={{ color: (live ? (live.status === "done" ? "ok" : live.status === "failed" || live.status === "blocked" ? "bad" : live.status === "pending" ? "dim" : "warn") : rl.tone) === "ok" ? colors.ok : (live ? (live.status === "done" ? "ok" : live.status === "failed" || live.status === "blocked" ? "bad" : live.status === "pending" ? "dim" : "warn") : rl.tone) === "bad" ? colors.danger : (live ? (live.status === "done" ? "ok" : live.status === "failed" || live.status === "blocked" ? "bad" : live.status === "pending" ? "dim" : "warn") : rl.tone) === "dim" ? colors.dim : colors.warn, fontSize: 12 }}>
                         {live ? STEP_LABEL[live.status] : rl.text}{s.decision === "deny" ? ` · ${denyReason(s.reason)}` : ""}
                         {live?.status === "failed" || (live?.status === "blocked" && live.result) ? ` · ${stepError(live.result?.error)}` : ""}
                       </Text>
