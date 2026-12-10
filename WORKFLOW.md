@@ -8,7 +8,7 @@ Each step has **Goal → Do → Done when → Interview note**.
 - [x] **0.2 Repo skeleton** — `git init`, `.gitignore`, folders `backend/ app/ connector/ shared/`. *Done when:* first commit exists.
 - [ ] **0.3 Dev environment** — Node 20+, Docker (WSL2), Windows 11 VM with a "clean" snapshot, .NET SDK. *Done when:* `node -v`, `docker ps`, `dotnet --version` work.
 - [ ] **0.4 Validate the idea** — ask 20 people. Script, strict definition of "Yes" and tally sheet are ready in `docs/VALIDATION.md`; the conversations themselves are still to do. *Done when:* 10+ say "yes".
-- [ ] **0.5 Name check** — Play Store, GitHub, domain, trademark.
+- [~] **0.5 Name check** — web research done 2026-12-10, see `docs/NAME_CHECK.md`: an ORVIA business-software product and a US trademark ORVIA covering software services exist, so the name is a risk before any public launch. Official registry and domain checks still need you.
 
 ## Phase 1 — Backend core (Node + Fastify + Postgres)
 - [x] **1.1 Hello API** — Fastify + TypeScript strict, `GET /health`. *Done when:* test passes.
