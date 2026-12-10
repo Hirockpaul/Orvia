@@ -54,3 +54,6 @@ Download the keystore once (`eas credentials`) and keep a copy in your password 
 
 ## Not verified yet
 Installing and running the APK on a real device, the camera scan, push (needs Firebase), `eas build` and `eas submit` (need your accounts), the Play Console steps, and an iOS build (out of scope for v0.1).
+
+## Google sign-in and the signing key
+Google matches the app by **package name (`app.palmdeck.phone`) + the SHA-1 of the key that signed it**. The CI APK is signed with the Palmdeck key kept in the repo's private secrets (`PALMDECK_KEYSTORE_B64`, `PALMDECK_KEYSTORE_PASS`); CI fails if the APK's SHA-1 is not the one registered with Google. The key file and password live only in `~/.config/palmdeck/android/` on the owner's machine: back them up in a password manager, and never commit them. A store (Play) build signed by EAS or Play App Signing has a **different** SHA-1: register that one as another Android client too.

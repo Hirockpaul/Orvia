@@ -97,6 +97,22 @@ jobs:
           CI: "1"
           PALMDECK_ALLOW_CLEARTEXT: "1"      # this is the "preview" build: it may talk to a development server over http
           PALMDECK_VERSION_CODE: ${{ github.run_number }}
+      - name: Sign with the Palmdeck key (needed for Google sign-in)
+        # Google matches the app by package name + the SHA-1 of its signing key. The key lives in the repo's private secrets.
+        # Without the secrets (pull requests from forks, Dependabot) the build keeps the throwaway debug key and still passes.
+        working-directory: app/android/app
+        env:
+          KS_B64: ${{ secrets.PALMDECK_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.PALMDECK_KEYSTORE_PASS }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "no signing secrets: using the debug key"; exit 0; fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/palmdeck.jks"
+          rm -f debug.keystore
+          # The Expo template signs release builds with debug.keystore (alias androiddebugkey, password android): put our key there.
+          keytool -importkeystore -noprompt -srckeystore "$RUNNER_TEMP/palmdeck.jks" -srcstorepass "$KS_PASS" -srcalias palmdeck \
+            -destkeystore debug.keystore -deststorepass android -destalias androiddebugkey -destkeypass android >/dev/null
+          rm -f "$RUNNER_TEMP/palmdeck.jks"
+          echo "SIGNED_WITH_PALMDECK_KEY=1" >> "$GITHUB_ENV"
       - name: Build the APK
         working-directory: app/android
         run: ./gradlew assembleRelease --no-daemon --stacktrace
@@ -114,6 +130,12 @@ jobs:
           grep -q "android.permission.CAMERA" perms.txt
           unzip -l "$apk" | grep -q "classes.dex"
           unzip -l "$apk" | grep -qE "assets/index.android.bundle"      # the app's JavaScript is inside
+          if [ "$SIGNED_WITH_PALMDECK_KEY" = "1" ]; then
+            apksigner=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
+            "$apksigner" verify --print-certs "$apk" | tee certs.txt
+            # the SHA-1 registered with Google for the Android OAuth client (public value)
+            grep -qi "SHA-1 digest: d40f5841fccd3b1b191c7202c2de95b8e6bd8f15" certs.txt
+          fi
           cp "$apk" palmdeck-preview.apk
       - uses: actions/upload-artifact@v4
         with:
