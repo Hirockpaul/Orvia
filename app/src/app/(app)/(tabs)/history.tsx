@@ -53,7 +53,7 @@ export default function History() {
                     <Text key={s.idx} style={{ color: colors.dim, fontSize: 13 }}>
                       {s.idx + 1}. {describeAction(s.action, s.args)} · {STEP_LABEL[s.status]}{s.status === "failed" ? `: ${stepError(s.result?.error)}` : ""}
                     </Text>))}</View>
-                : <Dim>Loading…</Dim>)}
+                : <SkeletonList rows={1} />)}
             </Row>
           </Pressable>
         )}

@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import Svg, { Circle } from "react-native-svg";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActivityIndicator, Animated, KeyboardAvoidingView, Platform, ScrollView, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 
 export const colors = { bg: "#f6f2e7", card: "#ffffff", border: "#e4dccb", text: "#272324", dim: "#6b6561", accent: "#272324", onAccent: "#ffffff", accentTint: "#f7e2cd", inkSoft: "#cfc8bf", inkTrack: "#4d4648", orangeOnInk: "#f0955f", danger: "#c0392b", ok: "#4e7d45", warn: "#a94a16", blue: "#3f6fb5", orange: "#a94a16", gold: "#9a7414", purple: "#7a5cb0", dangerBg: "#fbe4df" };
@@ -16,10 +17,10 @@ export function Dim({ children }: { children: ReactNode }) { return <Text style=
 export function ErrorText({ children }: { children?: string | null }) { return children ? <Text style={s.error} accessibilityLiveRegion="polite">{children}</Text> : null; }
 export function Card({ children }: { children: ReactNode }) { return <View style={s.card}>{children}</View>; }
 
-export function Button({ label, onPress, busy, kind = "primary", disabled }: { label: string; onPress: () => void; busy?: boolean; kind?: "primary" | "ghost" | "danger"; disabled?: boolean }) {
+export function Button({ label, onPress, busy, kind = "primary", disabled, a11yLabel }: { a11yLabel?: string; label: string; onPress: () => void; busy?: boolean; kind?: "primary" | "ghost" | "danger"; disabled?: boolean }) {
   const off = busy || disabled;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!off, busy: !!busy }} disabled={off} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={a11yLabel} accessibilityState={{ disabled: !!off, busy: !!busy }} disabled={off} onPress={onPress}
       android_ripple={{ color: "#00000018" }}
       style={({ pressed }) => [s.btn, kind === "ghost" && s.btnGhost, kind === "danger" && s.btnDanger, off && { opacity: 0.5 }, pressed && !off && { transform: [{ scale: 0.97 }], opacity: 0.9 }]}>
       {busy ? <ActivityIndicator color={kind === "primary" ? colors.onAccent : "#fff"} /> : <Text maxFontSizeMultiplier={CHROME_SCALE} style={[s.btnText, kind === "primary" && { color: colors.onAccent }, kind === "ghost" && { color: colors.text }]}>{label}</Text>}
@@ -73,6 +74,7 @@ export function LeadIcon({ name, color }: { name: ComponentProps<typeof Ionicons
  * (thumb zone). The navigation header owns only the back arrow; the headline is the page title for screen readers.
  */
 export function SetupPage({ title, intro, children, footer }: { title: string; intro?: string; children?: ReactNode; footer?: ReactNode }) {
+  const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14, flexGrow: 1 }} keyboardShouldPersistTaps="handled">
@@ -80,7 +82,7 @@ export function SetupPage({ title, intro, children, footer }: { title: string; i
         {intro ? <Text style={{ color: colors.dim, fontSize: 15, lineHeight: 22 }}>{intro}</Text> : null}
         {children}
       </ScrollView>
-      {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 18, gap: 10, backgroundColor: colors.bg }}>{footer}</View> : null}
+      {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: Math.max(18, insets.bottom + 8), gap: 10, backgroundColor: colors.bg }}>{footer}</View> : null}
     </KeyboardAvoidingView>
   );
 }

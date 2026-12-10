@@ -53,8 +53,8 @@ export default function Approvals() {
               <Text style={{ color: colors.text, fontSize: 17, fontWeight: "600", flex: 1 }}>{a.card}</Text>
             </View>
             <View style={{ flexDirection: "row", gap: 10 }}>
-              <View style={{ flex: 1 }}><Button label="Allow" busy={busyId === a.id} disabled={busyId !== null} onPress={() => allow(a)} /></View>
-              <View style={{ flex: 1 }}><Button kind="ghost" label="Deny" disabled={busyId !== null} onPress={() => void decide(a, "reject")} /></View>
+              <View style={{ flex: 1 }}><Button label="Allow" a11yLabel={`Allow: ${a.card}`} busy={busyId === a.id} disabled={busyId !== null} onPress={() => allow(a)} /></View>
+              <View style={{ flex: 1 }}><Button kind="ghost" label="Deny" a11yLabel={`Deny: ${a.card}`} disabled={busyId !== null} onPress={() => void decide(a, "reject")} /></View>
             </View>
           </Row>
         )}
