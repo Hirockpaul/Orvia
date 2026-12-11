@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with: { dotnet-version: 8.0.x }
       - name: Backend settings (throwaway values, only for this run)
         run: |
@@ -48,7 +48,7 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with: { dotnet-version: 8.0.x }
       # Builds service + tray too, and runs the file/path/approval tests on a real Windows filesystem
       # (8.3 names, junctions, alternate streams, the symlink rules). The installer and the tray UI are still not exercised.
@@ -62,7 +62,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with: { dotnet-version: 8.0.x }
       # Builds the release zip, then tampers with it, installs it, starts the real Windows Service under the Service Control Manager,
       # talks to it over the real pipe, kills it, upgrades it and uninstalls it. This runner is a throw-away machine.
