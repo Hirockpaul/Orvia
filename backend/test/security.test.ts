@@ -269,7 +269,11 @@ describe("connector websocket abuse", () => {
 
   it("garbage, oversized and wrongly-typed messages close the socket", async () => {
     for (const payload of ["not json", JSON.stringify({ type: "result", stepId: "nope", ok: "yes" }), JSON.stringify({ type: "event", kind: "disk.formatted", data: {} }), "x".repeat(70_000)]) {
-      const ws = new WebSocket(url(), { headers: hdr(signWs(dev.privateKey, pcId)) });
+      // Each message gets its OWN PC: a socket "opens" before the server has registered it, so a late registration left over from an
+      // earlier test for the shared PC could replace this one (close code 4000) and make the test fail at random.
+      const k = newDevice();                                                  // a PC's device key is unique in the database
+      const own = (await pool.query(`INSERT INTO pcs(user_id,name,access_level,device_pubkey) VALUES($1,'abuse-pc','standard',$2) RETURNING id`, [alice.id, k.publicKeyB64])).rows[0].id;
+      const ws = new WebSocket(url(own), { headers: hdr(signWs(k.privateKey, own)) });
       await open(ws);
       const gone = closeCode(ws);
       ws.send(payload);
