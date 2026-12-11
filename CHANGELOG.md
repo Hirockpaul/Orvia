@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.3 (pre-release), 2026-12-11
 - **Renamed to Palmdeck** (was Orvia): code, docs, installer, CI, env vars `PALMDECK_*`, `palmdeck://` links, Android package `app.palmdeck.phone`, connector projects. Old pairings and sessions must be redone. Postgres role and database names are unchanged on purpose.
 - The CI Android APK is signed with the Palmdeck key (private repo secrets) so Google sign-in matches; CI checks the SHA-1.
 - Google sign-in also works in the browser preview (Google's own button). Fixed two crashes/bugs found on the phone and in the browser (#24, #25).
