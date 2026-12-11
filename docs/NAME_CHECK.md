@@ -1,20 +1,22 @@
-# Name check for "Palmdeck" (WORKFLOW 0.5)
+# Name check (WORKFLOW 0.5)
 
-Done on 2026-12-10 with web searches only. These are **not** official registry searches and **not** legal advice. Details come from aggregator sites; confirm anything important on the official registry (for the US: USPTO TSDR) before relying on it.
+Done on 2026-12-10 with web searches only. These are **not** official registry searches and **not** legal advice. Details come from aggregator sites; confirm anything important on the official registry (US: USPTO TSDR; also India and EU) before relying on it.
 
-## What was found
-| Finding | Why it matters |
+## The old name, "Orvia": rejected
+| Finding | Why it mattered |
 |---|---|
-| **PALMDECK / PALMDECK DX**, business-management software listed on GetApp, Software Advice and Capterra | Same name in the same field (software). Customers could confuse the two. |
-| **US trademark PALMDECK**, serial 79407397, owner PALMDECK-AGOGENE, registered 2025-11-25, classes include 42 (software services) | A registered mark that covers software services is the biggest risk for an app named Palmdeck. Verify the exact goods and services on TSDR. |
-| **Palmdeck**, French poultry-genetics group (palmdeck.fr), and **Palmdeck Group Limited** (UK) | Different industries, so lower risk, but they hold the name and well-known domains. |
-| A Google Play developer page named "palmdeck" | The Play Store name may already be in use. |
-| No hits for palmdeck.app or palmdeck.io as software companies | Those domains may be free, but this was not checked at a registrar. |
+| ORVIA / ORVIA DX, business-management software on GetApp, Software Advice and Capterra | Same name, same field (software). |
+| US trademark ORVIA (serial 79407397, owner ORVIA-AGOGENE, registered 2025-11-25), classes include 42 (software services) | A registered mark that covers software services. |
+| A French poultry-genetics group and a UK company, both called Orvia | Different industries, but they hold the name and well-known domains. |
 
-## Plain reading
-For a learning project and a private repo or demo, the name is fine. **Before a public launch, a Play Store listing or paying users, treat the name as a risk**: either pick a more distinctive name, or get proper trademark advice. Renaming now is cheap (the name appears in code, docs and the installer); renaming after launch is not.
+The project was renamed **Palmdeck** on 2026-12-10 (PR #23).
 
-## Still to do (needs you)
-- Search the official registries (USPTO TSDR, EUIPO, India) and Google Play for the final candidate names.
-- Check domain names at a registrar.
-- If you rename: tell me the new name, and I will do the search-and-replace across code, docs, installer and CI.
+## The new name, "Palmdeck": quick check only
+Searches for "Palmdeck app software" returned **no product or company with that name**; the closest results were unrelated palm-reading apps and Palm OS software. Names checked and dropped for real overlaps: Tetherly (a remote-desktop app), Reachly (CRM and email tools), Kenlo (real-estate software company), Hovr (carpool and rideshare apps), Handwave (a gesture-control app).
+
+"Deck" is a common word in product names (for example gaming and presentation tools), so a conflict in a different class is still possible.
+
+## Still to do before any public launch (needs you)
+- Search the official registries (USPTO TSDR, EUIPO, India) for "Palmdeck" and close variants, and Google Play / App Store for the name.
+- Check domain names at a registrar, and that the GitHub name is free (the repo is `Hirockpaul/Palmdeck`).
+- If you want certainty, get proper trademark advice.

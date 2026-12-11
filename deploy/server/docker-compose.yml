@@ -32,6 +32,8 @@ services:
       APPROVAL_SIGNING_KEY: ${APPROVAL_SIGNING_KEY:?set APPROVAL_SIGNING_KEY in .env}
       AI_KEY_ENCRYPTION_KEY: ${AI_KEY_ENCRYPTION_KEY:?set AI_KEY_ENCRYPTION_KEY in .env}
       FCM_SERVICE_ACCOUNT_FILE: ${FCM_SERVICE_ACCOUNT_FILE:-}
+      PALMDECK_REGISTRATION: ${PALMDECK_REGISTRATION:-}             # set to "closed" once your accounts exist
+      PALMDECK_GOOGLE_CLIENT_IDS: ${PALMDECK_GOOGLE_CLIENT_IDS:-}   # empty = Google login off
     volumes:
       - ./secrets:/run/secrets:ro        # put the Firebase service-account JSON here (never in git)
     read_only: true

@@ -63,3 +63,10 @@ It prints a code (valid about 2 minutes). Type it into the phone's Pair page, th
 
 ## After the test
 Send me the list of failures (a screenshot of each helps). Remove the firewall rule. Stop the servers.
+
+## Google sign-in (needs the signed APK, not Expo Go)
+Expo Go cannot do Google sign-in, so the button is hidden there. To test it:
+1. Server has `PALMDECK_GOOGLE_CLIENT_IDS` set (the Web client id); `/health` then shows `"google":"on"`.
+2. Google Cloud: a **Web** client and an **Android** client (package `app.palmdeck.phone`, SHA-1 of the signing key). The Google account must be a test user while the consent screen is in Testing mode. Its email must match a Palmdeck account (sign-up closed) or sign-up must be open.
+3. Install the signed APK from the CI run (artifact `palmdeck-android-preview-apk`), enter the server address, tap **Continue with Google**.
+In the browser preview the button is Google's own web button; add `http://localhost:8082` to the Web client's "Authorized JavaScript origins" first.

@@ -38,6 +38,7 @@ Phone ⇄ Backend ⇄ Connector ⇄ Windows. The AI model is **untrusted output*
 | Control | Where | Verified by |
 |---|---|---|
 | Approval tokens: ECDSA-signed over PC + step + action + exact args + one-time nonce + expiry (2 min); the PC verifies with the server key pinned at pairing; nonces persist across restarts | `backend/src/approvals.ts`, `connector/.../ApprovalVerifier.cs` | backend + connector tests, mutation-checked |
+| Google sign-in: the server verifies Google's ID token itself (RS256 signature against Google's published keys, issuer, **audience = our own client id**, expiry, `email_verified`), links only to an existing account by that verified email, and creates one only while sign-up is open; the phone's token is never trusted; `alg:none`, other apps' tokens, expired and unverified-email tokens are refused | `backend/src/google.ts`, `routes/auth.ts` | `test/google.test.ts` |
 | Approval cards are built from validated args only | `describeStep` | tests |
 | Connector re-validates every command and enforces its own access level | `CommandRouter.cs` | tests |
 | Protected processes (explorer, lsass, antivirus, Palmdeck itself...) can never be closed, even if approved | `ProtectedProcesses` | tests |

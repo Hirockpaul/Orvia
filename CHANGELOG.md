@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **Renamed to Palmdeck** (was Orvia): code, docs, installer, CI, env vars `PALMDECK_*`, `palmdeck://` links, Android package `app.palmdeck.phone`, connector projects. Old pairings and sessions must be redone. Postgres role and database names are unchanged on purpose.
+- The CI Android APK is signed with the Palmdeck key (private repo secrets) so Google sign-in matches; CI checks the SHA-1.
+- Google sign-in also works in the browser preview (Google's own button). Fixed two crashes/bugs found on the phone and in the browser (#24, #25).
 - **Google sign-in** ("Continue with Google"): the server checks Google's signed token (signature, our client id, issuer, expiry, verified email) and links by email; it never creates an account on a closed server. Needs a real build (not Expo Go) and the Android OAuth client; the button is hidden otherwise. `/health` now reports `google: on|off`.
 
 ## v0.1.2 (pre-release), 2026-12-10
@@ -10,7 +13,7 @@ First version tested on a real Android phone (Expo Go) and with a real Windows l
 - Clean chat bar: a white pill with the send button inside it.
 - ESLint (`npm run lint`), clean and part of `test-all.sh`.
 - `/health` reports whether sign-up is open; the sign-in screen hides "Create an account" on a closed server.
-- Docs: `docs/PHONE_TEST.md` (phone test steps), `docs/NAME_CHECK.md` (the name Palmdeck has overlap with an existing software product and a US trademark; see the file).
+- Docs: `docs/PHONE_TEST.md` (phone test steps), `docs/NAME_CHECK.md` (the old name Orvia clashed with an existing product and trademark; the project is now Palmdeck).
 
 **Fixed** (all found on a real phone or in browser tests; GitHub issues #19 to #22)
 - The Android keyboard covered the Chat box and the setup fields (edge-to-edge ignores KeyboardAvoidingView; screens now pad by the real keyboard height and the tab bar hides while typing).
