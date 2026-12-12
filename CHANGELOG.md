@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Saved commands:** save what you typed in Chat and tap it next time. Tapping only fills the message bar; Run and Approve are unchanged. Kept on the phone (up to 8), deleted on sign-out. Plan of what comes next: `docs/ROADMAP.md`.
 - **Print from the phone** (first v0.2 feature): "print my resume" finds the file, shows an approval card with its name, and prints it on the PC's default printer. Documents and pictures only; programs, scripts and macro-capable files are refused by the PC. Needs standard access. Tested with a dry-run connector; **not yet tried on a real printer or a real Windows desktop**. An older connector answers "not supported".
 
 ## v0.1.3 (pre-release), 2026-12-11

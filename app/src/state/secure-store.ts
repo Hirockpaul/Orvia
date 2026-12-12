@@ -2,12 +2,14 @@ import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import type { TokenStore } from "@/api/client";
 import type { Tokens } from "@/api/types";
+import { parseShortcuts } from "@/chat/shortcuts";
 
 // Keys may only contain letters, digits, ".", "-", "_". WHEN_UNLOCKED_THIS_DEVICE_ONLY: not readable while the phone
 // is locked and never copied to another device through backups.
 const OPTS: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 const SESSION = "palmdeck.session";
 const SERVER = "palmdeck.server";
+const SHORTCUTS = "palmdeck.shortcuts";
 
 // WEB PREVIEW ONLY: browsers have no secure storage. sessionStorage is wiped when the tab closes, but page scripts can read it,
 // so the web build is for looking at the screens, not for real use. Phones always use SecureStore.
@@ -26,10 +28,16 @@ export const secureTokenStore: TokenStore = {
     } catch { return null; }                       // unreadable = signed out, never a crash
   },
   async save(t) { await put(SESSION, JSON.stringify(t)); },
-  async clear() { await del(SESSION).catch(() => undefined); },
+  // Saved commands go with the session, so another account signing in on this phone never sees them.
+  async clear() { await del(SESSION).catch(() => undefined); await del(SHORTCUTS).catch(() => undefined); },
 };
 
 export const serverStore = {
   load: async (): Promise<string | null> => get(SERVER).catch(() => null),
   save: (url: string) => put(SERVER, url),
+};
+
+export const shortcutStore = {
+  load: async (): Promise<string[]> => parseShortcuts(await get(SHORTCUTS).catch(() => null)),
+  save: (list: string[]) => put(SHORTCUTS, JSON.stringify(list)).catch(() => undefined),   // losing a shortcut is not worth an error screen
 };

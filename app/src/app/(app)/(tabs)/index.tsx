@@ -7,6 +7,7 @@ import { denyReason, describeAction, foundFiles, isTerminal, readyFile, riskLabe
 import { actionStyle } from "@/chat/actionStyle";
 import { saveAndShare } from "@/chat/download";
 import { followTask } from "@/chat/poll";
+import { Shortcuts } from "@/chat/Shortcuts";
 import { useSession } from "@/state/session";
 import { Button, Card, colors, Composer, Dim, ErrorText, EmptyState, LeadIcon, Ring, StatusMark, useKeyboardHeight } from "@/ui";
 
@@ -167,6 +168,7 @@ export default function Chat() {
         )}
       />
       <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, backgroundColor: colors.bg }}>
+        <Shortcuts draft={goal} onPick={setGoal} />
         <Composer label="What should Palmdeck do?" value={goal} onChangeText={setGoal} onSend={() => void send()} placeholder="Message" maxLength={500} editable={!!pcId} />
       </View>
     </View>
