@@ -1,11 +1,12 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FlatList, Pressable, Text, View } from "react-native";
+import { FlatList, Pressable, ScrollView, Text, View } from "react-native";
 import { describeError, describePlanError } from "@/api/errors";
 import type { Pc, PlanResponse, Task } from "@/api/types";
 import { denyReason, describeAction, foundFiles, isTerminal, readyFile, riskLabel, STEP_LABEL, stepError, TASK_LABEL } from "@/chat/describe";
 import { actionStyle } from "@/chat/actionStyle";
 import { saveAndShare } from "@/chat/download";
+import { onlineFirst } from "@/chat/order";
 import { followTask } from "@/chat/poll";
 import { Shortcuts } from "@/chat/Shortcuts";
 import { useSession } from "@/state/session";
@@ -107,9 +108,9 @@ export default function Chat() {
         )}
         {pcs && pcs.length === 0 && <EmptyState icon="desktop-outline" title="No PC yet" body="Pair your Windows PC first, then ask Palmdeck to find a file, lock the PC or watch a download." action={{ label: "Pair a PC", onPress: () => router.navigate("/pair") }} />}
         {pcs && pcs.length > 1 && (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {pcs.map((p) => <Pressable key={p.id} accessibilityRole="radio" accessibilityState={{ selected: p.id === pcId }} onPress={() => setPcId(p.id)} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: p.id === pcId ? colors.accent : colors.border }}><Text style={{ color: p.id === pcId ? colors.accent : colors.dim }}>{p.name}{p.online ? "" : " (offline)"}</Text></Pressable>)}
-          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
+            {onlineFirst(pcs).map((p) => <Pressable key={p.id} accessibilityRole="radio" accessibilityState={{ checked: p.id === pcId }} aria-checked={p.id === pcId} onPress={() => setPcId(p.id)} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: p.id === pcId ? colors.accent : colors.border }}><Text style={{ color: p.id === pcId ? colors.accent : colors.dim }}>{p.name}{p.online ? "" : " (offline)"}</Text></Pressable>)}
+          </ScrollView>
         )}
         {pc && !pc.online && <Dim>{pc.name} is offline. You can plan now, but nothing runs until it&apos;s back.</Dim>}
         {turns.length === 0 && pcId && (
