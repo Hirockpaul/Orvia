@@ -13,6 +13,8 @@ public interface ISystemControl
     Task<CommandReply> CloseAppAsync(string processName, CancellationToken ct);
     /// <summary>Moves ONE already-validated file to the Recycle Bin. Never a permanent delete (AGENTS.md rule 6).</summary>
     Task<CommandReply> RecycleAsync(string realPath, CancellationToken ct);
+    /// <summary>Prints ONE already-validated file (approved folder, printable kind, approval verified) on the default printer.</summary>
+    Task<CommandReply> PrintAsync(string realPath, CancellationToken ct);
 }
 
 /// <summary>Processes the AI may never close, even with an approval: the OS itself and security software.</summary>
@@ -44,6 +46,7 @@ public sealed class DryRunSystemControl(Action<string>? log = null) : ISystemCon
     public Task<CommandReply> ShutdownAsync(int delaySeconds, CancellationToken ct) => Do($"shutdown in {delaySeconds}s");
     public Task<CommandReply> CloseAppAsync(string processName, CancellationToken ct) => Do($"close {processName}");
     public Task<CommandReply> RecycleAsync(string realPath, CancellationToken ct) => Do($"recycle {Path.GetFileName(realPath)}");   // touches nothing
+    public Task<CommandReply> PrintAsync(string realPath, CancellationToken ct) => Do($"print {Path.GetFileName(realPath)}");       // touches nothing
 }
 
 [SupportedOSPlatform("windows")]
@@ -84,6 +87,24 @@ public sealed class WindowsSystemControl : ISystemControl
         var rc = SHFileOperationW(ref op);
         // Success only if Windows says so AND the file is really gone (it was moved, so it is no longer here).
         return Task.FromResult(rc == 0 && !op.fAnyOperationsAborted && !File.Exists(realPath) ? new CommandReply(true, new { recycled = true }) : CommandReply.Fail("recycle_failed"));
+    }
+
+    // The shell's "print" verb hands the file to the program Windows associates with it, which prints to the default printer.
+    // There is no command string and no argument list: the only variable is a path the service already validated. Like the Recycle Bin,
+    // this must run in the user's session (the tray), because the service has no printers and no desktop.
+    public Task<CommandReply> PrintAsync(string realPath, CancellationToken ct)
+    {
+        if (!File.Exists(realPath) || !PrintableTypes.IsAllowed(realPath)) return Task.FromResult(CommandReply.Fail("not_printable"));
+        try
+        {
+            var psi = new ProcessStartInfo(realPath) { Verb = "print", UseShellExecute = true, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden };
+            using var p = Process.Start(psi);
+            return Task.FromResult(new CommandReply(true, new { printing = true }));
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            return Task.FromResult(CommandReply.Fail("print_failed"));     // no program set up to print this kind of file
+        }
     }
 
     public Task<CommandReply> CloseAppAsync(string processName, CancellationToken ct)

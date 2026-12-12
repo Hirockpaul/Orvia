@@ -55,8 +55,9 @@ describe("planGoal: AI text -> validated plan", () => {
   });
 
   it("rejects any plan that sends or deletes a file: the AI cannot know real file ids", async () => {
-    for (const s of [{ action: "files.send", args: { fileRef: "f_abc123" } }, { action: "files.delete", args: { fileRefs: ["f_abc123"] } }])
+    for (const s of [{ action: "files.send", args: { fileRef: "f_abc123" } }, { action: "files.delete", args: { fileRefs: ["f_abc123"] } }, { action: "files.print", args: { fileRef: "f_abc123" } }])
       expect(await planGoal(fake(plan([{ action: "files.search", args: { name: "a" } }, s])), "x")).toEqual({ ok: false, error: "invented_file_ref" });
+    expect(await planGoal(fake(plan([{ action: "files.print", args: { fileRef: "f_FROMSEARCH" } }])), "x")).toEqual({ ok: false, error: "invented_file_ref" });   // print without a search
   });
 
   it("accepts a delete only as: search, then exactly one placeholder ref", async () => {

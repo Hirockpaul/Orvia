@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Print from the phone** (first v0.2 feature): "print my resume" finds the file, shows an approval card with its name, and prints it on the PC's default printer. Documents and pictures only; programs, scripts and macro-capable files are refused by the PC. Needs standard access. Tested with a dry-run connector; **not yet tried on a real printer or a real Windows desktop**. An older connector answers "not supported".
+
 ## v0.1.3 (pre-release), 2026-12-11
 - **Renamed to Palmdeck** (was Orvia): code, docs, installer, CI, env vars `PALMDECK_*`, `palmdeck://` links, Android package `app.palmdeck.phone`, connector projects. Old pairings and sessions must be redone. Postgres role and database names are unchanged on purpose.
 - The CI Android APK is signed with the Palmdeck key (private repo secrets) so Google sign-in matches; CI checks the SHA-1.

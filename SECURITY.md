@@ -39,6 +39,7 @@ Phone ⇄ Backend ⇄ Connector ⇄ Windows. The AI model is **untrusted output*
 |---|---|---|
 | Approval tokens: ECDSA-signed over PC + step + action + exact args + one-time nonce + expiry (2 min); the PC verifies with the server key pinned at pairing; nonces persist across restarts | `backend/src/approvals.ts`, `connector/.../ApprovalVerifier.cs` | backend + connector tests, mutation-checked |
 | Google sign-in: the server verifies Google's ID token itself (RS256 signature against Google's published keys, issuer, **audience = our own client id**, expiry, `email_verified`), links only to an existing account by that verified email, and creates one only while sign-up is open; the phone's token is never trusted; `alg:none`, other apps' tokens, expired and unverified-email tokens are refused | `backend/src/google.ts`, `routes/auth.ts` | `test/google.test.ts` |
+| Printing: one file from a search, approval on the phone, standard access or higher; the PC accepts only documents and pictures (no programs, scripts, shortcuts, or macro-capable `.doc`/`.rtf`/`.docm`), re-checks approved folder, links and sensitive names before AND after the approval; runs in the user's session via the tray, with no command string | `CommandRouter.cs`, `PrintableTypes.cs` | `PrintTests.cs`, `e2e.ts` |
 | Approval cards are built from validated args only | `describeStep` | tests |
 | Connector re-validates every command and enforces its own access level | `CommandRouter.cs` | tests |
 | Protected processes (explorer, lsass, antivirus, Palmdeck itself...) can never be closed, even if approved | `ProtectedProcesses` | tests |
@@ -78,7 +79,7 @@ Phone ⇄ Backend ⇄ Connector ⇄ Windows. The AI model is **untrusted output*
 |---|---|---|
 | Basic | find files, send a file, "tell me when a download finishes" | no (safe, read-only) |
 | Standard | Basic + move one file to the Recycle Bin, close an app, lock, shut down | yes, every time |
-| Full | same as Standard in v0.1 (reserved for v0.2 print/scan/clipboard) | yes, every time |
+| Full | same as Standard in v0.1 (reserved for v0.2 scan/clipboard) | yes, every time |
 
 There is no terminal, script, screen-control or browser action at any level, and the AI can only pick from this fixed list. Approval is never skipped for a risky action, even at Full. A visible "AI is controlling this PC" banner is shown on the PC while a task runs.
 

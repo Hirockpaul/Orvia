@@ -15,6 +15,7 @@ internal sealed class FakeBin(string binDir) : ISystemControl
         File.Move(realPath, Path.Combine(binDir, Path.GetFileName(realPath)));
         return Task.FromResult(new CommandReply(true));
     }
+    public Task<CommandReply> PrintAsync(string realPath, CancellationToken ct) => throw new InvalidOperationException("delete must never print");
     public Task<CommandReply> LockAsync(CancellationToken ct) => throw new InvalidOperationException("delete must never lock");
     public Task<CommandReply> ShutdownAsync(int d, CancellationToken ct) => throw new InvalidOperationException();
     public Task<CommandReply> CloseAppAsync(string p, CancellationToken ct) => throw new InvalidOperationException();

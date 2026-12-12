@@ -95,7 +95,7 @@ Open http://localhost:8099. Public link (dev): https://hirock.themidst.xyz via
 5. Keep v0.1 small and finish it.
 
 ## Roadmap
-v0.1 core → v0.2 print/scan/copy, clipboard, app scripting → v0.3 screen control → v1.0 security review, signed installer, Play Store.
+v0.1 core → v0.2 print (done, not yet tried on a real printer), scan/copy, clipboard, app scripting → v0.3 screen control → v1.0 security review, signed installer, Play Store.
 
 ## License
 Not chosen yet. Until the owner adds a LICENSE file, all rights are reserved: you may read the code, but it is not licensed for reuse. Contributors: by opening a pull request you agree the owner may license your contribution under the license they choose.

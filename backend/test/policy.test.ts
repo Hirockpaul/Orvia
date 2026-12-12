@@ -5,6 +5,7 @@ import { ACTION_NAMES, Step, type Step as StepT } from "../src/actions/schemas.j
 const samples: Record<string, unknown> = {
   "files.search": { action: "files.search", args: { name: "a" } },
   "files.send": { action: "files.send", args: { fileRef: "f_1" } },
+  "files.print": { action: "files.print", args: { fileRef: "f_1" } },
   "files.delete": { action: "files.delete", args: { fileRefs: ["f_1"] } },
   "app.close": { action: "app.close", args: { processName: "chrome.exe" } },
   "system.lock": { action: "system.lock", args: {} },
@@ -20,6 +21,7 @@ describe("policy: table of action × access level", () => {
     ["files.search", "allow", "allow", "allow"],
     ["files.send", "allow", "allow", "allow"],
     ["watch.download", "allow", "allow", "allow"],
+    ["files.print", "deny", "ask", "ask"],
     ["files.delete", "deny", "ask", "ask"],
     ["app.close", "deny", "ask", "ask"],
     ["system.lock", "deny", "ask", "ask"],

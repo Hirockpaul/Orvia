@@ -114,5 +114,13 @@ public sealed class FileActions(PathGuard guard, RefTable refs, Func<string, str
         return (paths, null);
     }
 
+    /// <summary>The same checks as a delete (approved folder, still the same real file, no links, not sensitive), plus: only printable kinds.</summary>
+    public (string? Path, string? Error) PreparePrint(string fileRef)
+    {
+        var (paths, error) = PrepareDelete(new[] { fileRef });
+        if (error is not null || paths is null) return (null, error ?? "not_found");
+        return PrintableTypes.IsAllowed(paths[0]) ? (paths[0], null) : (null, "not_printable");
+    }
+
     public static readonly Regex RefPattern = new("^f_[A-Za-z0-9]{1,32}$", RegexOptions.Compiled);
 }

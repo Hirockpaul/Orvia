@@ -105,6 +105,26 @@ async function main() {
     const ev = (await audit()).map((a) => a.event);
     check("2. audit has plan, approval request, approval and result", ["plan.created", "command.approval_requested", "approval.approved", "step.succeeded"].every((e) => ev.includes(e)));
 
+    // --- 2b) print: a PDF is printable (dry-run here: nothing reaches a printer); a script is refused by the PC even though it was approved
+    const printPdf = [{ action: "files.search", args: { name: "resume", ext: "pdf" } }, { action: "files.print", args: { fileRef: "f_FROMSEARCH" } }];
+    const t5 = await plan("print my resume", printPdf);
+    await api("POST", `/tasks/${t5}/run`); await waitStatus(t5, "awaiting_approval");
+    const pend5 = (await api("GET", "/approvals")).json.items[0];
+    check("2b. print waits for the phone and the card names the file", new RegExp(`^Print "Resume_2026.pdf" \\(in ${files.split("/").pop()}\\) on the default printer$`).test(pend5.card), pend5.card);
+    check("2b. nothing was printed while waiting", !(await audit()).some((a) => a.event === "step.succeeded" && a.detail_json.action === "files.print"));
+    await api("POST", `/approvals/${pend5.id}/decision`, { decision: "approve" });
+    await until(async () => ["done", "failed"].includes((await task(t5)).status), "print task to finish");
+    const pr = (await task(t5)).steps[1].result ?? {};
+    if ((await task(t5)).status !== "done") console.log("   print step:", JSON.stringify((await task(t5)).steps[1]).slice(0, 300));
+    check("2b. Approve: the PC printed it with a verified signature (dry-run: no real printer)", pr.dryRun === true && /^print Resume_2026\.pdf$/.test(String(pr.action)), JSON.stringify(pr));
+
+    writeFileSync(join(files, "cleanup-script.bat"), "echo dummy");
+    const t6 = await plan("print my script", [{ action: "files.search", args: { name: "cleanup-script" } }, { action: "files.print", args: { fileRef: "f_FROMSEARCH" } }]);
+    await api("POST", `/tasks/${t6}/run`); await waitStatus(t6, "awaiting_approval");
+    const pend6 = (await api("GET", "/approvals")).json.items[0];
+    await api("POST", `/approvals/${pend6.id}/decision`, { decision: "approve" }); await waitStatus(t6, "failed");
+    check("2b. a script is refused by the PC even with an approval (not printable)", (await task(t6)).steps[1].result?.error === "not_printable", JSON.stringify((await task(t6)).steps[1]));
+
     // --- 3) "tell me when the download finishes"
     const t4 = await plan("tell me when the download finishes");
     await api("POST", `/tasks/${t4}/run`); await waitStatus(t4, "done");

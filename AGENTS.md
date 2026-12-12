@@ -12,10 +12,10 @@ Parts: phone app (React Native + Expo, TypeScript) · backend (Node.js + Fastify
 - Device auth: ECDSA P-256 keys made on the PC; the phone alone can never complete a pairing. No shared dev key exists.
 - App: use `npx expo install <pkg>` (not npm add); routes in `app/src/app/`; see `app/AGENTS.md`.
 - .NET SDK lives in `~/.dotnet` (add it to PATH). Palmdeck Postgres is on port 5433; RetailPulse owns 5432/3000/8080.
-- Scope is **v0.1** only: QR pairing + owner "Allow" on the PC, file search/send, lock/shutdown/close app, approvals, push, "tell me when" watcher, AI planner. Print/scan/clipboard are v0.2. Do not add screen control, MCP, iOS or browser control.
+- Scope is **v0.1** only: QR pairing + owner "Allow" on the PC, file search/send, lock/shutdown/close app, approvals, push, "tell me when" watcher, AI planner. From v0.2, **print** (`files.print`, approval needed) is in; scan and clipboard are not yet. Do not add screen control, MCP, iOS or browser control.
 
 ## Hard rules (never break)
-1. **No free-form command execution.** No `terminal.execute(string)`. The AI may only call a fixed list of named actions (`files.search`, `files.send`, `files.delete`, `app.close`, `system.lock`, `system.shutdown`, `watch.download`, …), each with a typed schema (zod on the backend, equivalent validation in C#).
+1. **No free-form command execution.** No `terminal.execute(string)`. The AI may only call a fixed list of named actions (`files.search`, `files.send`, `files.delete`, `files.print`, `app.close`, `system.lock`, `system.shutdown`, `watch.download`, …), each with a typed schema (zod on the backend, equivalent validation in C#).
 2. **Every action has a risk level:** safe (auto) / ask (phone approval) / never (blocked). New actions must declare one.
 3. **Check permissions twice:** backend policy AND connector. The connector must not trust the backend.
 4. **Enforce approved folders and block path traversal:** resolve real paths before use.

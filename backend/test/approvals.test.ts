@@ -54,8 +54,15 @@ describe("canonical encoding (golden vectors, mirrored in the C# tests)", () => 
     expect(enc({ action: "system.shutdown", args: { delaySeconds: 0 } })).toBe("delaySeconds=0");
     expect(enc({ action: "app.close", args: { processName: "chrome.exe" } })).toBe("processName=chrome.exe");
     expect(enc({ action: "files.delete", args: { fileRefs: ["f_a", "f_b"] } })).toBe("fileRefs=f_a,f_b");
+    expect(enc({ action: "files.print", args: { fileRef: "f_a" } })).toBe("fileRef=f_a");
     expect(approvalMessage("pc1", "st1", "system.shutdown", "delaySeconds=60", "n0nce", 1700000000))
       .toBe("palmdeck-approval-v1|pc1|st1|system.shutdown|delaySeconds=60|n0nce|1700000000");
+  });
+  it("a print card names the file from the PC's search result, never AI text", () => {
+    const pr = Step.parse({ action: "files.print", args: { fileRef: "f_a" } });
+    expect(describeStep(pr, [{ name: "invoice.pdf", folder: "Docs" }])).toBe('Print "invoice.pdf" (in Docs) on the default printer');
+    expect(describeStep(pr, [{ name: "invoice.pdf" }])).toBe('Print "invoice.pdf" on the default printer');
+    expect(describeStep(pr)).toBe("Print one file on the default printer");
   });
   it("a delete card names the file from the PC's search result, never AI text", () => {
     const del = Step.parse({ action: "files.delete", args: { fileRefs: ["f_a"] } });

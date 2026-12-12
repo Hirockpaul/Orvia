@@ -113,6 +113,8 @@ describe("search -> send chain ('send me my resume')", () => {
       [{ action: "files.delete", args: { fileRefs: ["f_FROMSEARCH"] } }],                                               // delete without a search
       [{ action: "files.search", args: { name: "a" } }, { action: "files.delete", args: { fileRefs: ["f_FROMSEARCH", "f_FROMSEARCH"] } }], // never a list
       [{ action: "files.search", args: { name: "a" } }, { action: "files.delete", args: { fileRefs: ["f_guessedByAI"] } }],
+      [{ action: "files.print", args: { fileRef: "f_FROMSEARCH" } }],                                                   // print without a search
+      [{ action: "files.search", args: { name: "a" } }, { action: "files.print", args: { fileRef: "f_guessedByAI" } }],
     ]) {
       aiReply = JSON.stringify({ steps });
       expect((await plan(pcId, "x")).statusCode).toBe(422);
@@ -179,6 +181,32 @@ describe("approval steps pause the task", () => {
     await app.inject({ method: "POST", url: `/approvals/${t.steps[1].approvalId}/decision`, headers: h(token), payload: { decision: "approve" } });
     await until(async () => (await task(p.json().taskId)).status === "done");
     expect(seen[1]).toMatchObject({ action: "files.delete", args: { fileRefs: ["f_REAL1AAAA"] }, approval: { id: t.steps[1].approvalId } });
+  });
+
+  it("search then print: nothing is sent until the owner approves; the card names the file and the approval carries ITS real ref", async () => {
+    const { pcId } = await setup("standard");
+    handler = (c) => (c.action === "files.search" ? { ok: true, data: ITEMS } : { ok: true, data: { printed: true } });
+    aiReply = JSON.stringify({ steps: [{ action: "files.search", args: { name: "resume" } }, { action: "files.print", args: { fileRef: "f_FROMSEARCH" } }] });
+    const p = await plan(pcId, "print my resume");
+    expect(p.statusCode).toBe(201);
+    await run(p.json().taskId);
+    await until(async () => (await task(p.json().taskId)).status === "awaiting_approval");
+    expect(seen.map((c) => c.action)).toEqual(["files.search"]);                 // the print has NOT been sent
+    const t = await task(p.json().taskId);
+    const ap = (await app.inject({ method: "GET", url: "/approvals", headers: h(token) })).json().items.find((a: { id: string }) => a.id === t.steps[1].approvalId);
+    expect(ap.card).toBe('Print "resume-2026.pdf" (in Docs) on the default printer');
+    await app.inject({ method: "POST", url: `/approvals/${t.steps[1].approvalId}/decision`, headers: h(token), payload: { decision: "approve" } });
+    await until(async () => (await task(p.json().taskId)).status === "done");
+    expect(seen[1]).toMatchObject({ action: "files.print", args: { fileRef: "f_REAL1AAAA" }, approval: { id: t.steps[1].approvalId } });
+  });
+
+  it("a basic-access PC can never be asked to print", async () => {
+    const { pcId } = await setup("basic");
+    handler = (c) => (c.action === "files.search" ? { ok: true, data: ITEMS } : { ok: true, data: {} });
+    aiReply = JSON.stringify({ steps: [{ action: "files.search", args: { name: "resume" } }, { action: "files.print", args: { fileRef: "f_FROMSEARCH" } }] });
+    const p = await plan(pcId, "print my resume");
+    if (p.statusCode === 201) { await run(p.json().taskId); await until(async () => ["failed", "blocked", "done"].includes((await task(p.json().taskId)).status)); }
+    expect(seen.map((c) => c.action)).not.toContain("files.print");
   });
 
   it("search then delete, but the search found nothing: fails, nothing is asked or sent", async () => {

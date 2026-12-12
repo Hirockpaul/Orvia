@@ -20,6 +20,11 @@ export const FilesSend = z.object({
   args: z.object({ fileRef }).strict(),
 }).strict();
 
+export const FilesPrint = z.object({
+  action: z.literal("files.print"),
+  args: z.object({ fileRef }).strict(),                    // one file the PC found itself; prints on the PC's default printer
+}).strict();
+
 export const FilesDelete = z.object({
   action: z.literal("files.delete"),
   args: z.object({ fileRefs: z.array(fileRef).min(1).max(200) }).strict(), // always to Recycle Bin
@@ -46,7 +51,7 @@ export const WatchDownload = z.object({
 }).strict();
 
 export const Step = z.discriminatedUnion("action", [
-  FilesSearch, FilesSend, FilesDelete, AppClose, SystemLock, SystemShutdown, WatchDownload,
+  FilesSearch, FilesSend, FilesPrint, FilesDelete, AppClose, SystemLock, SystemShutdown, WatchDownload,
 ]);
 export type Step = z.infer<typeof Step>;
 export type ActionName = Step["action"];

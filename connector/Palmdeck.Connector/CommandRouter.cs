@@ -20,7 +20,7 @@ public sealed class CommandRouter(
 
     // Implemented actions only. Everything else is refused until its handler exists.
     public static readonly IReadOnlySet<string> Safe = new HashSet<string> { "files.search", "files.send", "watch.download" };
-    public static readonly IReadOnlySet<string> NeedsApproval = new HashSet<string> { "system.lock", "system.shutdown", "app.close", "files.delete" };
+    public static readonly IReadOnlySet<string> NeedsApproval = new HashSet<string> { "system.lock", "system.shutdown", "app.close", "files.delete", "files.print" };
 
     // Mirror of backend MIN_LEVEL: the owner's choice on THIS PC is enforced here too.
     private static int Rank(string level) => level switch { "full" => 2, "standard" => 1, _ => 0 };
@@ -48,13 +48,19 @@ public sealed class CommandRouter(
 
             // ---- risky actions: validate -> local access level -> verified approval -> execute ----
             if (Rank(accessLevel) < Rank("standard")) return CommandReply.Fail("access_level_too_low");
-            string canon; int delay = 0; string? proc = null; List<string>? delRefs = null, delPaths = null;
+            string canon; int delay = 0; string? proc = null; List<string>? delRefs = null, delPaths = null; string? printRef = null;
             switch (action)
             {
                 case "system.lock": if (args.EnumerateObject().Any()) return CommandReply.Fail("invalid_args"); canon = ""; break;
                 case "system.shutdown":
                     if (!TryParseShutdown(args, out delay)) return CommandReply.Fail("invalid_args");
                     canon = Canonical.Shutdown(delay); break;
+                case "files.print":
+                    if (!TryParseSend(args, out printRef)) return CommandReply.Fail("invalid_args");      // same shape: exactly one {"fileRef": "f_..."}
+                    // Look first, so a bad ref or an unprintable file type never burns the owner's approval.
+                    var look = files.PreparePrint(printRef!);
+                    if (look.Error is not null) return CommandReply.Fail(look.Error);
+                    canon = Canonical.Print(printRef!); break;
                 case "files.delete":
                     if (!TryParseDelete(args, out delRefs)) return CommandReply.Fail("invalid_args");
                     // Look at the files BEFORE the approval is used up: a bad ref must not burn the owner's tap.
@@ -69,6 +75,13 @@ public sealed class CommandRouter(
 
             var bad = approvals.Verify(stepId, action, canon, approval);
             if (bad is not null) { log?.Invoke($"approval rejected for {action}: {bad}"); return CommandReply.Fail("approval_invalid"); }
+
+            if (action == "files.print")
+            {
+                var again = files.PreparePrint(printRef!);                  // the file system may have changed while the owner was deciding
+                if (again.Error is not null || again.Path is null) return CommandReply.Fail(again.Error ?? "not_found");
+                return await system.PrintAsync(again.Path, ct);
+            }
 
             if (action == "files.delete")
             {
@@ -181,5 +194,6 @@ public static class Canonical
 {
     public static string Shutdown(int delaySeconds) => $"delaySeconds={delaySeconds}";
     public static string CloseApp(string processName) => $"processName={processName}";
+    public static string Print(string fileRef) => $"fileRef={fileRef}";
     public static string Delete(IReadOnlyList<string> fileRefs) => $"fileRefs={string.Join(",", fileRefs)}";
 }

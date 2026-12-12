@@ -29,6 +29,7 @@ export const MIN_LEVEL: Record<ActionName, AccessLevel> = {
   "files.search": "basic",
   "files.send": "basic",
   "watch.download": "basic",
+  "files.print": "standard",
   "files.delete": "standard",
   "app.close": "standard",
   "system.lock": "standard",

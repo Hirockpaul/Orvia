@@ -6,6 +6,7 @@ export type Risk = "safe" | "ask" | "never";
 export const RISK: Record<ActionName, Risk> = {
   "files.search": "safe",
   "files.send": "safe",
+  "files.print": "ask",          // uses paper and ink and shows a document to whoever is at the printer
   "files.delete": "ask",
   "app.close": "ask",
   "system.lock": "ask",

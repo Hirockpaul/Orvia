@@ -5,7 +5,7 @@
 
 ## 1. Goals and non-goals
 **Goals (v0.1):** pair a PC securely, send goals from a phone, run only safe validated actions, ask for approval on risky ones, notify when watched events happen.
-**Non-goals (v0.1):** screen mirroring/control, browser control, MCP, multi-agent, iOS, print/scan (v0.2).
+**Non-goals (v0.1):** screen mirroring/control, browser control, MCP, multi-agent, iOS, scan (v0.2). Print (`files.print`) was added in v0.2 work.
 
 ## 2. System context
 ```
@@ -113,6 +113,7 @@ Network thread (WebSocket) ─▶ Command queue ─▶ Validator ─▶ Policy c
 |---|---|---|
 | `files.search` | name, ext, days, folder | safe |
 | `files.send` | fileRef | safe (approved folders) |
+| `files.print` | one fileRef → default printer; documents and pictures only (pdf, txt, png, jpg, bmp, gif, docx) | ask |
 | `files.delete` | fileRefs[] → Recycle Bin | ask |
 | `app.close` | processName | ask |
 | `system.lock` | — | ask |

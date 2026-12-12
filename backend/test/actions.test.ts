@@ -54,7 +54,7 @@ describe("action schemas", () => {
 
   it("every action has a risk level, and none is missing or extra", () => {
     expect(Object.keys(RISK).sort()).toEqual([...ACTION_NAMES].sort());
-    expect(ACTION_NAMES).toHaveLength(7);
+    expect(ACTION_NAMES).toHaveLength(8);
   });
 
   it("destructive actions are never 'safe'", () => {

@@ -50,6 +50,7 @@ Take a "clean" snapshot first.
 - [ ] **Reboot the VM** without logging in: service is Running and the PC is online before anyone logs in
 - [x] (auto) Kill the service process: it restarts by itself (tested with a 40 s allowance)
 - [ ] Approved **lock** really locks the screen; the banner shows while a command runs
+- [ ] Approved **print**: a PDF and a text file come out of the default printer (try also "Microsoft Print to PDF", which may open a save dialog: note what happens); a `.bat` file is refused
 - [ ] Approved **close app** on `notepad.exe` closes Notepad; on `explorer` it is refused
 - [~] (auto) STOP over the pipe is accepted and written to disk; refusal of the next command is covered by Linux tests; the tray button itself needs a person
 - [~] (auto) a service RESTART keeps it stopped until resumed; a full reboot still needs a person

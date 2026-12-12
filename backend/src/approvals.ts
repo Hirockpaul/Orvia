@@ -13,6 +13,7 @@ export function canonicalArgs(step: Step): string {
     case "system.lock": return "";
     case "system.shutdown": return `delaySeconds=${step.args.delaySeconds}`;
     case "app.close": return `processName=${step.args.processName}`;
+    case "files.print": return `fileRef=${step.args.fileRef}`;
     case "files.delete": return `fileRefs=${step.args.fileRefs.join(",")}`;
     default: throw new Error(`no approval encoding for ${step.action}`);
   }
@@ -33,6 +34,10 @@ export function describeStep(step: Step, files?: FileLabel[]): string {
     case "system.lock": return "Lock this PC";
     case "system.shutdown": return step.args.delaySeconds === 0 ? "Shut down this PC now" : `Shut down this PC in ${step.args.delaySeconds} seconds`;
     case "app.close": return `Close the app "${step.args.processName}"`;
+    case "files.print": {
+      const f = files?.[0];
+      return f ? `Print "${f.name}"${f.folder ? ` (in ${f.folder})` : ""} on the default printer` : "Print one file on the default printer";
+    }
     case "files.delete": {
       if (files?.length === 1) {
         const f = files[0]!;
